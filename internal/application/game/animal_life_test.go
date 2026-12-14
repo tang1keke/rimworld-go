@@ -631,3 +631,65 @@ func TestReleasedFertileHenStillLaysAndHatches(t *testing.T) {
 	}
 	t.Fatal("wild fertile egg did not hatch")
 }
+
+func TestMatingStopsWhenPartnerBecomesIneligible(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name   string
+		change func(*animal.State)
+	}{
+		{"downed", func(a *animal.State) { a.Downed = true }},
+		{"hungry", func(a *animal.State) { a.Food = animal.MateFood - 1 }},
+		{"leaving", func(a *animal.State) { a.Leaving = true }},
+		{"pregnant", func(a *animal.State) { a.Pregnant = 999999 }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g := feedField(30, 20)
+			m := spawnSexed(t, g, "goat", 11, 10, false, true, "male")
+			f := spawnSexed(t, g, "goat", 12, 10, true, true, "female")
+			now := uint64(g.Tick())
+			keepFed(g, m)
+			keepFed(g, f)
+			setAnimal(g, m, func(a *animal.State) { a.Mate, a.MateLeft, a.MateUntil = f, 1, now+100 })
+			setAnimal(g, f, func(a *animal.State) { a.Mate, a.MateLeft, a.MateUntil = m, 1, now+100; tc.change(a) })
+			a := animalOf(g, m)
+			before := animalOf(g, f).Pregnant
+			g.mateStep(m, &a, Position{X: 11, Y: 10}, now)
+			b := animalOf(g, f)
+			if a.Mate != 0 || b.Mate != 0 || b.Pregnant != before {
+				t.Fatalf("invalid pair changed pregnancy: %+v / %+v", a, b)
+			}
+		})
+	}
+}
+
+func TestGestationRespectsNutritionAndReload(t *testing.T) {
+	t.Parallel()
+	g := feedField(30, 20)
+	id := spawnSexed(t, g, "goat", 12, 10, true, true, "mother")
+	due := uint64(g.Tick()) + 1000
+	setAnimal(g, id, func(a *animal.State) { a.Pregnant = due; a.NextThink = 1 << 40 })
+	for _, tc := range []struct {
+		food  int
+		delay uint64
+	}{{0, 4}, {animal.ProductFedFood / 4, 3}, {animal.ProductFedFood * 3 / 4, 2}, {animal.Full, 0}} {
+		for range 4 {
+			setAnimal(g, id, func(a *animal.State) { a.Food = tc.food; a.Rest = animal.Full })
+			g.Step(1)
+		}
+		due += tc.delay
+		if got := animalOf(g, id).Pregnant; got != due {
+			t.Fatalf("food %d: due %d want %d", tc.food, got, due)
+		}
+	}
+	g = saveLoad(t, g)
+	if got := animalOf(g, id).Pregnant; got != due {
+		t.Fatalf("reload moved due %d -> %d", due, got)
+	}
+	keepFed(g, id)
+	advance(g, due)
+	g.Step(1)
+	if a := animalOf(g, id); a.Pregnant != 0 || animalCount(g, animal.Goat) < 2 {
+		t.Fatalf("feeding did not resume pregnancy: %+v", a)
+	}
+}

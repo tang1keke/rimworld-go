@@ -71,11 +71,18 @@ func lifeLabel(a animal.State) string {
 func (l Life) Tick(id entity.EntityID, a *animal.State, now uint64, dawnHour uint64) bool {
 	// wiki: Animals. Wild animals do not begin mating; a completed
 	// fertilization or pregnancy survives a change of ownership.
-	if a.Mate != 0 && (!a.Tame || a.Mode != animal.Wander) {
+	if a.Mate != 0 && !l.readyToMate(*a, now) {
 		l.EndMating(id, a) // she lay down, he went to eat, either fled
 	}
-	if a.Pregnant != 0 && now >= a.Pregnant {
-		l.GiveBirth(id, a, now)
+	if a.Pregnant != 0 {
+		// Original tuning: use the existing milk/wool saturation bands.
+		// Delay the saved due tick on a skipped development tick. Once a
+		// litter is due or partially delivered, preserve its committed birth.
+		if a.Mated == 0 && now <= a.Pregnant && !gestationAdvances(a.Food, now+uint64(id)) {
+			a.Pregnant++
+		} else if now >= a.Pregnant {
+			l.GiveBirth(id, a, now)
+		}
 	}
 	*a = l.H.Birthday(id, *a, now)
 	tod := now % clock.TicksPerDay
@@ -106,8 +113,27 @@ func (l Life) Tick(id entity.EntityID, a *animal.State, now uint64, dawnHour uin
 	return true
 }
 
+// gestationAdvances uses the same fed, half-fed, ravenous and starving
+// rates as ProductPerDay, with original tuning for tick distribution.
+func gestationAdvances(food int, phase uint64) bool {
+	switch {
+	case food <= 0:
+		return false
+	case food < animal.ProductFedFood/2:
+		return phase%4 == 0
+	case food < animal.ProductFedFood:
+		return phase%2 == 0
+	default:
+		return true
+	}
+}
+
+func (l Life) readyToMate(a animal.State, now uint64) bool {
+	return a.HasSex && a.Tame && !a.Downed && !a.Dead() && a.Mode == animal.Wander && !a.Leaving && a.Food >= animal.MateFood && !a.Enraged(now) && l.grown(a, now)
+}
+
 func (l Life) MateCheck(id entity.EntityID, a *animal.State, now uint64) {
-	if a.Female || !a.Tame || a.Mode != animal.Wander || a.Leaving || a.Mate != 0 || a.Food < animal.MateFood || a.Enraged(now) || l.H.BeingHandled(id) {
+	if a.Female || !l.readyToMate(*a, now) || a.Mate != 0 || l.H.BeingHandled(id) {
 		return
 	}
 	pos, _ := l.H.Position(id)
@@ -128,9 +154,7 @@ func (l Life) MateCheck(id entity.EntityID, a *animal.State, now uint64) {
 }
 
 func (l Life) mateable(f, m animal.State, now uint64) bool {
-	return m.Tame && f.Tame && f.Species == m.Species && f.HasSex && f.Female && l.grown(f, now) &&
-		f.Food >= animal.MateFood && f.Mode == animal.Wander && !f.Leaving && f.Mate == 0 &&
-		f.Pregnant == 0 && f.Mated == 0 && !f.Enraged(now)
+	return f.Species == m.Species && f.Female && l.readyToMate(f, now) && f.Mate == 0 && f.Pregnant == 0 && f.Mated == 0
 }
 
 func (l Life) Move(id entity.EntityID, a *animal.State, pos pathing.Point, now uint64) bool {
@@ -142,7 +166,7 @@ func (l Life) Move(id entity.EntityID, a *animal.State, pos pathing.Point, now u
 
 func (l Life) MateStep(id entity.EntityID, a *animal.State, pos pathing.Point, now uint64) bool {
 	p, ok := l.H.Animal(a.Mate)
-	if !a.Tame || !ok || !p.Tame || p.Mate != id || p.Mode != animal.Wander || now > a.MateUntil {
+	if !ok || p.Mate != id || now > a.MateUntil || now > p.MateUntil || a.Species != p.Species || a.Female == p.Female || !l.readyToMate(*a, now) || !l.readyToMate(p, now) || l.H.BeingHandled(id) || l.H.BeingHandled(a.Mate) || a.Female && (a.Pregnant != 0 || a.Mated != 0) || p.Female && (p.Pregnant != 0 || p.Mated != 0) {
 		l.EndMating(id, a)
 		return false
 	}
