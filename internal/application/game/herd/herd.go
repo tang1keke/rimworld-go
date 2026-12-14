@@ -126,7 +126,7 @@ func ageDays(h Host, a animal.State, now uint64) int {
 	if c, ok := h.(interface{ Calendar() clock.CalendarPolicy }); ok {
 		policy = c.Calendar()
 	}
-	return animal.AgeDays(a.Born, now, a.Species, policy)
+	return animal.DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, policy)
 }
 
 func grown(h Host, a animal.State, now uint64) bool {

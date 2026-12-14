@@ -27,13 +27,14 @@ type Snapshot struct {
 
 // Identity is the animal's origin, species and colony ownership.
 type Identity struct {
-	Species Species
-	Tame    bool
-	Name    string
-	Female  bool
-	HasSex  bool
-	Born    uint64
-	Herd    uint32
+	Species     Species
+	Tame        bool
+	Name        string
+	Female      bool
+	HasSex      bool
+	Born        uint64
+	GrowthDelay uint64
+	Herd        uint32
 }
 
 type Vitals struct {

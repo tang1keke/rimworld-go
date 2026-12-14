@@ -35,16 +35,6 @@ func (g *Game) lifePhase(now uint64) {
 	}
 }
 
-// grown checks adult age.
-func (g *Game) grown(a animal.State, now uint64) bool {
-	return animal.Adult(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()))
-}
-
-// meal converts physical nutrition using the animal's current stage.
-func (g *Game) meal(a *animal.State, now uint64, nutrition int) int {
-	return animal.MealAt(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), nutrition)
-}
-
 // --- old age --------------------------------------------------------------
 
 // oldAge reports whether this animal died from aging.
@@ -263,7 +253,7 @@ func (g *Game) hatch(id entity.EntityID, st item.Stack) { animalLife(g).Hatch(id
 func (g *Game) wildHerdNear(s animal.Species, x, y int, now uint64) uint32 {
 	mid, _, ok := g.nearestWhere(x, y, animal.MotherRadius, ckAnimal, func(o entity.EntityID, _ Position) bool {
 		m, ok := g.animals.Get(o)
-		return ok && m.Species == s && !m.Tame && m.Herd != 0 && g.grown(m, now)
+		return ok && m.Species == s && !m.Tame && m.Herd != 0 && animal.StateAdult(m, now, g.clock.Calendar())
 	})
 	if ok {
 		m, _ := g.animals.Get(mid)

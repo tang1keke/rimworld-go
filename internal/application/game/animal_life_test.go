@@ -5,6 +5,7 @@ package game
 
 import (
 	"bytes"
+	"os"
 	"sort"
 	"testing"
 
@@ -414,7 +415,7 @@ func TestFertileEggHatches(t *testing.T) {
 	for _, id := range g.animalIDs {
 		if a := animalOf(g, id); a.Species == animal.Chicken {
 			chicks++
-			if !a.Tame || a.Name == "" || g.grown(a, uint64(g.clock.Now())) || !hasLogKind(g, id, evlog.Hatched) {
+			if !a.Tame || a.Name == "" || animal.StateAdult(a, uint64(g.clock.Now()), g.clock.Calendar()) || !hasLogKind(g, id, evlog.Hatched) {
 				t.Fatalf("a tame young chick: %+v", a)
 			}
 		}
@@ -694,4 +695,71 @@ func TestGestationRespectsNutritionAndReload(t *testing.T) {
 	if a := animalOf(g, id); a.Pregnant != 0 || animalCount(g, animal.Goat) < 2 {
 		t.Fatalf("feeding did not resume pregnancy: %+v", a)
 	}
+}
+
+func TestNutritionDelaysMaturityAcrossSave(t *testing.T) {
+	t.Parallel()
+	g := feedField(30, 20)
+	adult := animal.LifeOf(animal.Goat).AdultDays
+	advance(g, uint64(adult+2)*clock.TicksPerDay)
+	id := spawnSexed(t, g, "goat", 12, 10, true, true, "Kid")
+	now := uint64(g.Tick())
+	setAnimal(g, id, func(a *animal.State) {
+		a.Born = animal.BornAt(now, g.clock.Calendar().CalendarDays(uint64(adult))*clock.TicksPerDay-2)
+		a.Food, a.Rest, a.NextThink = 0, animal.Full, 1<<40
+	})
+	g.Step(4)
+	a := animalOf(g, id)
+	v := viewOf(g, id)
+	if a.GrowthDelay != 16 || v.AgeDays < adult || v.Adult || v.Scale >= 1 || v.Product != "" {
+		t.Fatalf("starved juvenile: delay %d view %+v", a.GrowthDelay, v)
+	}
+	var buf bytes.Buffer
+	if err := g.Save(&buf, "delayed maturity"); err != nil {
+		t.Fatal(err)
+	}
+	h, info, err := Load(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Version != SaveVersion || animalOf(h, id).GrowthDelay != a.GrowthDelay || viewOf(h, id).Adult {
+		t.Fatalf("lost delayed maturity on reload: %+v", viewOf(h, id))
+	}
+	keepFed(h, id)
+	h.Step(2)
+	if v := viewOf(h, id); !v.Adult || v.Scale != 1 || v.Product == "" {
+		t.Fatalf("feeding did not restore development: %+v", v)
+	}
+	setAnimal(h, id, func(a *animal.State) { a.Food = 0 })
+	h.Step(4)
+	if animalOf(h, id).GrowthDelay != a.GrowthDelay || !viewOf(h, id).Adult {
+		t.Fatal("adult growth regressed")
+	}
+}
+
+func TestHistoricalV21Growth(t *testing.T) {
+	t.Parallel()
+	f, err := os.Open("testdata/historical-v21-growth.sav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	g, info, err := Load(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Version != 21 {
+		t.Fatalf("historical fixture version %d", info.Version)
+	}
+	for _, id := range g.animalIDs {
+		a := animalOf(g, id)
+		if a.Name == "Historical kid" {
+			v := viewOf(g, id)
+			if a.GrowthDelay != 0 || v.AgeDays != 2 || v.Adult {
+				t.Fatalf("legacy growth changed: %+v", v)
+			}
+			return
+		}
+	}
+	t.Fatal("historical juvenile missing")
 }
