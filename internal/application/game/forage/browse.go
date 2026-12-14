@@ -11,8 +11,8 @@ import (
 // BrowseBite returns the remaining growth (zero removes the plant) and
 // nutrition from the growth actually consumed. A regrowing plant can be
 // cropped back only while it has more growth than its harvest stage.
-// original tuning: use the existing browse and crop thresholds, and scale
-// the established meal sizes by the amount of growth lost.
+// original tuning: retain the 30% browse threshold and crop-death margin of 5 percentage points.
+// Scale the established meal sizes by the amount of growth lost.
 func BrowseBite(p plant.Plant, tame bool) (remaining, nutrition int) {
 	d := plant.DefOf(p.Species)
 	if p.Growth <= 0 || d.GrowTicks <= 0 || p.Bare != 0 || tame && (p.Zone || p.Designated || p.Cut) {
@@ -43,7 +43,8 @@ func BrowseBite(p plant.Plant, tame bool) (remaining, nutrition int) {
 }
 
 // TreeFood is available only while the target remains a mature living
-// tree. original tuning: use the existing 50 percent selection threshold.
+// tree.
+// original tuning: retain the 50% tree growth threshold.
 func TreeFood(p plant.Plant) int {
 	if p.Zone || p.Bare != 0 || !plant.DefOf(p.Species).Trunk || p.Percent() < 50 {
 		return 0

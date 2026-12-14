@@ -697,7 +697,7 @@ func (g *Game) nearestGrass(pos Position, r int, ok func(x, y int) bool) (int, i
 	if x, y, found := forage.FullestGrass(pos.X, pos.Y, r, plant.GrassGrazeMin, try, g.grassGrowthAt); found {
 		return x, y, true
 	}
-	return forage.FullestGrass(pos.X, pos.Y, r, 1, try, g.grassGrowthAt)
+	return forage.FullestGrass(pos.X, pos.Y, r, 1, try, g.grassGrowthAt) // original tuning: existing fallback to any living grass
 }
 
 // stockpiled: (x, y) lies in a stockpile.
@@ -850,7 +850,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 	g.logEvent(id, logEntry{Kind: logAte, Name: animal.Species(st.Animal).Label() + " carcass"})
 	left := before - used
 	if !a.Tame {
-		g.within(t.X, t.Y, 2, ckAnimal, func(o entity.EntityID, p Position) {
+		g.within(t.X, t.Y, 2, ckAnimal, func(o entity.EntityID, p Position) { // original tuning: existing sharing radius
 			m, ok := g.animals.Get(o)
 			if !ok || o == id || m.Tame || m.Downed || m.Dead() || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
 				return

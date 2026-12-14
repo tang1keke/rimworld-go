@@ -146,3 +146,11 @@ Player population policies · 2026-12-14 · this commit
 - Changed: the Animals window edits and previews per-species total, adult and young sex limits, with pregnancy and bond protection.
 - Save: v22 initializes legacy caps after every map is imported; the historical v21 fixture and a two-map migration regression cover the change.
 - Boxes: vanilla 18.8 **Population control policies** [x]; Refs #103. FOOD-3 and FOOD-5 stay done.
+
+## FOOD-3-feeding-conservation-review
+Animal feeding conservation · 2026-12-14 · this commit
+- Changed: plant growth and carcass resources are debited on actual meals; stale, forbidden and rotten targets are revalidated. Ordinary omnivores eat harvested food, including milk and eggs, and do not graze.
+- Decisions: retain the legacy permille corpse yield at this stage; exact sub-permille debits are a separate saved-resource change. Existing feed thresholds, sharing radius and integer conversion are original tuning.
+- Save: historical v21 carcass fixture loads; no new saved fields in this change.
+- Boxes: existing FOOD-3 and vanilla **Animal feeding**/**Grazing/foraging** regressions strengthened.
+- Open: exact carcass resource encoding and species metabolism are separate changes.

@@ -13,7 +13,7 @@ import (
 	"rimworld-go/internal/domain/world/plant"
 )
 
-// Original tuning: the browse threshold and the regrowing harvest stage
+// original tuning: the browse threshold and the regrowing harvest stage
 // coincide. Grazing at that stage must consume actual plant growth.
 func TestSharedBerryBushCanOnlyFeedOnce(t *testing.T) {
 	t.Parallel()
@@ -40,6 +40,7 @@ func TestSharedBerryBushCanOnlyFeedOnce(t *testing.T) {
 	}
 }
 
+// original tuning: a plant below the existing browse threshold.
 func TestStaleBrowseCannotRegrowPlantOrFeed(t *testing.T) {
 	t.Parallel()
 	g := feedField(30, 20)
@@ -129,6 +130,36 @@ func TestOrdinaryOmnivoreUsesHarvestedFood(t *testing.T) {
 	}
 }
 
+// wiki: Animals (FOOD-3), omnivore diets include milk and eggs.
+// original tuning: synthetic adjacent stacks and hungry adult dog.
+func TestOrdinaryOmnivoreMilkAndEggMeals(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []item.Kind{item.Milk, item.Egg} {
+		t.Run(kind.String(), func(t *testing.T) {
+			g := feedField(30, 20)
+			id := hungryTame(t, g, "husky", 11, 10, "Dog")
+			sid := stack(t, g, kind, 10, 12, 10)
+			target := animal.FeedTarget{Kind: animal.FeedItem, ID: sid, X: 12, Y: 10}
+			a := animalOf(g, id)
+			before := a.Food
+			st, _ := g.stacks.Get(sid)
+			st.Forbidden = true
+			g.putStack(sid, st)
+			g.eat(id, &a, target, uint64(g.Tick()))
+			if got, ok := g.stacks.Get(sid); !ok || got.Qty != st.Qty || a.Food != before {
+				t.Fatalf("forbidden food changed: %+v, food %d", got, a.Food)
+			}
+			st.Forbidden = false
+			g.putStack(sid, st)
+			g.eat(id, &a, target, uint64(g.Tick()))
+			left, _ := g.stacks.Get(sid)
+			if left.Qty >= st.Qty || a.Food <= before {
+				t.Fatalf("allowed food was not eaten: %+v, food %d", left, a.Food)
+			}
+		})
+	}
+}
+
 // The fixture was written by the v21 writer before partial carcass feeding.
 func TestLegacyCarcassAndPartialMealRoundTrip(t *testing.T) {
 	t.Parallel()
@@ -176,6 +207,7 @@ func TestLegacyCarcassAndPartialMealRoundTrip(t *testing.T) {
 	}
 }
 
+// original tuning: two adjacent hungry wolves and one adult cow carcass.
 func TestPackMealConservesCarcassNutrition(t *testing.T) {
 	t.Parallel()
 	g := alGame(30, 20)

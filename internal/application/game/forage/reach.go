@@ -57,6 +57,7 @@ func Reach(m Labels, l region.Layer, px, py, w, h int, fenced []uint8) func(x, y
 
 // Spot is the tile an animal walks to for t: the tile itself when it
 // can stand there, else the walkable neighbour nearest to pos.
+// original tuning: retain the adjacent-cell search and distance sentinel.
 func Spot(px, py int, t animal.FeedTarget, walkable func(x, y int) bool) (int, int, bool) {
 	if t.Kind != animal.FeedTrough && walkable(t.X, t.Y) {
 		return t.X, t.Y, true

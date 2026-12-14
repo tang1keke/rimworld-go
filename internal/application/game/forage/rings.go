@@ -29,7 +29,7 @@ func Rings(px, py, r int, fn func(x, y int) bool) {
 
 // FullestGrass is the fullest grass tile (growth at least least) of the
 // first ring within r of pos holding one and the ring after it; ties go
-// to the nearer ring, then ring order.
+// to the nearer ring, then ring order (original tuning: the existing one-ring extension).
 func FullestGrass(px, py, r, least int, try func(x, y int) bool, growth func(x, y int) int) (int, int, bool) {
 	bx, by, best, last := 0, 0, 0, r
 	Rings(px, py, r, func(x, y int) bool {

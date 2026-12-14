@@ -568,6 +568,6 @@ func FarSearch(food int, was bool) bool {
 	return food < StarveSearch || was && food < StarveSearchEnd
 }
 
-// CarcassFood is the whole adult body's direct nutrition (wiki: Corpse,
-// Nutrition stat: 5.2 per unit of body size).
+// CarcassFood is an intact adult body's nutrition: wiki: Corpse, Nutrition (Stat) (FOOD-3), 5.2 per unit of body size.
+// original tuning: 520 converts body-size hundredths to the 10000-unit nutrition scale.
 func CarcassFood(s Species) int { return 520 * BodySize(s) }
