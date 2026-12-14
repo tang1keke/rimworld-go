@@ -37,20 +37,21 @@ func nearFrom(o *occupancy, held []entity.EntityID) []uint8 {
 // any.
 func checkPartnerLayer(t *testing.T, o *occupancy, when string) {
 	t.Helper()
-	extra := map[int]int{}
-	for _, s := range o.pextra {
-		extra[s.idx]++
-		if s.id == o.pfirst[s.idx] {
-			t.Fatalf("%s: %d both first and extra on cell %d", when, s.id, s.idx)
-		}
-	}
+	seen := map[entity.EntityID]bool{}
 	for i, n := range o.pcount {
-		want := extra[i]
+		ids := o.pextra.On(i)
+		for _, id := range ids {
+			if seen[id] || id <= o.pfirst[i] {
+				t.Fatalf("%s: duplicate or misordered partner %d on cell %d", when, id, i)
+			}
+			seen[id] = true
+		}
+		want := len(ids)
 		if o.pfirst[i] != 0 {
 			want++
 		}
 		if int(n) != want || (n == 0) != (o.pfirst[i] == 0) {
-			t.Fatalf("%s cell %d: count %d, first %d, extras %d", when, i, n, o.pfirst[i], extra[i])
+			t.Fatalf("%s cell %d: count %d, first %d, extras %d", when, i, n, o.pfirst[i], len(ids))
 		}
 	}
 }

@@ -264,3 +264,9 @@ Idle turrets, mortars and rocket batteries are not stepped (40.1) · 2026-12-02 
 - HUD: none; nothing a player sees changes.
 - Boxes: §40.1 **Entity sleeping** `[x]`; the same line of `spec-backlog` issue #20 is to be ticked on merge.
 - Open: a mortar's look still covers the whole map (`mortarScanR`); the foe index of #564 could shorten it.
+
+## PERF-stacked-occupancy
+Cell-local stacked occupancy · 2026-12-14 · this commit
+- Changed: maintain stacked animal and pawn partners by cell, keeping stable ordering without scanning unrelated stacked entities.
+- Decisions: derived spatial state only; no save or gameplay change. Existing occupancy rebuild cadence is unchanged.
+- Boxes: Refs #21; related to #564 and #574, which remains open.

@@ -85,7 +85,7 @@ type occupancy struct {
 	pfirst []entity.EntityID
 	pcount []uint16
 	pnear  []uint8
-	pextra []stackedRec
+	pextra spatial.PartnerExtras
 	// rebuild scratch: cells holding a blocker and partners, cells holding
 	// two or more partners, creatures to move off, one cell's partners
 	mixed, shared []int
@@ -163,7 +163,7 @@ func (g *Game) rebuildOccupancy() {
 	}
 	o.marked = o.marked[:0]
 	o.stacked = o.stacked[:0]
-	o.pextra = o.pextra[:0]
+	o.pextra.Reset()
 	o.mixed, o.shared = o.mixed[:0], o.shared[:0]
 	o.dirty, o.builds = false, o.builds+1
 	o.carried.Reset()
@@ -271,11 +271,7 @@ func (o *occupancy) partnersOn(i int) []entity.EntityID {
 		out = append(out, o.pfirst[i])
 	}
 	if o.pcount[i] > 1 {
-		for _, s := range o.pextra {
-			if s.idx == i {
-				out = append(out, s.id)
-			}
-		}
+		out = append(out, o.pextra.On(i)...)
 	}
 	o.here = out
 	return out
@@ -288,9 +284,9 @@ func (o *occupancy) addPartner(i int, id entity.EntityID) {
 		o.pput(i, id)
 	case id < first: // the lowest ID is first
 		o.pfirst[i] = id
-		o.pextra = append(o.pextra, stackedRec{id: first, idx: i})
+		o.pextra.Add(i, first)
 	default:
-		o.pextra = append(o.pextra, stackedRec{id: id, idx: i})
+		o.pextra.Add(i, id)
 	}
 	o.pcount[i]++
 	o.marked = append(o.marked, i)
@@ -300,30 +296,14 @@ func (o *occupancy) addPartner(i int, id entity.EntityID) {
 // map); it reports whether id was indexed as a partner.
 func (o *occupancy) dropPartner(id entity.EntityID, fi int, inMap bool) bool {
 	if inMap && o.pfirst[fi] == id {
+		next := o.pextra.Promote(fi)
 		o.pcount[fi]--
-		k := -1
-		if o.pcount[fi] > 0 {
-			for n, s := range o.pextra {
-				if s.idx == fi && (k < 0 || s.id < o.pextra[k].id) {
-					k = n
-				}
-			}
-		}
-		if k < 0 {
-			o.pput(fi, 0)
-			o.pcount[fi] = 0
-			return true
-		}
-		o.pfirst[fi] = o.pextra[k].id // the next lowest takes over
-		o.pextra = slices.Delete(o.pextra, k, k+1)
+		o.pput(fi, next)
 		return true
 	}
-	for n, s := range o.pextra {
-		if s.id == id {
-			o.pcount[s.idx]--
-			o.pextra = slices.Delete(o.pextra, n, n+1)
-			return true
-		}
+	if cell, ok := o.pextra.Drop(id); ok {
+		o.pcount[cell]--
+		return true
 	}
 	return false
 }
@@ -559,9 +539,9 @@ func (g *Game) combatHolder(id entity.EntityID, i int) entity.EntityID {
 	}
 	var best entity.EntityID
 	if o.pcount[i] > 1 {
-		for _, s := range o.pextra {
-			if s.idx == i && (best == 0 || s.id < best) && keeps(s.id) {
-				best = s.id
+		for _, p := range o.pextra.On(i) {
+			if (best == 0 || p < best) && keeps(p) {
+				best = p
 			}
 		}
 	}
@@ -582,12 +562,7 @@ func (g *Game) meleeOn(id entity.EntityID, c Position) bool {
 	if o.pfirst[i] == t {
 		return true
 	}
-	for _, s := range o.pextra {
-		if s.idx == i && s.id == t {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(o.pextra.On(i), t)
 }
 
 // stopOK reports that id may end a walk on its own cell c: no colonist
