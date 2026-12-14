@@ -33,13 +33,9 @@ func StackNutrition(st item.Stack) int {
 		if !EdibleCorpse(st) {
 			return 0
 		}
-		// Original tuning: the existing saved body yield is the finite
-		// edible resource, including the reduction from an unclean kill.
-		nutrition := CarcassFood(Species(st.Animal))
-		if st.Yield > 0 {
-			nutrition = nutrition * int(st.Yield) / 1000
-		}
-		return nutrition
+		s := Species(st.Animal)
+		numerator, denominator := corpseFraction(s, int(st.Yield))
+		return int(int64(CarcassFood(s)) * int64(numerator) / int64(denominator))
 	}
 	return st.Kind.Nutrition()
 }

@@ -131,8 +131,10 @@ import (
 // v22 adds detailed herd limits. The development branch also wrote v22
 // with growth delay before the features were integrated.
 // v23 combines both and persists nutrition-dependent development.
+// v24 widens corpse yield to retain exact remaining nutrition. Legacy unsigned
+// values keep their original permille interpretation.
 // SaveVersion is the version new saves are written with.
-const SaveVersion = 23 // original tuning: save wire version
+const SaveVersion = 24 // original tuning: save wire version
 
 // minSaveVersion is the oldest version Load still reads.
 const minSaveVersion = 1

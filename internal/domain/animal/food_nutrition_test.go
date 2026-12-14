@@ -112,3 +112,45 @@ func TestGrowthDelayAccumulatesAtNutritionRates(t *testing.T) {
 		t.Fatalf("wrapped birth tick: age %d", age)
 	}
 }
+
+func TestCarcassResourceRetainsExactRemainderAndButcherShare(t *testing.T) {
+	t.Parallel()
+	// wiki: Corpse, Nutrition (Stat), Cow (FOOD-3): 5.2 per body-size unit, cow size 2.4.
+	// original tuning: integer scale and synthetic legacy fractions and debits.
+	for _, legacy := range []uint32{0, 1, 500, 1000} {
+		st := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(Cow), Yield: legacy}
+		want := 124800
+		if legacy != 0 {
+			want = want * int(legacy) / 1000
+		}
+		if got := StackNutrition(st); got != want {
+			t.Fatalf("legacy yield %d: nutrition %d, want %d", legacy, got, want)
+		}
+		// Debits smaller than one legacy permille must never vanish.
+		for _, debit := range []int{1, 3, 17, 71} {
+			if debit >= want {
+				break
+			}
+			want -= debit
+			var ok bool
+			st, ok = PartialCarcass(st, want)
+			if got := StackNutrition(st); !ok || got != want {
+				t.Fatalf("legacy %d debit %d: nutrition %d, want %d", legacy, debit, got, want)
+			}
+			meat, leather := Butcher(st)
+			// wiki: Cow (FOOD-3), adult yields 336 meat and 96 leather.
+			if meat.Qty != (336*want+62400)/124800 || leather != (96*want+62400)/124800 {
+				t.Fatalf("remaining %d: butcher yields %d/%d", want, meat.Qty, leather)
+			}
+		}
+		if _, ok := PartialCarcass(st, 0); ok {
+			t.Fatal("empty body survived")
+		}
+	}
+	// The largest living bodies exceed the old uint16 range.
+	st := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(Elephant)}
+	part, ok := PartialCarcass(st, CarcassFood(Elephant)-1)
+	if !ok || StackNutrition(part) != CarcassFood(Elephant)-1 {
+		t.Fatalf("large body truncated: %+v", part)
+	}
+}

@@ -130,14 +130,39 @@ func Yield(s Species) (meat, leather int) {
 	return (m + 50) / 100, (l + 50) / 100
 }
 
-// CorpseYield is what a body of s gives at yield permille (Stack.Yield, 0:
-// whole and adult): the adult's amounts scaled, rounded to nearest.
-func CorpseYield(s Species, yield int) (meat, leather int) {
+// corpsePermille is the original saved yield scale. Greater values
+// encode exact nutrition rather than a quantized fraction.
+const corpsePermille = 1000 // original tuning: legacy wire representation
+
+func corpseFraction(s Species, yield int) (numerator, denominator int) {
 	if yield <= 0 {
-		yield = 1000
+		return corpsePermille, corpsePermille
 	}
+	if yield <= corpsePermille {
+		return yield, corpsePermille
+	}
+	whole := max(1, CarcassFood(s))
+	return min(yield-corpsePermille, whole), whole
+}
+
+// CorpseYield scales butcher outputs by the same body resource used for
+// direct feeding, preserving the legacy permille and exact wire formats.
+func CorpseYield(s Species, yield int) (meat, leather int) {
+	n, d := corpseFraction(s, yield)
 	m, l := adultYieldH(s)
-	return (m*yield/1000 + 50) / 100, (l*yield/1000 + 50) / 100
+	scaled := func(v int) int { return int((int64(v)*int64(n)/int64(d) + 50) / 100) } // original tuning: round existing hundredths to whole items
+	return scaled(m), scaled(l)
+}
+
+// PartialCarcass leaves one body with precisely the given nutrition. A
+// completely eaten body is removed by the caller, preserving the legacy
+// zero sentinel for whole bodies (original tuning: saved representation).
+func PartialCarcass(st item.Stack, remaining int) (item.Stack, bool) {
+	if remaining <= 0 {
+		return st, false
+	}
+	st.Qty, st.Yield = 1, uint32(corpsePermille+remaining)
+	return st, true
 }
 
 // StageSize is the body size of an animal of s days old, permille of its

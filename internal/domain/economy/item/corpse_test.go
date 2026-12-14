@@ -60,3 +60,15 @@ func TestLegacyCorpsesConvert(t *testing.T) {
 		}
 	}
 }
+
+func TestDifferentRemainingCarcassResourcesCannotMerge(t *testing.T) {
+	a := Stack{Kind: CorpseAnimal, Qty: 1, Animal: 3, Yield: 120001}
+	b := a
+	b.Yield--
+	if SameLoad(a, b) || CanMerge(a, b) {
+		t.Fatal("distinct remaining carcass resources merged")
+	}
+	if !SameLoad(a, a) {
+		t.Fatal("same remaining resource rejected")
+	}
+}

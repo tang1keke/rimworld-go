@@ -168,3 +168,10 @@ Animal development and save compatibility · 2026-12-14 · this commit
 - Decisions: original tuning uses the existing production bands and quarter-tick delay; mature animals do not regress.
 - Save: v23 adds growth delay, loads genuine v21 and both v22 layouts, and migrates legacy herd caps on every map.
 - Boxes: existing FOOD-3 and FOOD-6 growth and reproduction coverage strengthened.
+
+## FOOD-3-exact-carcass-resource
+Carcass resource conservation · 2026-12-14 · this commit
+- Changed: remaining nutrition is retained exactly across meals, stack transfers and saves; butchery uses the same fraction.
+- Save: v24 widens corpse yield without changing legacy permille meaning. A genuine v23 file written before this change loads, as do existing v21 and v22 fixtures.
+- Sources: Corpse, Nutrition (Stat) and Cow (FOOD-3). The integer resource encoding and rounding are original tuning.
+- Boxes: existing FOOD-3 carcass conservation coverage strengthened.

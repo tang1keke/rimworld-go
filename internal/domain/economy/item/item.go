@@ -670,11 +670,10 @@ type Stack struct {
 	// Egg, a FertileEgg or a Wool stack; on Meat the species plus one
 	// (animal.MeatTag, FOOD-3; 0: untagged meat).
 	Animal uint8
-	// Yield (FOOD-3) is an animal corpse's butcher yield, permille of a
-	// whole adult's carefully slaughtered body (animal.CorpseYieldOf: its
-	// size at its age, the parts it still has, how it died); 0 means a
-	// whole adult (older saves).
-	Yield uint16
+	// Yield is an animal corpse's remaining body resource (FOOD-3).
+	// original tuning: values 1..1000 are legacy yield permille; 0 is a whole adult.
+	// Values above 1000 store exact remaining nutrition plus 1000.
+	Yield uint32
 	// Hatch is a fertile egg's incubation so far (ticks); Tame: laid by a
 	// tame mother, so the hatchling joins the colony.
 	Hatch int
