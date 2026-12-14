@@ -63,6 +63,12 @@ type Roles struct {
 	// no colonists, tests).
 	Rules     Rules
 	MortarAim MortarAim
+	Threats   ThreatAnimals
+}
+
+// ThreatAnimals reads current hostile animal intent without copying every animal.
+type ThreatAnimals interface {
+	AnyThreatAnimal(now uint64) bool
 }
 
 // Rules are the difficulty's friendly-fire share and who is a colonist
@@ -124,7 +130,8 @@ const (
 	Pawns Who = 1 << iota
 	Raiders
 	Animals
-	Everyone = Animals | Raiders | Pawns
+	AttackingAnimals // live attack intent, filtered by Near
+	Everyone         = Animals | Raiders | Pawns
 )
 
 // Present masks out creature kinds with no authoritative roster entries.
@@ -136,9 +143,9 @@ func Present(w Who, pawns, raiders, animals int) Who {
 		w &^= Raiders
 	}
 	if animals == 0 {
-		w &^= Animals
+		w &^= Animals | AttackingAnimals
 	}
-	return w & Everyone
+	return w & (Everyone | AttackingAnimals)
 }
 
 // Seen is a creature Near found, with its tile.

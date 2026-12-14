@@ -270,3 +270,9 @@ Cell-local stacked occupancy · 2026-12-14 · this commit
 - Changed: maintain stacked animal and pawn partners by cell, keeping stable ordering without scanning unrelated stacked entities.
 - Decisions: derived spatial state only; no save or gameplay change. Existing occupancy rebuild cadence is unchanged.
 - Boxes: Refs #21; related to #564 and #574, which remains open.
+
+## PERF-animal-threat-candidates
+Live predator and threat candidates · 2026-12-14 · this commit
+- Changed: use the predator roster and lazy spatial grid; check current intent, ownership and pack hostility when selecting live threats. Defender queries no longer copy unrelated calm animal records.
+- Decisions: derived indexes are not saved. Existing full occupancy rebuild and animal work-assignment scans are unchanged.
+- Boxes: Refs #21; related to #564 and #571. #574 and #576 remain open.

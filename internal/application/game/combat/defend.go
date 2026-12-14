@@ -86,7 +86,7 @@ func (gd *Guard) NearestThreat(id entity.EntityID, x, y, animalR, raiderR int) (
 	// attacking animals from the creature index: the nearest within
 	// animalR, ties to the lower id
 	if animalR > 0 {
-		gd.buf = h.Near(x, y, animalR-1, Animals, gd.buf[:0])
+		gd.buf = h.Near(x, y, animalR-1, AttackingAnimals, gd.buf[:0])
 		s, ok := nearest(gd.buf, x, y, func(s Seen) bool {
 			_, attacking := gd.fl.AnimalOn(s.ID, id)
 			return attacking

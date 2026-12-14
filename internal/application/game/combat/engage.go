@@ -103,10 +103,31 @@ func (s *Strikes) Threatened(now uint64) bool {
 			return true
 		}
 	}
-	for _, aid := range h.AnimalIDs() {
-		if s.foeID(aid, now) {
+	if s.threats != nil {
+		if s.threats.AnyThreatAnimal(now) {
 			return true
+		}
+	} else {
+		for _, aid := range h.AnimalIDs() {
+			if s.foeID(aid, now) {
+				return true
+			}
 		}
 	}
 	return s.turrets.hostileLive()
+}
+
+// LiveFoe is the same hostility rule as foe, evaluated without copying
+// a calm animal's detached record.
+func LiveFoe(a *animal.Live, now uint64, hostile func(animal.State) bool) bool {
+	if a.Dead() || a.Tame && a.Manhunter <= now || a.Dormant {
+		return false
+	}
+	_, hidden := faction.Creature(a.Species)
+	return a.Manhunter > now || hidden || a.Mode == animal.Attack && a.Target != 0 && hostile(a.State())
+}
+
+// AttackCandidate filters current attack intent before collecting positions.
+func AttackCandidate(a *animal.Live) bool {
+	return a != nil && a.Mode == animal.Attack && a.Target != 0
 }

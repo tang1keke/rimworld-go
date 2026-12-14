@@ -87,7 +87,7 @@ func (r *Rage) FleeCheck(id entity.EntityID, a *animal.State, pos Pos, def anima
 
 // nearestThreat: the closest standing colonist or predator within rad.
 func (r *Rage) nearestThreat(id entity.EntityID, pos Pos, rad int) (Pos, bool) {
-	_, p, ok := r.h.Nearest(pos.X, pos.Y, rad, Pawns|Animals, Sight{R: r, Self: id, Keep: threatTo})
+	_, p, ok := r.h.Nearest(pos.X, pos.Y, rad, Pawns|Predators, Sight{R: r, Self: id, Keep: threatTo})
 	return p, ok
 }
 
@@ -105,14 +105,14 @@ func threatTo(s Sight, o entity.EntityID) bool {
 // NearestPredator: the closest wild predator within rad (tame grazers do
 // not fear people or the colony's own wolves).
 func (r *Rage) NearestPredator(id entity.EntityID, pos Pos, rad int) (Pos, bool) {
-	_, p, ok := r.h.Nearest(pos.X, pos.Y, rad, Animals, Sight{R: r, Self: id, Keep: wildPredator})
+	_, p, ok := r.h.Nearest(pos.X, pos.Y, rad, Predators, Sight{R: r, Self: id, Keep: wildPredator})
 	return p, ok
 }
 
 // wildPredator keeps a wild predator other than s.Self.
 func wildPredator(s Sight, o entity.EntityID) bool {
-	a, ok := s.R.h.Animal(o)
-	return o != s.Self && ok && !a.Tame && animal.DefOf(a.Species).Predator
+	a := s.R.h.Ref(o)
+	return o != s.Self && a != nil && !a.Tame && animal.DefOf(a.Species).Predator
 }
 
 // HurtBlind is a hit with no one behind it (a trap, a burst): a wild

@@ -289,7 +289,7 @@ func TestNoteChaseUsesTheStore(t *testing.T) {
 // them straight through).
 func TestRageKindsAreIndexKinds(t *testing.T) {
 	t.Parallel()
-	if uint8(rage.Pawns) != ckPawn || uint8(rage.Raiders) != ckRaider || uint8(rage.Animals) != ckAnimal {
-		t.Fatalf("rage kinds %d %d %d, index %d %d %d", rage.Pawns, rage.Raiders, rage.Animals, ckPawn, ckRaider, ckAnimal)
+	if uint8(rage.Pawns) != ckPawn || uint8(rage.Raiders) != ckRaider || uint8(rage.Animals) != ckAnimal || uint8(rage.Predators) != ckPredator {
+		t.Fatalf("rage kinds %d %d %d %d, index %d %d %d %d", rage.Pawns, rage.Raiders, rage.Animals, rage.Predators, ckPawn, ckRaider, ckAnimal, ckPredator)
 	}
 }

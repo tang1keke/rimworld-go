@@ -346,3 +346,15 @@ func CloneGroups(groups []Group) []Group {
 	}
 	return out
 }
+
+// AnyHostilePack checks living eligible pack animals from the visit roster.
+func AnyHostilePack(groups []Group, factions []faction.Faction, eligible func(entity.EntityID) bool) bool {
+	for _, group := range groups {
+		for _, member := range group.Members {
+			if member.Role == RolePackAnimal && !member.Departed && eligible(member.ID) && PackEnemy(groups, factions, 0, faction.Player, member.ID) {
+				return true
+			}
+		}
+	}
+	return false
+}

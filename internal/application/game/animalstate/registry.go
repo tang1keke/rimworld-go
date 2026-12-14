@@ -4,6 +4,8 @@
 package animalstate
 
 import (
+	"slices"
+
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
@@ -31,6 +33,8 @@ type Registry struct {
 	handlingPages     groupPage[animal.Handling]
 	reproductionPages groupPage[animal.Reproduction]
 	medicalPages      groupPage[animal.Medical]
+	predators         []entity.EntityID
+	predatorRevision  uint64
 }
 
 func New() *Registry {
@@ -66,6 +70,9 @@ func (r *Registry) Get(id entity.EntityID) (animal.State, bool) {
 
 func (r *Registry) Set(id entity.EntityID, state animal.State) {
 	if view := r.Ref(id); view != nil {
+		if animal.DefOf(view.Species).Predator != animal.DefOf(state.Species).Predator {
+			r.setPredator(id, animal.DefOf(state.Species).Predator)
+		}
 		view.AssignState(state)
 		return
 	}
@@ -87,10 +94,16 @@ func (r *Registry) Set(id entity.EntityID, state animal.State) {
 	r.reproduction.Set(id, view.Reproduction)
 	r.medical.Set(id, view.Medical)
 	r.views.Set(id, view)
+	if animal.DefOf(state.Species).Predator {
+		r.setPredator(id, true)
+	}
 }
 
 func (r *Registry) Delete(id entity.EntityID) {
 	if view := r.Ref(id); view != nil {
+		if animal.DefOf(view.Species).Predator {
+			r.setPredator(id, false)
+		}
 		*view.Identity = animal.Identity{}
 		*view.Vitals = animal.Vitals{}
 		*view.Intent = animal.Intent{}
@@ -140,4 +153,27 @@ func (r *Registry) AnyTame(fn func(entity.EntityID, *animal.State) bool) bool {
 		*state = a.State()
 		return fn(id, state)
 	})
+}
+
+// PredatorIDs is the read-only species candidate roster and its revision.
+// Tameness, injury and intent are live state, not membership conditions.
+func (r *Registry) PredatorIDs() ([]entity.EntityID, uint64) {
+	return r.predators, r.predatorRevision
+}
+
+func (r *Registry) setPredator(id entity.EntityID, present bool) {
+	i := slices.Index(r.predators, id)
+	if present && i < 0 {
+		r.predators = append(r.predators, id)
+		r.predatorRevision++
+	} else if !present && i >= 0 {
+		r.predators = slices.Delete(r.predators, i, i+1)
+		r.predatorRevision++
+	}
+}
+
+// Predator reports species membership from the authoritative live record.
+func (r *Registry) Predator(id entity.EntityID) bool {
+	a := r.Ref(id)
+	return a != nil && animal.DefOf(a.Species).Predator
 }

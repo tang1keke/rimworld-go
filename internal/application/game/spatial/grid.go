@@ -3,7 +3,10 @@
 
 package spatial
 
-import "rimworld-go/pkg/mathx"
+import (
+	"rimworld-go/internal/domain/sim/entity"
+	"rimworld-go/pkg/mathx"
+)
 
 // BucketSize is the side of one bucket in tiles.
 const BucketSize = 8
@@ -114,4 +117,30 @@ func Same[T comparable](a, o *Grid[T]) bool {
 		}
 	}
 	return true
+}
+
+// FillRoster builds a grid in roster order without allocating an intermediate
+// entry list. bucket is evaluated after Reset; entry supplies the group kind.
+func (b *Grid[T]) FillRoster(w, h int, groups [][]entity.EntityID, bucket func(entity.EntityID) int, entry func(int, entity.EntityID) T) {
+	b.Reset(w, h)
+	n := 0
+	for _, ids := range groups {
+		n += len(ids)
+	}
+	b.Begin(n)
+	i := 0
+	for _, ids := range groups {
+		for _, id := range ids {
+			b.Add(i, bucket(id))
+			i++
+		}
+	}
+	b.Seal()
+	i = 0
+	for k, ids := range groups {
+		for _, id := range ids {
+			b.Put(i, entry(k, id))
+			i++
+		}
+	}
 }

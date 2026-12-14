@@ -187,12 +187,15 @@ func (f *fakeHost) Drafted(id entity.EntityID) bool               { return f.dra
 func (f *fakeHost) Name(id entity.EntityID) string                { return fmt.Sprintf("p%d", id) }
 func (f *fakeHost) Near(x, y, r int, who Who, buf []Seen) []Seen {
 	for id, p := range f.pos {
-		_, beast := f.animals[id]
+		a, beast := f.animals[id]
 		_, raider := f.raiders[id]
 		kind := Pawns
 		switch {
 		case beast:
 			kind = Animals
+			if a.Mode == animal.Attack && a.Target != 0 {
+				kind |= AttackingAnimals
+			}
 		case raider || f.guests[id]:
 			kind = Raiders
 		}

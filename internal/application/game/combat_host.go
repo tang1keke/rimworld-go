@@ -52,7 +52,7 @@ var _ combat.Host = combatHost{}
 func newCombat(g *Game) *combat.Combat {
 	h := combatHost{combatCreatures{g}, combatRosters{g}, combatGround{g}, combatSkills{g}, combatJobs{g}, combatHarm{g}, combatEvents{g}, combatDice{g}}
 	return combat.New(h, combat.Roles{Power: combatPower{g}, Flight: combatFlight{g}, Hunts: combatHunts{g}, Breach: combatBreach{g},
-		Field: combatField{g}, Supply: combatSupply{g}, Arms: combatArms{g}, Draft: combatArms{g}, Belts: combatArms{g}, Debris: combatDebris{g}, Foam: combatFoam{g}, Rules: combatRosters{g}, MortarAim: combatSkills{g}})
+		Field: combatField{g}, Supply: combatSupply{g}, Arms: combatArms{g}, Draft: combatArms{g}, Belts: combatArms{g}, Debris: combatDebris{g}, Foam: combatFoam{g}, Rules: combatRosters{g}, MortarAim: combatSkills{g}, Threats: combatThreats{g}})
 }
 
 type combatCreatures struct{ g *Game }
@@ -85,6 +85,21 @@ func (h combatCreatures) PackEnemy(source, target entity.EntityID) bool {
 		ref = p.Faction
 	}
 	return visit.PackEnemy(g.worldSt.visitGroups, g.ng.factions, ref, kind, target)
+}
+
+// combatThreats scans live components, not detached snapshots. Pack animals
+// are checked from the saved visit membership rather than once per grazer.
+type combatThreats struct{ g *Game }
+
+func (h combatThreats) AnyThreatAnimal(now uint64) bool {
+	g := h.g
+	if g.animals.AnyLive(func(_ entity.EntityID, a *animal.Live) bool { return combat.LiveFoe(a, now, g.hostile) }) {
+		return true
+	}
+	return g.worldSt != nil && visit.AnyHostilePack(g.worldSt.visitGroups, g.ng.factions, func(id entity.EntityID) bool {
+		a := g.animals.Ref(id)
+		return a != nil && !a.Downed && !a.Dead()
+	})
 }
 
 type combatRosters struct{ g *Game }
@@ -125,7 +140,7 @@ func (h combatRosters) Near(x, y, r int, who combat.Who, buf []combat.Seen) []co
 		return buf
 	}
 	g.creatures().grid.Each(x, y, r+1, func(e idxEntry) bool {
-		if e.kind&uint8(who) == 0 {
+		if e.kind&uint8(who) == 0 && !(e.kind == ckAnimal && who&combat.AttackingAnimals != 0 && combat.AttackCandidate(g.animals.Ref(e.id))) {
 			return true
 		}
 		if p, ok := g.positions.Get(e.id); ok && weapon.Distance(x, y, p.X, p.Y) <= r {

@@ -24,10 +24,11 @@ import (
 
 // Creature kinds in the index (a query asks for a mask of them).
 const (
-	ckPawn   uint8 = 1 << iota // a colonist
-	ckRaider                   // a raider
-	ckAnimal                   // an animal
-	ckAll    = ckPawn | ckRaider | ckAnimal
+	ckPawn     uint8 = 1 << iota // a colonist
+	ckRaider                     // a raider
+	ckAnimal                     // an animal
+	ckPredator                   // a predator species
+	ckAll      = ckPawn | ckRaider | ckAnimal
 )
 
 type idxEntry struct {
@@ -37,11 +38,13 @@ type idxEntry struct {
 
 // creatureIndex is the per-tick creature grid.
 type creatureIndex struct {
-	grid   spatial.Grid[idxEntry]
-	ok     bool
-	at     uint64 // tick it was built
-	count  int    // creatures it was built over (a spawn or removal rebuilds)
-	builds uint64 // rebuilds so far (tests)
+	grid                            spatial.Grid[idxEntry]
+	predatorSight                   spatial.Grid[idxEntry]
+	predatorBuild, predatorRevision uint64
+	ok                              bool
+	at                              uint64 // tick it was built
+	count                           int    // creatures it was built over (a spawn or removal rebuilds)
+	builds                          uint64 // rebuilds so far (tests)
 }
 
 // creatureCount is how many creatures the lists hold now.
@@ -60,26 +63,10 @@ func (g *Game) creatures() *creatureIndex {
 // rebuildCreatures indexes every pawn, raider and animal by position.
 func (g *Game) rebuildCreatures() {
 	ix := &g.wl.idx
-	ix.grid.Reset(g.grid.Width(), g.grid.Height())
 	n := g.creatureCount()
-	ix.grid.Begin(n)
-	lists := [3][]entity.EntityID{g.pawnIDs, g.raiderIDs, g.animalIDs}
-	i := 0
-	for _, ids := range lists {
-		for _, id := range ids {
-			ix.grid.Add(i, bucketOf(g, &ix.grid, id))
-			i++
-		}
-	}
-	ix.grid.Seal()
-	i = 0
-	for k, ids := range lists {
-		kind := ckPawn << k // ckPawn, ckRaider, ckAnimal
-		for _, id := range ids {
-			ix.grid.Put(i, idxEntry{id: id, kind: kind})
-			i++
-		}
-	}
+	ix.grid.FillRoster(g.grid.Width(), g.grid.Height(), [][]entity.EntityID{g.pawnIDs, g.raiderIDs, g.animalIDs},
+		func(id entity.EntityID) int { return bucketOf(g, &ix.grid, id) },
+		func(k int, id entity.EntityID) idxEntry { return idxEntry{id: id, kind: ckPawn << k} })
 	ix.ok, ix.at, ix.count = true, uint64(g.clock.Now()), n
 	ix.builds++
 }
@@ -96,6 +83,33 @@ func bucketOf[T any](g *Game, b *spatial.Grid[T], id entity.EntityID) int {
 // invalidateCreatures drops the index (a creature appeared mid-tick).
 func (g *Game) invalidateCreatures() { g.wl.idx.ok = false }
 
+// sightGrid lazily builds a narrow spatial view for predator queries.
+// The roster tracks species only; callers inspect changing live conditions.
+// Like the main grid, position hits are confirmed at query time.
+func sightGrid(g *Game, kinds uint8) *spatial.Grid[idxEntry] {
+	ix := g.creatures()
+	if kinds&ckPredator == 0 || kinds & ^uint8(ckPawn|ckPredator) != 0 {
+		return &ix.grid
+	}
+	ids, revision := g.animals.PredatorIDs()
+	if ix.predatorBuild == ix.builds && ix.predatorRevision == revision {
+		return &ix.predatorSight
+	}
+	b := &ix.predatorSight
+	b.FillRoster(g.grid.Width(), g.grid.Height(), [][]entity.EntityID{g.pawnIDs, ids},
+		func(id entity.EntityID) int { return bucketOf(g, b, id) },
+		func(k int, id entity.EntityID) idxEntry {
+			return idxEntry{id: id, kind: [2]uint8{ckPawn, ckPredator}[k]}
+		})
+	ix.predatorBuild, ix.predatorRevision = ix.builds, revision
+	return b
+}
+
+// matchesSight also supports a mixed mask using the main creature grid.
+func matchesSight(g *Game, e idxEntry, kinds uint8) bool {
+	return e.kind&kinds != 0 || e.kind == ckAnimal && kinds&ckPredator != 0 && g.animals.Predator(e.id)
+}
+
 // nearestWhere is the creature of a kind in kinds nearest to (x, y) within
 // Chebyshev radius r that keep accepts, with its position; ties go to the
 // lower id.
@@ -103,8 +117,8 @@ func (g *Game) nearestWhere(x, y, r int, kinds uint8, keep func(id entity.Entity
 	var best entity.EntityID
 	var bp Position
 	bestD := r + 1
-	g.creatures().grid.Each(x, y, r+1, func(e idxEntry) bool {
-		if e.kind&kinds == 0 {
+	sightGrid(g, kinds).Each(x, y, r+1, func(e idxEntry) bool {
+		if !matchesSight(g, e, kinds) {
 			return true
 		}
 		p, ok := g.positions.Get(e.id)
@@ -131,8 +145,8 @@ func (g *Game) within(x, y, r int, kinds uint8, fn func(id entity.EntityID, p Po
 		p  Position
 	}
 	var hits []hit
-	g.creatures().grid.Each(x, y, r+1, func(e idxEntry) bool {
-		if e.kind&kinds == 0 {
+	sightGrid(g, kinds).Each(x, y, r+1, func(e idxEntry) bool {
+		if !matchesSight(g, e, kinds) {
 			return true
 		}
 		if p, ok := g.positions.Get(e.id); ok && weapon.Distance(x, y, p.X, p.Y) <= r {

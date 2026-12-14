@@ -65,7 +65,7 @@ func New(h Host, r Roles) *Combat {
 	c.Doors = &Doors{h: h, pw: r.Power}
 	c.Sight.doors = c.Doors
 	c.Turrets = newTurrets(h, r.Power, c.Sight)
-	c.Strikes = &Strikes{h: h, sight: c.Sight, turrets: c.Turrets, hunts: r.Hunts}
+	c.Strikes = &Strikes{h: h, sight: c.Sight, turrets: c.Turrets, hunts: r.Hunts, threats: r.Threats}
 	c.Blasts = &Blasts{h: h, sight: c.Sight, st: c.Strikes, turrets: c.Turrets, debris: r.Debris}
 	c.Shots = &Shots{h: h, st: c.Strikes, blasts: c.Blasts, rules: r.Rules}
 	c.Strikes.shots, c.Strikes.blasts, c.Turrets.st = c.Shots, c.Blasts, c.Strikes
