@@ -130,3 +130,16 @@ func TestMemorySearchingNoFlap(t *testing.T) {
 		t.Fatal("a meal ends it")
 	}
 }
+
+func TestNearestWildFood(t *testing.T) {
+	t.Parallel()
+	// original tuning: synthetic distances and ids, including an exact distance tie.
+	var b Best
+	b.OfferNearest(animal.FeedItem, 1, 8, 0, 8)
+	b.OfferNearest(animal.FeedItem, 5, 3, 0, 3)
+	b.OfferNearest(animal.FeedItem, 2, 0, 3, 3)
+	b.OfferNearest(animal.FeedItem, 9, 3, 0, 3)
+	if !b.OK || b.T != (animal.FeedTarget{Kind: animal.FeedItem, ID: 2, Y: 3}) {
+		t.Fatalf("nearest then lowest id: %+v", b)
+	}
+}

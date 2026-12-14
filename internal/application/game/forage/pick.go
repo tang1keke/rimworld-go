@@ -40,6 +40,11 @@ func (b *Best) offer(t animal.FeedTarget, prey entity.EntityID, d, v, rank int) 
 	*b = Best{T: t, Prey: prey, OK: true, d: d, v: v, rank: rank, id: id}
 }
 
+// OfferNearest ranks wild food by distance, then entity id, within one food kind.
+func (b *Best) OfferNearest(k animal.FeedKind, id entity.EntityID, x, y, d int) {
+	b.offer(animal.FeedTarget{Kind: k, ID: id, X: x, Y: y}, 0, d, 0, 0)
+}
+
 // Pick is a tame animal's food search (FEED-001): animal feed first, a
 // meal only when no feed is in reach, each tier ordered as Best. One pass
 // fills both slots.

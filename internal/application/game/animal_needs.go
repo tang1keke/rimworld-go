@@ -384,19 +384,6 @@ func (g *Game) startFeed(a *animal.State, t animal.FeedTarget, now uint64) bool 
 	return true
 }
 
-// feedBest is the best candidate of one food kind so far.
-type feedBest struct {
-	t  animal.FeedTarget
-	d  int
-	ok bool
-}
-
-func (b *feedBest) offer(k animal.FeedKind, id entity.EntityID, x, y, d int) {
-	if !b.ok || d < b.d || d == b.d && id < b.t.ID {
-		*b = feedBest{t: animal.FeedTarget{Kind: k, ID: id, X: x, Y: y}, d: d, ok: true}
-	}
-}
-
 // findFeed is the meal an animal of diet would pick within FeedRadius of
 // pos (only tiles allow accepts, when it is set).
 func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow func(x, y int) bool) (animal.FeedTarget, bool) {
@@ -405,7 +392,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 	ok := func(x, y int) bool { return (allow == nil || allow(x, y)) && (reach == nil || reach(x, y)) }
 	fx := g.food()
 	if diet.Meat() || diet.Plants() && !a.Tame {
-		var carcass, raw feedBest
+		var carcass, raw forage.Best
 		fx.items.Each(pos.X, pos.Y, r, func(iid entity.EntityID) bool {
 			st, have := g.stacks.Get(iid)
 			if !have || st.Carrier != 0 || st.Qty <= 0 || !ok(st.X, st.Y) {
@@ -420,17 +407,17 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 			}
 			switch {
 			case animal.EdibleCorpse(st) && diet.Meat() && animal.Species(st.Animal) != a.Species:
-				carcass.offer(animal.FeedCarcass, iid, st.X, st.Y, d)
+				carcass.OfferNearest(animal.FeedCarcass, iid, st.X, st.Y, d)
 			case !a.Tame && !st.Rotten() && !animal.Prepared(st.Kind) && animal.FeedValue(diet, st.Kind) > 0:
-				raw.offer(animal.FeedItem, iid, st.X, st.Y, d)
+				raw.OfferNearest(animal.FeedItem, iid, st.X, st.Y, d)
 			}
 			return true
 		})
-		if carcass.ok {
-			return carcass.t, true
+		if carcass.OK {
+			return carcass.T, true
 		}
-		if raw.ok {
-			return raw.t, true
+		if raw.OK {
+			return raw.T, true
 		}
 	}
 	if diet.Plants() {
@@ -441,7 +428,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 	if !diet.Plants() && diet != animal.Dendrovore {
 		return animal.FeedTarget{}, false
 	}
-	var browse, crop, tree feedBest
+	var browse, crop, tree forage.Best
 	fx.plants.Each(pos.X, pos.Y, r, func(pid entity.EntityID) bool {
 		p, have := g.plants.Get(pid)
 		if !have || !ok(p.X, p.Y) {
@@ -455,18 +442,18 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 		switch {
 		case diet == animal.Dendrovore:
 			if forage.TreeFood(p) > 0 {
-				tree.offer(animal.FeedTree, pid, p.X, p.Y, d)
+				tree.OfferNearest(animal.FeedTree, pid, p.X, p.Y, d)
 			}
 		case nutrition > 0 && p.Zone && plant.DefOf(p.Species).Crop:
-			crop.offer(animal.FeedPlant, pid, p.X, p.Y, d)
+			crop.OfferNearest(animal.FeedPlant, pid, p.X, p.Y, d)
 		case nutrition > 0:
-			browse.offer(animal.FeedPlant, pid, p.X, p.Y, d)
+			browse.OfferNearest(animal.FeedPlant, pid, p.X, p.Y, d)
 		}
 		return true
 	})
-	for _, b := range []feedBest{browse, crop, tree} {
-		if b.ok {
-			return b.t, true
+	for _, b := range []forage.Best{browse, crop, tree} {
+		if b.OK {
+			return b.T, true
 		}
 	}
 	return animal.FeedTarget{}, false
