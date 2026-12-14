@@ -198,6 +198,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | FOOD-1-final-ingredient-admission | Atomic final bill input admission | 2026-11-25 | [FOOD.md](FOOD.md#food-1-final-ingredient-admission) |
 | FOOD-1-nutrition-and-hunger | Nutrition and hunger at RimWorld fidelity | 2026-10-30 | [FOOD.md](FOOD.md#food-1-nutrition-and-hunger) |
 | FOOD-2-growing | Growing at RimWorld fidelity | 2026-10-30 | [FOOD.md](FOOD.md#food-2-growing) |
+| FOOD-3-6-nutrition-and-reproduction | Animal metabolism and gestation | 2026-12-14 | [FOOD.md](FOOD.md#food-3-6-nutrition-and-reproduction) |
 | FOOD-3-animals-butchering | Animals, butchering and hunting at RimWorld fidelity | 2026-10-30 | [FOOD.md](FOOD.md#food-3-animals-butchering) |
 | FOOD-3-auto-slaughter-policy-review | Reviewable herd policy and live culling preview | 2026-12-14 | [FOOD.md](FOOD.md#food-3-auto-slaughter-policy-review) |
 | FOOD-3-detailed-auto-slaughter-editor | Detailed animal population editor | 2026-12-14 | [FOOD.md](FOOD.md#food-3-detailed-auto-slaughter-editor) |

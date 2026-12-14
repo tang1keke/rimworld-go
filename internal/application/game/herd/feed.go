@@ -75,10 +75,7 @@ func (f *Feed) failed(aid entity.EntityID, now uint64) {
 
 // portions is how many of food kind k lift animal a to FeedStop.
 func portions(h Host, a animal.State, k item.Kind) int {
-	per := animal.Meal(a.Species, animal.FeedValue(animal.EcologyOf(a.Species).Diet, k))
-	if !grown(h, a, h.Now()) {
-		per *= animal.YoungMeal
-	}
+	per := animal.MealAt(a.Species, ageDays(h, a, h.Now()), animal.FeedValue(animal.EcologyOf(a.Species).Diet, k))
 	if per <= 0 {
 		return 1
 	}

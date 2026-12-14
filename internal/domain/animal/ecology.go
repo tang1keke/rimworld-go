@@ -347,7 +347,74 @@ var sizeMeal = [...]int{SizeXS: 500, SizeS: 250, SizeM: 136, SizeL: 70, SizeXL: 
 
 // Meal scales a food's nutrition (needs.Full = 1.0) to species s's bar
 // (big bodies need more).
-func Meal(s Species, nutrition int) int { return nutrition * sizeMeal[RosterOf(s).Size] / 100 }
+func Meal(s Species, nutrition int) int {
+	switch s {
+	case Husky, Labrador, YorkshireTerrier:
+		return nutrition * Full / AdultFoodCapacity(s)
+	}
+	return nutrition * sizeMeal[RosterOf(s).Size] / 100
+}
+
+// AdultFoodCapacity returns the nutrition held by a full adult food bar.
+func AdultFoodCapacity(s Species) int {
+	switch s {
+	case Husky, Labrador, YorkshireTerrier:
+		// wiki: Saturation (FOOD-3), adult capacity equals body size; original tuning: hundredths to bar units.
+		return BodySize(s) * Full / 100
+	}
+	// original tuning: retain the established size-based balance for other species.
+	return Full * 100 / sizeMeal[RosterOf(s).Size]
+}
+
+// AdultDailyNutrition is the awake base nutrition requirement per day.
+func AdultDailyNutrition(s Species) int {
+	switch s {
+	case Husky:
+		return 8000 // wiki: Husky (FOOD-3), 0.8 nutrition/day
+	case Labrador:
+		return 6400 // wiki: Labrador retriever (FOOD-3), 0.64 nutrition/day
+	case YorkshireTerrier:
+		return 2400 // wiki: Yorkshire terrier (FOOD-3), 0.24 nutrition/day
+	}
+	return FoodPerDay * 100 / sizeMeal[RosterOf(s).Size] // original tuning
+}
+
+// FoodCapacityFactor is the stage's capacity as a fraction of the adult bar.
+func FoodCapacityFactor(s Species, days int) int {
+	switch {
+	case Adult(s, days):
+		return 1000 // wiki: Saturation (FOOD-3), adult
+	case Juvenile(s, days):
+		return 750 // wiki: Saturation (FOOD-3), juvenile
+	default:
+		return 600 // wiki: Saturation (FOOD-3), baby
+	}
+}
+
+// MealAt converts nutrition into bar units at the animal's current stage.
+func MealAt(s Species, days, nutrition int) int {
+	// original tuning: the existing bar and permille scales; round once after both conversions.
+	factor := FoodCapacityFactor(s, days)
+	switch s {
+	case Husky, Labrador, YorkshireTerrier:
+		return int(int64(nutrition) * Full * 1000 / int64(AdultFoodCapacity(s)*factor))
+	}
+	return int(int64(nutrition) * int64(sizeMeal[RosterOf(s).Size]) * 10 / int64(factor))
+}
+
+func DailyNutrition(s Species, days int) int {
+	return AdultDailyNutrition(s) * AgeHunger(s, days) / 1000 // original tuning: permille conversion
+}
+
+// HungerDrain is the bar drain for an awake animal, per day.
+func HungerDrain(s Species, days int) int {
+	rate := FoodPerDay
+	switch s {
+	case Husky, Labrador, YorkshireTerrier:
+		return int(int64(AdultDailyNutrition(s)) * Full * int64(AgeHunger(s, days)) / int64(AdultFoodCapacity(s)*FoodCapacityFactor(s, days)))
+	}
+	return rate * AgeHunger(s, days) / FoodCapacityFactor(s, days)
+}
 
 // SleepHours reports whether hour h is when s sleeps: diurnal animals
 // 21-05, nocturnal ones 09-16.

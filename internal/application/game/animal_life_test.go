@@ -268,7 +268,7 @@ func TestJuvenileGrowsAndScales(t *testing.T) {
 	if v := viewOf(g, kid); v.Adult || v.Scale < 0.7 || v.Scale > 0.8 {
 		t.Fatalf("half grown %+v", v)
 	}
-	// a young one eats half portions: a grass tile fills it twice as far
+	// wiki: Saturation (FOOD-3), a juvenile holds 75% of the adult capacity.
 	sowGrass(g, 0, 0, 29, 19)
 	grown := spawnSexed(t, g, "goat", 20, 10, false, true, "Old")
 	for _, id := range []entity.EntityID{kid, grown} {
@@ -278,7 +278,9 @@ func TestJuvenileGrowsAndScales(t *testing.T) {
 	now = uint64(g.clock.Now())
 	g.eat(kid, &a, animal.FeedTarget{Kind: animal.FeedGrass, X: 10, Y: 10}, now)
 	g.eat(grown, &b, animal.FeedTarget{Kind: animal.FeedGrass, X: 20, Y: 10}, now)
-	if a.Food-1000 != 2*(b.Food-1000) || b.Food <= 1000 {
+	// wiki: Saturation (FOOD-3), juvenile capacity is 75% of adult capacity.
+	// original tuning: compare the same meal above the synthetic starting food level.
+	if a.Food-1000 != (b.Food-1000)*4/3 || b.Food <= 1000 {
 		t.Fatalf("young meal %d, grown meal %d", a.Food-1000, b.Food-1000)
 	}
 	// the young don't mate or hunt
@@ -656,7 +658,7 @@ func TestMatingStopsWhenPartnerBecomesIneligible(t *testing.T) {
 			before := animalOf(g, f).Pregnant
 			g.mateStep(m, &a, Position{X: 11, Y: 10}, now)
 			b := animalOf(g, f)
-			if a.Mate != 0 || b.Mate != 0 || b.Pregnant != before {
+			if a.Mate != 0 || b.Mate != 0 || a.MateLeft != 0 || b.MateLeft != 0 || a.MateUntil != 0 || b.MateUntil != 0 || b.Pregnant != before {
 				t.Fatalf("invalid pair changed pregnancy: %+v / %+v", a, b)
 			}
 		})

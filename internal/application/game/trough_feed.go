@@ -264,7 +264,7 @@ func (g *Game) troughHas(id entity.EntityID, diet animal.Diet) bool {
 
 // eatFromTrough feeds an animal of species s from trough id, up to want
 // food, kind by kind in kind order; it returns the food gained.
-func (g *Game) eatFromTrough(id entity.EntityID, s animal.Species, diet animal.Diet, want int) int {
+func (g *Game) eatFromTrough(id entity.EntityID, s animal.Species, days int, diet animal.Diet, want int) int {
 	t, ok := g.troughs[id]
 	if !ok {
 		return 0
@@ -276,7 +276,7 @@ func (g *Game) eatFromTrough(id entity.EntityID, s animal.Species, diet animal.D
 	sort.Slice(kinds, func(i, j int) bool { return kinds[i] < kinds[j] })
 	gained := 0
 	for _, k := range kinds {
-		per := animal.Meal(s, animal.FeedValue(diet, k))
+		per := animal.MealAt(s, days, animal.FeedValue(diet, k))
 		for per > 0 && t.Food[k] > 0 && gained < want {
 			t.Food[k]--
 			gained += per

@@ -265,7 +265,7 @@ const (
 // TameFood is the nutrition (item.Kind.Nutrition units) one taming
 // attempt of an animal of s costs.
 func TameFood(s Species) int {
-	full := Full * 100 / sizeMeal[RosterOf(s).Size] // nutrition of a full bar
+	full := AdultFoodCapacity(s)
 	return min(full*tameFeedShare/1000, tameFeedMax)
 }
 

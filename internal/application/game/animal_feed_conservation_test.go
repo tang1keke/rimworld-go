@@ -188,9 +188,9 @@ func TestLegacyCarcassAndPartialMealRoundTrip(t *testing.T) {
 		t.Fatalf("partial meal: food %d body %+v", a.Food, st)
 	}
 	spent := before - animal.StackNutrition(st)
-	factor := g.portion(&a, uint64(g.Tick()), 1)
+	days := animal.AgeDays(a.Born, uint64(g.Tick()), a.Species, g.clock.Calendar())
 	quantum := animal.CarcassFood(animal.Cow)/1000 + 1
-	if animal.Meal(a.Species, spent)*factor < 1000 || animal.Meal(a.Species, max(0, spent-quantum))*factor >= 1000 {
+	if animal.MealAt(a.Species, days, spent) < 1000 || animal.MealAt(a.Species, days, max(0, spent-quantum)) >= 1000 {
 		t.Fatalf("nutrition debit %d exceeds one yield quantum beyond the meal", spent)
 	}
 	var buf bytes.Buffer
@@ -225,9 +225,9 @@ func TestPackMealConservesCarcassNutrition(t *testing.T) {
 		t.Fatalf("shared meal: %d %d, body %+v", a.Food, afterB.Food, st)
 	}
 	debit := func(s animal.State, gain int) int {
-		factor := g.portion(&s, uint64(g.Tick()), 1)
+		days := animal.AgeDays(s.Born, uint64(g.Tick()), s.Species, g.clock.Calendar())
 		for n := 1; n <= available; n++ {
-			if animal.Meal(s.Species, n)*factor >= gain {
+			if animal.MealAt(s.Species, days, n) >= gain {
 				return n
 			}
 		}

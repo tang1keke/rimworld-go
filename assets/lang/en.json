@@ -248,6 +248,7 @@
   "%s level %d, %s.": "%s level %d, %s.",
   "%s lies down in a ship stasis casket and sleeps.": "%s lies down in a ship stasis casket and sleeps.",
   "%s made a %s %s.": "%s made a %s %s.",
+  "%s miscarried.": "%s miscarried.",
   "%s needs a bed": "%s needs a bed",
   "%s needs a known definition, not %s": "%s needs a known definition, not %s",
   "%s needs rescue": "%s needs rescue",

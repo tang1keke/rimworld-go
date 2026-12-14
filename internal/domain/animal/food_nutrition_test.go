@@ -63,3 +63,27 @@ func TestProductBySaturation(t *testing.T) {
 		t.Fatalf("cow product: %d %d %d %d", full, ProductPerDay(Cow, ProductFedFood-1), ProductPerDay(Cow, ProductFedFood/2-1), ProductPerDay(Cow, 0))
 	}
 }
+
+func TestDogMetabolismBySpeciesAndStage(t *testing.T) {
+	t.Parallel()
+	// wiki: Husky, Labrador retriever, Yorkshire terrier, Saturation (FOOD-3).
+	for _, tc := range []struct {
+		s               Species
+		capacity, daily int
+	}{{Husky, 8600, 8000}, {Labrador, 7500, 6400}, {YorkshireTerrier, 3200, 2400}} {
+		for _, stage := range []struct{ days, capacity, rate int }{{0, 600, 400}, {LifeOf(tc.s).JuvenileDays, 750, 750}, {LifeOf(tc.s).AdultDays, 1000, 1000}} {
+			full := tc.capacity * stage.capacity / 1000
+			if got := MealAt(tc.s, stage.days, full); got != Full {
+				t.Fatalf("%s stage %d: food bar %d for %d nutrition", tc.s, stage.days, got, full)
+			}
+			daily := tc.daily * stage.rate / 1000
+			if got := DailyNutrition(tc.s, stage.days); got != daily {
+				t.Fatalf("%s stage %d: daily %d, want %d", tc.s, stage.days, got, daily)
+			}
+			want := daily * Full / full
+			if got := HungerDrain(tc.s, stage.days); got < want-1 || got > want {
+				t.Fatalf("%s stage %d: drain %d, want %d", tc.s, stage.days, got, want)
+			}
+		}
+	}
+}

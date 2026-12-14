@@ -120,13 +120,17 @@ func (hd *Herd) CarryKill(id entity.EntityID) bool {
 // full (animal.CorpseYieldOf).
 func (hd *Herd) Careful(aid entity.EntityID) bool { return aid != 0 && hd.careful == aid }
 
-// grown reports a grown animal at tick now.
-func grown(h Host, a animal.State, now uint64) bool {
+// ageDays reports the animal's biological age under the host calendar.
+func ageDays(h Host, a animal.State, now uint64) int {
 	var policy clock.CalendarPolicy
 	if c, ok := h.(interface{ Calendar() clock.CalendarPolicy }); ok {
 		policy = c.Calendar()
 	}
-	return animal.Adult(a.Species, animal.AgeDays(a.Born, now, a.Species, policy))
+	return animal.AgeDays(a.Born, now, a.Species, policy)
+}
+
+func grown(h Host, a animal.State, now uint64) bool {
+	return animal.Adult(a.Species, ageDays(h, a, now))
 }
 
 // claimed reports an animal someone holds.

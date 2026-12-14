@@ -69,20 +69,13 @@ func lifeLabel(a animal.State) string {
 	return a.Species.Label()
 }
 func (l Life) Tick(id entity.EntityID, a *animal.State, now uint64, dawnHour uint64) bool {
-	// wiki: Animals. Wild animals do not begin mating; a completed
+	// wiki: Animals (FOOD-6). Wild animals do not begin mating; a completed
 	// fertilization or pregnancy survives a change of ownership.
 	if a.Mate != 0 && !l.readyToMate(*a, now) {
 		l.EndMating(id, a) // she lay down, he went to eat, either fled
 	}
 	if a.Pregnant != 0 {
-		// Original tuning: use the existing milk/wool saturation bands.
-		// Delay the saved due tick on a skipped development tick. Once a
-		// litter is due or partially delivered, preserve its committed birth.
-		if a.Mated == 0 && now <= a.Pregnant && !gestationAdvances(a.Food, now+uint64(id)) {
-			a.Pregnant++
-		} else if now >= a.Pregnant {
-			l.GiveBirth(id, a, now)
-		}
+		l.advancePregnancy(id, a, now)
 	}
 	*a = l.H.Birthday(id, *a, now)
 	tod := now % clock.TicksPerDay
@@ -113,8 +106,37 @@ func (l Life) Tick(id entity.EntityID, a *animal.State, now uint64, dawnHour uin
 	return true
 }
 
+// original tuning: stagger risk checks every 1000 ticks, with a mean loss interval of two days while eligible.
+const miscarriageEvery = 1000
+const miscarriageMean = 2 * clock.TicksPerDay
+
+// advancePregnancy retains a litter that has already reached delivery.
+// wiki: Animals, Ailments (FOOD-6): malnutrition or injury may end gestation.
+// original tuning: use the existing starvation duration and badly-hurt threshold for eligibility.
+func (l Life) advancePregnancy(id entity.EntityID, a *animal.State, now uint64) {
+	if a.Mated == 0 && now <= a.Pregnant {
+		starved := a.Food == 0 && a.Starving != 0 && now >= a.Starving && now-a.Starving >= animal.StarveEvery
+		injured := a.HP()*100 < animal.BadlyHurt*animal.DefOf(a.Species).MaxHP
+		if now < a.Pregnant && (starved || injured) && (now+uint64(id))%miscarriageEvery == 0 && l.H.Roll(miscarriageMean/miscarriageEvery) == 0 {
+			a.Pregnant = 0
+			if a.Tame {
+				pos, _ := l.H.Position(id)
+				l.H.Message(pos.X, pos.Y, "%s miscarried.", lifeLabel(*a))
+			}
+			return
+		}
+		if !gestationAdvances(a.Food, now+uint64(id)) {
+			a.Pregnant++
+			return
+		}
+	}
+	if now >= a.Pregnant {
+		l.GiveBirth(id, a, now)
+	}
+}
+
 // gestationAdvances uses the same fed, half-fed, ravenous and starving
-// rates as ProductPerDay, with original tuning for tick distribution.
+// rates as ProductPerDay; original tuning: four phases per cycle.
 func gestationAdvances(food int, phase uint64) bool {
 	switch {
 	case food <= 0:
@@ -188,7 +210,7 @@ func (l Life) MateStep(id entity.EntityID, a *animal.State, pos pathing.Point, n
 	fid := a.Mate
 	if animal.Layer(p.Species) {
 		p.Mated = animal.MatedEggsOf(p.Species)
-	} else {
+	} else if l.H.Roll(2) == 0 { // wiki: Ailments (FOOD-6), 50% conception per mating
 		p.Pregnant = now + animal.GestTicks(p.Species)
 	}
 	a.Mate, a.MateLeft, a.MateUntil = 0, 0, 0

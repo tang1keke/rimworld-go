@@ -121,7 +121,7 @@ func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
 		a.Food, a.Rest = animal.Full, animal.Full
 		return true
 	}
-	food := animal.FoodPerDay * animal.AgeHunger(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar())) / 1000
+	food := animal.HungerDrain(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()))
 	if lyingDown(*a) { // animal_health.go: asleep or downed
 		a.Food -= animal.RateStep(now, food/2, clock.TicksPerDay)
 		rate := g.rest.Animals.SleepRate(id, a.Tame, animal.SleepPerHour)
@@ -492,7 +492,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 		return (allow == nil || allow(x, y)) && (reach == nil || reach(x, y)) && !forage.Skips(marks, x, y, now)
 	}
 	need := max(1, animal.Full-a.Food)
-	meal := func(v int) int { return min(g.portion(a, now, animal.Meal(a.Species, v)), need) }
+	meal := func(v int) int { return min(g.meal(a, now, v), need) }
 	var b forage.Pick
 	fx, menu := g.food(), g.sk.diet.Menu(id, true) // FOOD-4: the animal's food policy
 	if diet != animal.NoDiet {
@@ -511,7 +511,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 				b.Offer(animal.TierFeed, t, 0, d, meal(animal.StackNutrition(st)), forage.RankCarcass)
 			case !st.Rotten() && animal.FeedValue(diet, st.Kind) > 0:
 				t.Kind = animal.FeedItem
-				per := g.portion(a, now, animal.Meal(a.Species, animal.FeedValue(diet, st.Kind)))
+				per := g.meal(a, now, animal.StackNutrition(st))
 				b.Offer(animal.FoodTier(st.Kind), t, 0, d, min(per*st.Qty, need), forage.RankItem)
 			}
 			return true
@@ -770,10 +770,7 @@ func (g *Game) feedStep(id entity.EntityID, a *animal.State, pos Position, now u
 }
 
 // eat finishes a meal: the food is consumed (or eaten down) and the
-// animal's food rises by the meal for its size. Young animals eat half
-// portions (portion, animal_life.go): the same meal fills them
-// animal.YoungMeal times as far, so a stack or trough feeds them with
-// half the items.
+// animal's food rises by the meal for its species and growth stage.
 func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now uint64) {
 	a.Feed, a.FeedLeft, a.NextDecide = animal.FeedTarget{}, 0, now
 	if a.Food >= animal.Full || !g.feedThere(id, a, t) {
@@ -797,7 +794,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		return
 	case animal.FeedItem:
 		st, _ := g.stacks.Get(t.ID)
-		per := g.portion(a, now, animal.Meal(a.Species, animal.FeedValue(diet, st.Kind)))
+		per := g.meal(a, now, animal.StackNutrition(st))
 		if per <= 0 {
 			return
 		}
@@ -809,9 +806,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		a.Food = min(animal.Full, a.Food+n*per)
 		return
 	case animal.FeedTrough:
-		// trough_feed.go; the young want half as much from it
-		k := g.portion(a, now, 1)
-		meal := k * g.eatFromTrough(t.ID, a.Species, diet, (animal.Full-a.Food+k-1)/k)
+		meal := g.eatFromTrough(t.ID, a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), diet, animal.Full-a.Food)
 		if meal > 0 {
 			g.wl.Forage.Ate(id)
 		}
@@ -821,14 +816,14 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 	if gain > 0 {
 		g.wl.Forage.Ate(id)
 	}
-	a.Food = min(animal.Full, a.Food+g.portion(a, now, animal.Meal(a.Species, gain)))
+	a.Food = min(animal.Full, a.Food+g.meal(a, now, gain))
 }
 
 // eatCarcass spends one body's nutrition, sharing only eligible nearby wild feeders.
 func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarget, now uint64) {
 	st, _ := g.stacks.Get(t.ID)
 	before := animal.StackNutrition(st)
-	used, gain := forage.CarcassBite(a.Species, g.portion(a, now, 1), animal.Full-a.Food, before)
+	used, gain := forage.CarcassBite(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), animal.Full-a.Food, before)
 	if used == 0 {
 		return
 	}
@@ -842,7 +837,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 			if !ok || o == id || m.Tame || m.Downed || m.Dead() || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
 				return
 			}
-			used, gain := forage.CarcassBite(m.Species, g.portion(&m, now, 1), animal.Full-m.Food, left)
+			used, gain := forage.CarcassBite(m.Species, animal.AgeDays(m.Born, now, m.Species, g.clock.Calendar()), animal.Full-m.Food, left)
 			if used == 0 {
 				return
 			}
