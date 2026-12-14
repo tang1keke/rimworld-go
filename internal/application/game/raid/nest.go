@@ -186,7 +186,7 @@ func (hv *Hives) Step(now uint64) {
 func (hv *Hives) look(hr *Hive, now uint64) {
 	hr.Brood = slices.DeleteFunc(hr.Brood, func(id entity.EntityID) bool {
 		_, _, ok := hv.h.Pos(id)
-		return !ok || hv.w.Animal(id).Dead()
+		return !ok || animal.StateDead(hv.w.Animal(id))
 	})
 	if hv.m != nil && hv.m.ColonistNear(hr.X, hr.Y, hiveAggro) {
 		for _, id := range hr.Brood {

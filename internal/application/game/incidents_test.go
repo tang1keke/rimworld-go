@@ -321,11 +321,11 @@ func TestMadAnimalGoesManhunter(t *testing.T) {
 	if !g.madAnimal(now, false) {
 		t.Fatal("no animal went mad")
 	}
-	if a, _ := g.animals.Get(near); !a.Enraged(now) {
+	if a, _ := g.animals.Get(near); !animal.StateEnraged(a, now) {
 		t.Fatalf("the deer near home %+v", a)
 	}
 	for _, id := range []entity.EntityID{far, pet} {
-		if a, _ := g.animals.Get(id); a.Enraged(now) {
+		if a, _ := g.animals.Get(id); animal.StateEnraged(a, now) {
 			t.Fatalf("%s went mad", a.Species)
 		}
 	}
@@ -337,7 +337,7 @@ func TestMadAnimalGoesManhunter(t *testing.T) {
 	if g.madAnimal(now+clock.TicksPerDay, false) {
 		t.Fatal("mad animals cool down")
 	}
-	if a, _ := g.animals.Get(other); a.Enraged(now) {
+	if a, _ := g.animals.Get(other); animal.StateEnraged(a, now) {
 		t.Fatal("cooling down")
 	}
 	if !g.madAnimal(now+11*clock.TicksPerDay, false) {

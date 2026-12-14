@@ -116,7 +116,7 @@ const miscarriageMean = 2 * clock.TicksPerDay
 func (l Life) advancePregnancy(id entity.EntityID, a *animal.State, now uint64) {
 	if a.Mated == 0 && now <= a.Pregnant {
 		starved := a.Food == 0 && a.Starving != 0 && now >= a.Starving && now-a.Starving >= animal.StarveEvery
-		injured := a.HP()*100 < animal.BadlyHurt*animal.DefOf(a.Species).MaxHP
+		injured := animal.StateHP(*a)*100 < animal.BadlyHurt*animal.DefOf(a.Species).MaxHP
 		if now < a.Pregnant && (starved || injured) && (now+uint64(id))%miscarriageEvery == 0 && l.H.Roll(miscarriageMean/miscarriageEvery) == 0 {
 			a.Pregnant = 0
 			if a.Tame {
@@ -151,7 +151,7 @@ func gestationAdvances(food int, phase uint64) bool {
 }
 
 func (l Life) readyToMate(a animal.State, now uint64) bool {
-	return a.HasSex && a.Tame && !a.Downed && !a.Dead() && a.Mode == animal.Wander && !a.Leaving && a.Food >= animal.MateFood && !a.Enraged(now) && l.grown(a, now)
+	return a.HasSex && a.Tame && !a.Downed && !animal.StateDead(a) && a.Mode == animal.Wander && !a.Leaving && a.Food >= animal.MateFood && !animal.StateEnraged(a, now) && l.grown(a, now)
 }
 
 func (l Life) MateCheck(id entity.EntityID, a *animal.State, now uint64) {

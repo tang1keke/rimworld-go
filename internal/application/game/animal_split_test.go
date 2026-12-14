@@ -80,7 +80,7 @@ func TestAnimalCutBlowSplits(t *testing.T) {
 			g, id := wildOne(t, c.seed, key)
 			a, _ := g.animals.Get(id)
 			ref := animal.NewBody(a.Species)
-			want := body.SpreadBlowWithin(ref, dmg, body.Cut, body.SplitCut, a.HP(), twin(t, g.stream(streamMedical)).IntN, uint64(g.clock.Now())) // woundAnimal's room
+			want := body.SpreadBlowWithin(ref, dmg, body.Cut, body.SplitCut, animal.StateHP(a), twin(t, g.stream(streamMedical)).IntN, uint64(g.clock.Now())) // woundAnimal's room
 			g.harm(id, cutBlow(dmg), 0, health.CauseInjury)
 			a, _ = g.animals.Get(id)
 			if want != c.total || a.Injury != want || body.OpenWoundDamage(a.Body) != want || woundedParts(a.Body) != c.parts {
@@ -132,10 +132,10 @@ func TestAnimalSplitExtraKills(t *testing.T) {
 		a.Injury = animal.DefOf(a.Species).MaxHP - dmg - 1
 		g.animals.Set(id, a)
 		med := twin(t, g.stream(streamMedical))
-		total := body.SpreadBlowWithin(animal.NewBody(a.Species), dmg, body.Cut, body.SplitCut, a.HP(), med.IntN, uint64(g.clock.Now())) // woundAnimal's room
+		total := body.SpreadBlowWithin(animal.NewBody(a.Species), dmg, body.Cut, body.SplitCut, animal.StateHP(a), med.IntN, uint64(g.clock.Now())) // woundAnimal's room
 		g.harm(id, cutBlow(dmg), 0, health.CauseInjury)
 		if total <= dmg { // one part: the base dmg leaves it 1 hit point
-			if got, ok := g.animals.Get(id); !ok || got.HP() != 1 {
+			if got, ok := g.animals.Get(id); !ok || animal.StateHP(got) != 1 {
 				t.Fatalf("seed %d: an unsplit cut leaves 1 hit point: %+v", seed, got)
 			}
 			continue
@@ -229,8 +229,8 @@ func TestAnimalSplitStopNeverLowersInjury(t *testing.T) {
 		}
 		if took < full {
 			short++
-			if !a.Dead() || a.Body == nil || a.Body.Damage()-dmgBefore != took {
-				t.Fatalf("seed %d: a stop at %d of %d kills (dead %v) and the body rose by it", seed, took, full, a.Dead())
+			if !animal.StateDead(a) || a.Body == nil || a.Body.Damage()-dmgBefore != took {
+				t.Fatalf("seed %d: a stop at %d of %d kills (dead %v) and the body rose by it", seed, took, full, animal.StateDead(a))
 			}
 		}
 	}
@@ -272,7 +272,7 @@ func TestAnimalSplitNegativeRiseClamped(t *testing.T) {
 			t.Fatalf("seed 7: SpreadBlow returned %d, want -24", took)
 		}
 		ref := bodyCopy(b)
-		took = body.SpreadBlowWithin(ref, dmg, body.Cut, body.SplitCut, a.HP(), twin(t, g.stream(streamMedical)).IntN, now)
+		took = body.SpreadBlowWithin(ref, dmg, body.Cut, body.SplitCut, animal.StateHP(a), twin(t, g.stream(streamMedical)).IntN, now)
 		if ref.Missing&(1<<body.QLegHR) != 0 {
 			destroyed++
 		}
@@ -416,15 +416,15 @@ func TestAnimalStarvedSplitStopsAtHP(t *testing.T) {
 		g.animals.Set(id, a)
 		now := uint64(g.clock.Now())
 		med := twin(t, g.stream(streamMedical))
-		took := body.SpreadBlowWithin(animal.NewBody(a.Species), dmg, body.Cut, body.SplitCut, a.HP(), med.IntN, now)
+		took := body.SpreadBlowWithin(animal.NewBody(a.Species), dmg, body.Cut, body.SplitCut, animal.StateHP(a), med.IntN, now)
 		whole := body.SpreadBlowWithin(animal.NewBody(a.Species), dmg, body.Cut, body.SplitCut, 1000, twin(t, g.stream(streamMedical)).IntN, now)
 		g.harm(id, cutBlow(dmg), 0, health.CauseInjury)
-		if took < a.HP() {
+		if took < animal.StateHP(a) {
 			continue // one part: it lives on 1 hit point (TestAnimalSplitExtraKills)
 		}
 		kills++
 		if g.animals.Has(id) || slices.Contains(g.animalPatientIDs(), id) || !sameStream(g.stream(streamMedical), med) {
-			t.Fatalf("seed %d: a split of %d at %d hit points kills, with SpreadBlowWithin's draws", seed, took, a.HP())
+			t.Fatalf("seed %d: a split of %d at %d hit points kills, with SpreadBlowWithin's draws", seed, took, animal.StateHP(a))
 		}
 		if took < whole {
 			stopped++
@@ -450,7 +450,7 @@ func TestAnimalSplitAfterHealingLostParts(t *testing.T) {
 		for i := 0; i < 1000 && a.Injury > 0; i++ {
 			g.naturalHeal(id, &a, uint64(animalHealEvery)-uint64(id)%uint64(animalHealEvery))
 		}
-		if a.Injury != 0 || a.Body == nil || a.Body.Missing == 0 || a.Dead() {
+		if a.Injury != 0 || a.Body == nil || a.Body.Missing == 0 || animal.StateDead(a) {
 			t.Fatal("lost parts must survive ordinary healing")
 		}
 		g.animals.Set(id, a)
@@ -480,7 +480,7 @@ func TestAnimalSplitAncestorLossKeepsScalarDamage(t *testing.T) {
 		g.animals.Set(id, a)
 		ref := *b
 		ref.Wounds = slices.Clone(b.Wounds)
-		took := body.SpreadBlowWithin(&ref, 12, body.Cut, body.SplitCut, a.HP(), twin(t, g.stream(streamMedical)).IntN, uint64(g.clock.Now()))
+		took := body.SpreadBlowWithin(&ref, 12, body.Cut, body.SplitCut, animal.StateHP(a), twin(t, g.stream(streamMedical)).IntN, uint64(g.clock.Now()))
 		g.harm(id, cutBlow(12), 0, health.CauseInjury)
 		got, ok := g.animals.Get(id)
 		if !ok || took < 12 || got.Injury != a.Injury+took || body.OpenWoundDamage(got.Body) > got.Injury {
@@ -553,7 +553,7 @@ func TestAnimalHealedLostPartCanSeverAgain(t *testing.T) {
 				t.Fatal(err)
 			}
 			dmg := a.Body.PartDef(body.QLegFR).MaxHP
-			if dmg <= 0 || dmg >= a.HP() {
+			if dmg <= 0 || dmg >= animal.StateHP(a) {
 				t.Fatal("fixture is lethal")
 			}
 			g.harm(id, cutBlow(dmg), 0, health.CauseInjury)

@@ -26,7 +26,7 @@ func guardThreat(s Sight, o entity.EntityID) bool {
 		return h.StandingRaider(o)
 	}
 	a, ok := h.Animal(o)
-	return o != s.Self && ok && (!a.Tame || a.Manhunter > s.Now) && !a.Dead() && (h.Hostile(a) || a.Enraged(s.Now)) // a tame manhunter too (EAI-0)
+	return o != s.Self && ok && (!a.Tame || a.Manhunter > s.Now) && !animal.StateDead(a) && (h.Hostile(a) || animal.StateEnraged(a, s.Now)) // a tame manhunter too (EAI-0)
 }
 
 // GuardCheck: a tame guard (a predator) fights off threats near it,
@@ -66,7 +66,7 @@ func (r *Rage) GuardBreaksHunt(id entity.EntityID, a *animal.State, pos Pos, now
 // CombatAlive: a raider still standing or a living animal.
 func (r *Rage) CombatAlive(id entity.EntityID) bool {
 	if o, ok := r.h.Animal(id); ok {
-		return !o.Dead()
+		return !animal.StateDead(o)
 	}
 	return r.h.StandingRaider(id)
 }

@@ -288,7 +288,7 @@ func (ms *Mechs) holds(t entity.EntityID, r MechRecord) bool {
 	if !ok {
 		return true // a turret: targetAt drops it once it is gone
 	}
-	if a := ms.w.Animal(t); a.Dead() || a.Downed || a.Dormant {
+	if a := ms.w.Animal(t); animal.StateDead(a) || a.Downed || a.Dormant {
 		return false
 	}
 	if ms.h.Vital(t).Status != health.Alive {

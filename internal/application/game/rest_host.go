@@ -10,6 +10,7 @@ import (
 	"rimworld-go/internal/application/game/recreate"
 	"rimworld-go/internal/application/game/rest"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/gameplay"
 	"rimworld-go/internal/domain/pawn/body"
@@ -185,7 +186,7 @@ func (h restRooms) ObjectAt(x, y int) entity.EntityID {
 }
 func (h restRooms) TameAnimal(id entity.EntityID) bool {
 	a, ok := h.g.animals.Get(id)
-	return ok && a.Tame && !a.Dead()
+	return ok && a.Tame && !animal.StateDead(a)
 }
 
 func (h restRooms) TempAt(x, y int) int { return int(h.g.temperatureAt(x, y)) }

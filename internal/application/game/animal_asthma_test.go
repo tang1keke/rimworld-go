@@ -58,9 +58,9 @@ func TestAnimalAsthmaOnsetMatchesAnatomy(t *testing.T) {
 					t.Errorf("missing asthma on %s", a.Body.PartLabel(p))
 				}
 			}
-			if a.Body.Capacity(body.Breathing) != 900 || a.Moving() >= 1000 {
+			if a.Body.Capacity(body.Breathing) != 900 || animal.StateMoving(a) >= 1000 {
 				t.Fatalf("disease has no respiratory or movement effect: breathing=%d moving=%d",
-					a.Body.Capacity(body.Breathing), a.Moving())
+					a.Body.Capacity(body.Breathing), animal.StateMoving(a))
 			}
 			// The existing condition identity also blocks duplicate onset.
 			if animal.DevelopAsthma(&a, 124) {

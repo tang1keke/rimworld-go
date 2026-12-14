@@ -29,7 +29,7 @@ const FeedRetry = 1000
 
 // Due reports a downed tame animal hungry enough to be fed.
 func Due(a *animal.State) bool {
-	return a.Tame && a.Downed && !a.Dead() && a.Food < animal.FeedStart && !animal.NeedsFree(a.Species)
+	return a.Tame && a.Downed && !animal.StateDead(*a) && a.Food < animal.FeedStart && !animal.NeedsFree(a.Species)
 }
 
 // feedable is food diet d eats at tier t that the animal's food policy

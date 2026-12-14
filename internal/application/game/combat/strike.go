@@ -68,7 +68,7 @@ func (s *Strikes) Target(id entity.EntityID) (x, y int, ok bool) { return s.targ
 func (s *Strikes) target(id entity.EntityID, downed bool) (x, y int, ok bool) {
 	h := s.h
 	if a, ok := h.Animal(id); ok {
-		if a.Dead() {
+		if animal.StateDead(a) {
 			return 0, 0, false
 		}
 		return h.Pos(id)
@@ -86,7 +86,7 @@ func (s *Strikes) target(id entity.EntityID, downed bool) (x, y int, ok bool) {
 // humanlike lying, or an animal down and not dead.
 func (s *Strikes) downedAt(id entity.EntityID) bool {
 	if a, ok := s.h.Animal(id); ok {
-		return a.Downed && !a.Dead()
+		return a.Downed && !animal.StateDead(a)
 	}
 	return s.h.Lying(id)
 }
@@ -228,7 +228,7 @@ func (s *Strikes) wound(attacker, target entity.EntityID, fx, fy, tx, ty int, l 
 // downed).
 func (s *Strikes) alive(id entity.EntityID) bool {
 	if a, ok := s.h.Animal(id); ok {
-		return !a.Dead()
+		return !animal.StateDead(a)
 	}
 	return s.h.StandingPawn(id) || s.h.Lying(id)
 }

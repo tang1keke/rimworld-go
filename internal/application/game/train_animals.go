@@ -36,7 +36,7 @@ const (
 
 // trainable reports whether a handler may train animal id now.
 func (g *Game) trainable(id entity.EntityID, a *animal.State, now uint64) bool {
-	if !a.Tame || a.Dead() || a.Enraged(now) || sleeping(*a) || a.Leaving ||
+	if !a.Tame || animal.StateDead(*a) || animal.StateEnraged(*a, now) || sleeping(*a) || a.Leaving ||
 		a.Mode == animal.Flee || a.Mode == animal.Attack || a.Mode == animal.Confused || !herd.TrainDue(id, *a, now) {
 		return false
 	}
@@ -229,7 +229,7 @@ func (g *Game) guardFoe(id, o entity.EntityID, now uint64) bool {
 		return g.standingRaider(o)
 	}
 	a, ok := g.animals.Get(o)
-	return o != id && ok && (!a.Tame || a.Enraged(now)) && !a.Dead() && (g.hostile(a) || a.Enraged(now))
+	return o != id && ok && (!a.Tame || animal.StateEnraged(a, now)) && !animal.StateDead(a) && (g.hostile(a) || animal.StateEnraged(a, now))
 }
 
 // dutyKeeps retains the engaged release target or a nearby guard target.

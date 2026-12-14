@@ -8,6 +8,7 @@ import (
 
 	"rimworld-go/internal/application/game/raid"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
@@ -200,7 +201,7 @@ func TestCorridorBlockerHeadOnBothArrive(t *testing.T) {
 	send()
 	an, _ := g.animals.Get(d)
 	// PLAY-022: the wanderer ambles, so its crossing takes twice the walking step a tile
-	budget := 17*max(TicksPerCell, an.StepAt(an.GaitAt(uint64(g.clock.Now())))) + 400
+	budget := 17*max(TicksPerCell, animal.StateStepAt(an, animal.StateGaitAt(an, uint64(g.clock.Now())))) + 400
 	tick := 1
 	for ; tick <= budget && (pos(g, col) != goalC || pos(g, d) != goalD); tick++ {
 		g.phaseMovement()

@@ -205,7 +205,7 @@ func TestCaravanPackCrossFactionDamage(t *testing.T) {
 		}
 	}
 	if !hit {
-		t.Fatalf("active mech %d never dealt damage to foreign caravan animal %d (start HP %d)", mech, pack, initial.HP())
+		t.Fatalf("active mech %d never dealt damage to foreign caravan animal %d (start HP %d)", mech, pack, animal.StateHP(initial))
 	}
 }
 

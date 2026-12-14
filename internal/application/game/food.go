@@ -5,6 +5,7 @@ package game
 
 import (
 	"rimworld-go/internal/application/game/postpone"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/gameplay"
 	"slices"
 
@@ -321,7 +322,7 @@ func (h dietEaters) Rules() gameplay.Settings { return senseOf(h.g).Rules }
 func (h dietEaters) Eater(id entity.EntityID) (bool, bool) {
 	a, beast := h.g.animals.Get(id)
 	v, ok := h.g.vital.Get(id)
-	return beast, beast && a.Tame && !a.Dead() || !beast && ok && v.Status != health.Dead && (h.g.colonist(id) && !h.g.visitor(id) || h.g.prison.Is(id))
+	return beast, beast && a.Tame && !animal.StateDead(a) || !beast && ok && v.Status != health.Dead && (h.g.colonist(id) && !h.g.visitor(id) || h.g.prison.Is(id))
 }
 
 // fillDietView fills the food policies and turns the nutrition item_view.go

@@ -32,15 +32,15 @@ import (
 // fresh damage. It makes the body, schedules infection and marks the patient.
 // A base blow that kills leaves no wound; a lethal split draws no infection delay.
 func (g *Game) woundAnimal(id entity.EntityID, a *animal.State, dmg int, kind body.WoundKind, split body.Split, by entity.EntityID, now uint64) {
-	if dmg <= 0 || a.Dead() || animal.IsMech(a.Species) { // DEF-4: a machine takes damage, not wounds
+	if dmg <= 0 || animal.StateDead(*a) || animal.IsMech(a.Species) { // DEF-4: a machine takes damage, not wounds
 		return
 	}
 	if a.Body == nil {
 		a.Body = animal.NewBody(a.Species)
 	}
 	b := a.Body
-	a.Injury += body.SpreadBlowWithin(b, dmg, kind, split, a.HP()+dmg, g.stream(streamMedical).IntN, now) - dmg // the medical stream; never a fall
-	if infection.WoundChance(kind, -1, infection.RoomOther) > 0 && !a.Dead() {
+	a.Injury += body.SpreadBlowWithin(b, dmg, kind, split, animal.StateHP(*a)+dmg, g.stream(streamMedical).IntN, now) - dmg // the medical stream; never a fall
+	if infection.WoundChance(kind, -1, infection.RoomOther) > 0 && !animal.StateDead(*a) {
 		h := infection.DelayMin + g.stream(streamMedical).IntN(infection.DelaySpan+1)
 		for i := range b.Wounds { // the wounds this hit opened
 			if w := &b.Wounds[i]; w.At == now && w.InfectAt == 0 && !w.Permanent && !w.Tended {
@@ -49,7 +49,7 @@ func (g *Game) woundAnimal(id entity.EntityID, a *animal.State, dmg int, kind bo
 		}
 	}
 	animal.ReconcileBody(a)
-	if a.Body != nil && !a.Dead() {
+	if a.Body != nil && !animal.StateDead(*a) {
 		g.markAnimalPatient(id)
 	}
 }
@@ -111,7 +111,7 @@ func (g *Game) stepAnimalHealth(now uint64) {
 	}
 	for _, id := range slices.Clone(ids) { // a death touches the stores
 		a, ok := g.animals.Get(id)
-		if !ok || a.Body == nil || a.Dead() {
+		if !ok || a.Body == nil || animal.StateDead(a) {
 			continue
 		}
 		if g.stepAnimalBody(id, &a, now) {
@@ -167,10 +167,10 @@ func lyingDown(a animal.State) bool { return a.Downed || sleeping(a) } // animal
 // change.
 func (g *Game) checkAnimalDowned(id entity.EntityID, a *animal.State, now uint64) bool {
 	switch {
-	case a.DownsNow():
+	case animal.StateDownsNow(*a):
 		g.downAnimal(id, a, now)
 		return true
-	case a.StandsUp():
+	case animal.StateStandsUp(*a):
 		a.Downed, a.DownedTick = false, 0
 		g.care.Rest.RecoveredAnimal(id)
 		a.Mode, a.Path, a.PathI = animal.Wander, nil, 0
@@ -203,7 +203,7 @@ func (g *Game) downAnimal(id entity.EntityID, a *animal.State, now uint64) {
 func (g *Game) downedThink(id entity.EntityID, a *animal.State, now uint64) bool {
 	if now >= a.NextDecide {
 		if !a.Downed {
-			if !a.DownsNow() {
+			if !animal.StateDownsNow(*a) {
 				return false
 			}
 			g.downAnimal(id, a, now)

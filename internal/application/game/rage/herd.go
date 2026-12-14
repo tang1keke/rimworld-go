@@ -41,7 +41,7 @@ func (r *Rage) HerdCall(id entity.EntityID, a animal.State, by entity.EntityID, 
 	r.m.call(a.Herd, Call{Foe: by, X: pos.X, Y: pos.Y, At: now})
 	for _, mid := range r.h.Within(pos.X, pos.Y, herdRadius, Animals) {
 		m, ok := r.h.Animal(mid)
-		if mid == id || !ok || m.Herd != a.Herd || m.Tame || m.Dead() || m.Downed || m.Enraged(now) {
+		if mid == id || !ok || m.Herd != a.Herd || m.Tame || animal.StateDead(m) || m.Downed || animal.StateEnraged(m, now) {
 			continue
 		}
 		if !answer(r, mid, &m, by, now) {

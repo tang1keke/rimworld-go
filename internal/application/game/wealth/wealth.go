@@ -198,7 +198,7 @@ func BuildingValue(b construction.Building) int {
 }
 
 func AddStashedAnimal(b *difficulty.ThreatBase, a animal.State) {
-	if a.Tame && !a.Dead() {
+	if a.Tame && !animal.StateDead(a) {
 		b.Wealth += float64(animal.DefOf(a.Species).MaxHP * 2)
 		b.AnimalPower += animal.ThreatPower(a)
 	}

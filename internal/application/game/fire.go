@@ -484,7 +484,7 @@ func scorch(g *Game) {
 			} else {
 				hi, ok = g.bandsOf(id).Max, g.onMap(id)
 			}
-			if ok && !(beast && a.Dead()) {
+			if ok && !(beast && animal.StateDead(a)) {
 				burnCreature(g, id, p, exposure.BurnDamage(int(g.temperatureAt(p.X, p.Y)), hi))
 			}
 		}
