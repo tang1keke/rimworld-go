@@ -22,6 +22,7 @@ import (
 // hostiles in range; hunters close in on their prey.
 type Strikes struct {
 	h       Host
+	threats ThreatAnimals
 	sight   *Sight
 	turrets *Turrets
 	hunts   Hunts
