@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"slices"
 
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/combat/armor"
 	"rimworld-go/internal/domain/combat/attack"
@@ -160,7 +161,7 @@ func (b *Blasts) creatures(by entity.EntityID, wk weapon.Kind, x, y int, d explo
 
 // alive: id still has a tile and is not a carcass.
 func (b *Blasts) alive(id entity.EntityID) bool {
-	if a, ok := b.h.Animal(id); ok && a.Dead() {
+	if a, ok := b.h.Animal(id); ok && animal.StateDead(a) {
 		return false
 	}
 	_, _, ok := b.h.Pos(id)

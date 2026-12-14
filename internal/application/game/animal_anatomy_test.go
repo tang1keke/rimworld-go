@@ -179,8 +179,8 @@ func TestAnimalLostPartKeepsBody(t *testing.T) {
 	if av.MovingPct != 75 || len(av.Parts) != 1 || av.Parts[0].Label != "hind left leg" || !av.Parts[0].Missing {
 		t.Fatalf("view: moving %d, parts %+v", av.MovingPct, av.Parts)
 	}
-	if a := animalOf(g, deer); a.Step() <= animal.DefOf(animal.Deer).StepTicks {
-		t.Fatalf("a three-legged deer steps slower: %d", a.Step())
+	if a := animalOf(g, deer); animal.StateStep(a) <= animal.DefOf(animal.Deer).StepTicks {
+		t.Fatalf("a three-legged deer steps slower: %d", animal.StateStep(a))
 	}
 }
 

@@ -38,7 +38,7 @@ func Chance(l int, a animal.State) int {
 // wild, calm, past its retry, of a species that is ever tamed, and not
 // beyond the handler's skill.
 func Tameable(a *animal.State, l int, now uint64) bool {
-	return a.TameMark && !a.Tame && !a.Enraged(now) && now >= a.TameRetry && animal.DefOf(a.Species).TameChance > 0 &&
+	return a.TameMark && !a.Tame && !animal.StateEnraged(*a, now) && now >= a.TameRetry && animal.DefOf(a.Species).TameChance > 0 &&
 		l >= animal.MinHandling(animal.Wildness(a.Species))
 }
 

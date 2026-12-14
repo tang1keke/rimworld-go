@@ -76,7 +76,7 @@ func (s *Strikes) Ordered(id entity.EntityID) bool { return s.h.StandingRaider(i
 // or a hostile animal (foe).
 func (s *Strikes) foeID(id entity.EntityID, now uint64) bool {
 	if a, ok := s.h.Animal(id); ok {
-		return s.foe(a, now) || !a.Downed && !a.Dead() && s.h.PackEnemy(0, id)
+		return s.foe(a, now) || !a.Downed && !animal.StateDead(a) && s.h.PackEnemy(0, id)
 	}
 	return s.h.StandingRaider(id)
 }
@@ -85,7 +85,7 @@ func (s *Strikes) foeID(id entity.EntityID, now uint64) bool {
 // tame manhunter, EAI-0) and awake, and attacking the colony, enraged
 // (manhunter), a mechanoid or a hive insect.
 func (s *Strikes) foe(a animal.State, now uint64) bool {
-	if a.Dead() || a.Tame && a.Manhunter <= now || a.Dormant { // a tame manhunter is a foe (EAI-0)
+	if animal.StateDead(a) || a.Tame && a.Manhunter <= now || a.Dormant { // a tame manhunter is a foe (EAI-0)
 		return false
 	}
 	_, hidden := faction.Creature(a.Species)

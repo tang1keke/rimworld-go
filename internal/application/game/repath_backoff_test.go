@@ -6,6 +6,7 @@ package game
 import (
 	"testing"
 
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
@@ -180,7 +181,7 @@ func TestAnimalRepathJamClears(t *testing.T) {
 	slowest := 0
 	for _, id := range ws {
 		a, _ := g.animals.Get(id)
-		slowest = max(slowest, a.StepAt(a.GaitAt(uint64(g.clock.Now()))))
+		slowest = max(slowest, animal.StateStepAt(a, animal.StateGaitAt(a, uint64(g.clock.Now()))))
 	}
 	budget := (23-9+len(ws))*slowest + len(ws)
 	tick := 1

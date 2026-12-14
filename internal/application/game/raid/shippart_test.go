@@ -86,7 +86,7 @@ func TestShipPartWakeNoFlap(t *testing.T) {
 		t.Fatalf("woken guards went back to sleep %d times (letters %v)", flips, w.threats)
 	}
 	for _, id := range p.Guards {
-		if a := w.animals[id]; !a.Enraged(1<<40) || a.Mode != animal.Attack {
+		if a := w.animals[id]; !animal.StateEnraged(a, 1<<40) || a.Mode != animal.Attack {
 			t.Errorf("guard %d woke calm: %+v", id, a)
 		}
 	}

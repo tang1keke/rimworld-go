@@ -49,7 +49,7 @@ func isFoe(s Sight, o entity.EntityID) bool {
 		return false
 	}
 	if a, ok := s.R.h.Animal(o); ok {
-		if a.Dead() || a.Downed || a.Dormant {
+		if animal.StateDead(a) || a.Downed || a.Dormant {
 			return false
 		}
 		if a.Tame || s.R.h.PackAnimal(o) {
@@ -130,7 +130,7 @@ func nearestFoe(r *Rage, pos Pos, s Sight, probed bool) entity.EntityID {
 // ThinkManhunter hunts the manhunter's foe (pickFoe, locked). It reports
 // false once the rage has passed, or while no foe is left.
 func (r *Rage) ThinkManhunter(id entity.EntityID, a *animal.State, now uint64) bool {
-	if !a.Enraged(now) {
+	if !animal.StateEnraged(*a, now) {
 		if a.Manhunter != 0 {
 			a.Manhunter, a.Target, a.Mode = 0, 0, animal.Wander
 			r.m.Forget(id)

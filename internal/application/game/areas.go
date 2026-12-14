@@ -95,7 +95,7 @@ func (g *Game) restrictedRef(id entity.EntityID) int {
 // areaAnimal reports a tame animal that allowed areas bind (not penned
 // livestock, which pens hold).
 func areaAnimal(a animal.State) bool {
-	return a.Tame && !a.Dead() && !animal.RosterOf(a.Species).Penned
+	return a.Tame && !animal.StateDead(a) && !animal.RosterOf(a.Species).Penned
 }
 
 // inArea reports whether pawn or animal id may go to (x, y) under its

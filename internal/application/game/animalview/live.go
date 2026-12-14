@@ -15,9 +15,9 @@ func Live(id entity.EntityID, a animal.State, x, y int, female, hostile bool, ta
 	return View{
 		ID: id, Species: a.Species.String(), Label: s.Label, Faction: s.Faction, Emblem: s.Emblem, X: x, Y: y,
 		Attack: s.Attack, Female: female, Size: s.Size,
-		Health: a.HP() * 100 / s.MaxHP, Mode: a.Mode.String(),
+		Health: animal.StateHP(a) * 100 / s.MaxHP, Mode: a.Mode.String(),
 		Designated: a.Designated, Hostile: hostile,
 		TargetID: target, Tame: a.Tame, Name: a.Name,
-		TameMark: a.TameMark, Manhunter: a.Enraged(now),
+		TameMark: a.TameMark, Manhunter: animal.StateEnraged(a, now),
 	}
 }

@@ -266,14 +266,14 @@ func (g *Game) vaultWarn(v *vaultSave) {
 // vaultThreatsLeft reports a living defender or hostile occupant.
 func (g *Game) vaultThreatsLeft(v *vaultSave) bool {
 	for _, d := range v.Defenders {
-		if a, ok := g.animals.Get(entity.EntityID(d)); ok && !a.Dead() && !a.Tame {
+		if a, ok := g.animals.Get(entity.EntityID(d)); ok && !animal.StateDead(a) && !a.Tame {
 			return true
 		}
 	}
 	for _, h := range v.Hostiles {
 		id := entity.EntityID(h)
 		if a, ok := g.animals.Get(id); ok {
-			if !a.Dead() && !a.Tame {
+			if !animal.StateDead(a) && !a.Tame {
 				return true
 			}
 			continue
@@ -332,7 +332,7 @@ func (g *Game) breachVault(v *vaultSave) {
 	for _, d := range v.Defenders {
 		id := entity.EntityID(d)
 		a, ok := g.animals.Get(id)
-		if !ok || a.Dead() {
+		if !ok || animal.StateDead(a) {
 			continue
 		}
 		if a.Dormant {

@@ -78,10 +78,10 @@ func (g *Game) harm(target entity.EntityID, bl hit.Blow, by entity.EntityID, cau
 		rageOf(g).Provoked(target, &a, by)
 		g.animalHurt(target, &a, by, now) // animal_needs.go: wakes it, then it fights back or runs
 		g.animals.Set(target, a)
-		if t := rageOf(g).ChaseTarget(a); t != 0 && t != was && !a.Dead() {
+		if t := rageOf(g).ChaseTarget(a); t != 0 && t != was && !animal.StateDead(a) {
 			rageOf(g).NoteChase(target, t) // rage/chase.go: it turned on a colonist
 		}
-		if a.Dead() {
+		if animal.StateDead(a) {
 			g.killAnimal(target, by)
 		}
 		return

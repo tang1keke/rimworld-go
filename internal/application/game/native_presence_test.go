@@ -68,7 +68,7 @@ func TestNativePresenceMatchesOriginalSearch(t *testing.T) {
 		if oldAny(func(_ entity.EntityID, a *animal.State) bool { return a.TameMark && !a.Tame }) != (herdHost{g}).AnyTameMarked() {
 			t.Fatal("tame mark changed")
 		}
-		if oldAny(func(_ entity.EntityID, a *animal.State) bool { return a.Designated && !a.Dead() }) != (combatHunts{g}).AnyMarked() {
+		if oldAny(func(_ entity.EntityID, a *animal.State) bool { return a.Designated && !animal.StateDead(*a) }) != (combatHunts{g}).AnyMarked() {
 			t.Fatal("hunt mark changed")
 		}
 		for _, who := range []combat.Who{combat.Pawns, combat.Raiders, combat.Animals, combat.Everyone, 0} {

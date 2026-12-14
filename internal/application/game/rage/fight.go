@@ -31,7 +31,7 @@ func (r *Rage) FightCheck(id entity.EntityID, a *animal.State, pos Pos, def anim
 		}
 		return false
 	}
-	if BadlyHurt(*a) && !a.Enraged(now) && !def.Legendary {
+	if BadlyHurt(*a) && !animal.StateEnraged(*a, now) && !def.Legendary {
 		r.breakOff(id, a, pos, now)
 		return true
 	}
@@ -76,7 +76,7 @@ func (r *Rage) ChargeCheck(id entity.EntityID, a *animal.State, pos Pos, now uin
 		return
 	}
 	if a.Tame || !animal.Charger(a.Species) || now < a.NextCharge || (now+uint64(id))%animal.DecideEvery != 0 ||
-		a.Target != 0 || a.Mode == animal.Flee || r.h.Asleep(*a) || BadlyHurt(*a) || a.Enraged(now) || now < a.FleeUntil ||
+		a.Target != 0 || a.Mode == animal.Flee || r.h.Asleep(*a) || BadlyHurt(*a) || animal.StateEnraged(*a, now) || now < a.FleeUntil ||
 		!r.h.PredatorsHuntColonists() { // the difficulty (NG-1)
 		return
 	}

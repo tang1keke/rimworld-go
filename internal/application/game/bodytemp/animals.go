@@ -54,7 +54,7 @@ type Animals struct {
 // from, costs a lookup.
 func (c Animals) Step(id entity.EntityID, a *animal.State, now uint64) Outcome {
 	lo, hi, ok := animal.Comfort(a.Species)
-	if !ok || a.Dead() {
+	if !ok || animal.StateDead(*a) {
 		return Same
 	}
 	b, t, s := exposure.Bands{Min: lo, Max: hi}, c.H.AirAt(id), c.L[id]
@@ -82,7 +82,7 @@ func (c Animals) Step(id entity.EntityID, a *animal.State, now uint64) Outcome {
 	changed := body.SetExposure(a.Body, cold, hypo)
 	changed = body.SetExposure(a.Body, body.CondHeatstroke, heat) || changed
 	if !slows && t <= body.FrostbiteMaxTemp && c.frostbite(a, s.Hypo, now) {
-		if a.Dead() {
+		if animal.StateDead(*a) {
 			delete(c.L, id)
 			return Died
 		}

@@ -107,7 +107,7 @@ func TestAnimalHaulInterrupted(t *testing.T) {
 			switch how {
 			case "down":
 				a, _ := g.animals.Get(dog)
-				g.hurt(dog, a.HP()*9/10, 0)
+				g.hurt(dog, animal.StateHP(a)*9/10, 0)
 				g.Step(1)
 				a, _ = g.animals.Get(dog)
 				if !a.Downed {

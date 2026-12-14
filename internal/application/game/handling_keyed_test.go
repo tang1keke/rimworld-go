@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
@@ -45,7 +46,7 @@ func tameOutcomes(t *testing.T, extra int) (names []string, enraged []bool) {
 	}
 	for _, id := range wolves {
 		herdHost{g}.TameFailed(ada, id)
-		enraged = append(enraged, animalOf(g, id).Enraged(now))
+		enraged = append(enraged, animal.StateEnraged(animalOf(g, id), now))
 	}
 	return names, enraged
 }

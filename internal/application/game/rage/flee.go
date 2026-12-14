@@ -118,13 +118,13 @@ func wildPredator(s Sight, o entity.EntityID) bool {
 // HurtBlind is a hit with no one behind it (a trap, a burst): a wild
 // flee-class animal runs for a while, a sleeper wakes.
 func HurtBlind(a *animal.State, now uint64) {
-	if animal.DefOf(a.Species).Skittish && !a.Tame && !a.Enraged(now) {
+	if animal.DefOf(a.Species).Skittish && !a.Tame && !animal.StateEnraged(*a, now) {
 		a.Mode, a.FleeUntil, a.Path = animal.Flee, now+animal.HurtFleeTicks, nil
 	}
 	if a.Mode == animal.Flee {
 		a.Feed, a.FeedLeft = animal.FeedTarget{}, 0
 	}
-	if a.Mode == animal.Rest && !a.Enraged(now) {
+	if a.Mode == animal.Rest && !animal.StateEnraged(*a, now) {
 		a.Mode, a.Path, a.PathI = animal.Wander, nil, 0
 	}
 }

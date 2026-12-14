@@ -226,7 +226,7 @@ func TestVaultDefendersDormantUntilBreach(t *testing.T) {
 	for _, d := range v.Defenders {
 		id := entity.EntityID(d)
 		a, ok := g.animals.Get(id)
-		if !ok || !a.Dormant || !animal.DefOf(a.Species).Hive || a.Enraged(uint64(g.clock.Now())) || g.hostile(a) {
+		if !ok || !a.Dormant || !animal.DefOf(a.Species).Hive || animal.StateEnraged(a, uint64(g.clock.Now())) || g.hostile(a) {
 			t.Fatalf("defender %d: %+v", id, a)
 		}
 		if a.Species == animal.HiveBrute {

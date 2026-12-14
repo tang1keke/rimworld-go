@@ -127,7 +127,7 @@ func TestAnimalDiagonalStepScaled(t *testing.T) {
 	at, _ := stepTicks(g, id, 300)
 	// PLAY-022: a wandering animal ambles, at twice the walking step
 	// (walkAnimal's animals wander); a diagonal costs 1.414 of that
-	d := animal.State{Species: animal.Dustbuck}.StepAt(animal.GaitAmble)
+	d := animal.StateStepAt(animal.State{Species: animal.Dustbuck}, animal.GaitAmble)
 	assertIntervals(t, at, 4, (d*1414+500)/1000)
 
 	h := New(Config{Seed: 1, Width: 10, Height: 10})
@@ -182,7 +182,7 @@ func TestSnapshotExposesStepTiming(t *testing.T) {
 	h.Step(1)
 	av := animalView(t, h, aid)
 	// PLAY-022: it wanders, so it ambles: twice the walking step, 1.414 of that diagonally
-	if diag := (animal.State{Species: animal.TimberWolf}.StepAt(animal.GaitAmble)*1414 + 500) / 1000; av.X != 2 || av.Y != 2 || av.StepTick != start || av.StepTicks != diag {
+	if diag := (animal.StateStepAt(animal.State{Species: animal.TimberWolf}, animal.GaitAmble)*1414 + 500) / 1000; av.X != 2 || av.Y != 2 || av.StepTick != start || av.StepTicks != diag {
 		t.Fatalf("animal view %+v, want a %d-tick diagonal step at tick %d", av, diag, start)
 	}
 	if !av.HasNext || av.NextX != 3 || av.NextY != 2 {

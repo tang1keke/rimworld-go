@@ -129,7 +129,7 @@ func YoungSentence(s Species, n int) string {
 // (herd crossers among them) and event animals are not: manhunters, hive
 // insects, legendaries and tree-eaters, which only come with events.
 func CountsWild(a State, now uint64) bool {
-	if a.Tame || a.Leaving || a.Enraged(now) || a.Dead() {
+	if a.Tame || a.Leaving || StateEnraged(a, now) || StateDead(a) {
 		return false
 	}
 	d := DefOf(a.Species)

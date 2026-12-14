@@ -6,6 +6,7 @@ package combat
 import (
 	"slices"
 
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/sim/entity"
@@ -44,7 +45,7 @@ func (t *Turrets) aimsAt(b construction.Building, s Seen, now uint64) bool {
 // raider counts a berserk colonist as its own, this turret does not.
 func (t *Turrets) colonyTarget(s Seen, now uint64) bool {
 	if a, ok := t.h.Animal(s.ID); ok {
-		return !a.Dead() && (a.Tame || a.Enraged(now))
+		return !animal.StateDead(a) && (a.Tame || animal.StateEnraged(a, now))
 	}
 	if !t.h.StandingPawn(s.ID) {
 		return false

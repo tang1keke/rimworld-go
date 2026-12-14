@@ -227,7 +227,7 @@ func TestPredatorBlockedByFence(t *testing.T) {
 		}
 		setAnimal(g, hare, func(a *animal.State) { a.Food = animal.Full })
 	}
-	if h := animalOf(g, hare); h.Dead() || h.HP() < animal.DefOf(h.Species).MaxHP {
+	if h := animalOf(g, hare); animal.StateDead(h) || animal.StateHP(h) < animal.DefOf(h.Species).MaxHP {
 		t.Fatalf("the goat behind the fence was hurt: %+v", h)
 	}
 }

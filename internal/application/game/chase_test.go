@@ -194,7 +194,7 @@ func TestFightBackWarnsOnceAndManhuntersNotTwice(t *testing.T) {
 		// one message: the chase, or the rage (never both)
 		ms := dangerAbout(g, bison)
 		want := "A bison is chasing Ada!"
-		if a.Enraged(now) {
+		if animal.StateEnraged(a, now) {
 			want = "A bison has gone manhunter!"
 		}
 		if len(ms) != 1 || ms[0].Text != want {
@@ -202,12 +202,12 @@ func TestFightBackWarnsOnceAndManhuntersNotTwice(t *testing.T) {
 		}
 		// the same fight goes on: no new chase warning (a rage now has
 		// only its own message)
-		wasEnraged := a.Enraged(now)
+		wasEnraged := animal.StateEnraged(a, now)
 		g.hurt(bison, 2, ada)
 		a = animalOf(g, bison)
 		ms = dangerAbout(g, bison)
 		extra := 0
-		if a.Enraged(now) && !wasEnraged {
+		if animal.StateEnraged(a, now) && !wasEnraged {
 			extra = 1
 			if ms[len(ms)-1].Text != "A bison has gone manhunter!" {
 				t.Fatalf("seed %d: %+v", seed, ms)

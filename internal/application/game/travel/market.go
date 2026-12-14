@@ -187,7 +187,7 @@ func carrierStats(members int, h *Hold, roster TradeCarriers) (capacity int64, m
 			return
 		}
 		seen[b.ID] = true
-		if b.State.Tame && !b.State.Dead() {
+		if b.State.Tame && !animal.StateDead(b.State) {
 			capacity += int64(caravan.PackKg(animal.BodySize(b.State.Species))) * 1000
 			if v := caravan.MountFactor(b.State.Species); v > 0 {
 				mounts++

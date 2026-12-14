@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"slices"
 
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/sim/entity"
@@ -470,7 +471,7 @@ func (t *Turrets) holds(b construction.Building, a *Aim, now uint64, release, mi
 // are.
 func (t *Turrets) Targetable(id entity.EntityID, now uint64) bool {
 	if a, ok := t.h.Animal(id); ok {
-		return !a.Dead() && ((!a.Tame || a.Enraged(now)) && (t.h.Hostile(a) || a.Enraged(now)) ||
+		return !animal.StateDead(a) && ((!a.Tame || animal.StateEnraged(a, now)) && (t.h.Hostile(a) || animal.StateEnraged(a, now)) ||
 			!a.Downed && t.h.PackEnemy(0, id))
 	}
 	return t.h.StandingRaider(id)

@@ -76,12 +76,12 @@ func TestAgeStagesAndGrowth(t *testing.T) {
 func TestNormaliseOlderSaves(t *testing.T) {
 	t.Parallel()
 	s := State{Species: TimberWolf, Hunger: DefOf(TimberWolf).HungerTicks / 2}
-	s.Normalise(7)
+	NormaliseState(&s, 7)
 	if !s.HasSex || s.Female != ArtFemale(7) || s.Rest != Full || s.Hunger != 0 || s.Food <= 0 || s.Food >= Full {
 		t.Errorf("a pre-needs wolf half way to hungry: %+v", s)
 	}
 	fed := State{Species: Deer, HasSex: true, Food: 5000, Rest: 4000}
-	fed.Normalise(1)
+	NormaliseState(&fed, 1)
 	if fed.Food != 5000 || fed.Rest != 4000 {
 		t.Errorf("a current save is left alone: %+v", fed)
 	}

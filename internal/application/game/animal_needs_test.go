@@ -328,7 +328,7 @@ func TestHurtPredatorBreaksOff(t *testing.T) {
 	a := animalOf(h, mad)
 	rageOf(h).Enrage(mad, &a, bo, uint64(h.clock.Now()))
 	a.Injury = (maxHP*animal.DownInjuryPct - 1) / 100 // badly hurt, still standing
-	if !rage.BadlyHurt(a) || a.DownsNow() {
+	if !rage.BadlyHurt(a) || animal.StateDownsNow(a) {
 		t.Fatalf("injury %d of %d: badly hurt and standing", a.Injury, maxHP)
 	}
 	h.animals.Set(mad, a)

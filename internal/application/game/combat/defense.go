@@ -94,7 +94,7 @@ func (t *Traps) Spring(victim entity.EntityID, x, y int) {
 	who := h.Name(victim)
 	if a, ok := h.Animal(victim); ok {
 		who = "a " + a.Species.String()
-		if !a.Enraged(h.Now()) && h.Roll(100) >= trapWildPct {
+		if !animal.StateEnraged(a, h.Now()) && h.Roll(100) >= trapWildPct {
 			return
 		}
 	}

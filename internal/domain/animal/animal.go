@@ -732,11 +732,11 @@ type State struct {
 	DownedTick uint64
 }
 
-// Enraged reports a manhunter at tick now.
-func (s State) Enraged(now uint64) bool { return s.Manhunter != 0 && now < s.Manhunter }
+// StateEnraged reports a manhunter at tick now.
+func StateEnraged(s State, now uint64) bool { return s.Manhunter != 0 && now < s.Manhunter }
 
-// HP is remaining hit points.
-func (s State) HP() int {
+// StateHP is remaining hit points.
+func StateHP(s State) int {
 	hp := DefOf(s.Species).MaxHP - s.Injury
 	if hp < 0 {
 		return 0
@@ -744,8 +744,8 @@ func (s State) HP() int {
 	return hp
 }
 
-// Dead reports whether the animal has no hit points left.
-func (s State) Dead() bool { return s.HP() <= 0 }
+// StateDead reports whether the animal has no hit points left.
+func StateDead(s State) bool { return StateHP(s) <= 0 }
 
 // Downed thresholds (original tuning). An animal goes down at
 // DownInjuryPct of its hit points lost, or with blood loss at the severe
@@ -775,74 +775,74 @@ const (
 	UpConsciousness   = 350
 )
 
-// bloodLoss is the animal's blood loss, permille (0 without a body).
-func (s State) bloodLoss() int32 {
+// stateBloodLoss is the animal's blood loss, permille (0 without a body).
+func stateBloodLoss(s State) int32 {
 	if s.Body == nil {
 		return 0
 	}
 	return s.Body.BloodLoss
 }
 
-// Moving is the animal's moving capacity, permille (1000 without a body):
+// StateMoving is the animal's moving capacity, permille (1000 without a body):
 // its legs, spine, pain and blood (body.Capacity).
-func (s State) Moving() int32 {
+func StateMoving(s State) int32 {
 	if s.Body == nil {
 		return 1000
 	}
 	return s.Body.Capacity(body.Moving)
 }
 
-// DownsNow reports a standing, living animal that is hurt, bled or
+// StateDownsNow reports a standing, living animal that is hurt, bled or
 // crippled enough to go down.
-func (s State) DownsNow() bool {
-	if s.Downed || s.Dead() || IsMech(s.Species) { // a machine fights on until it breaks (DEF-4)
+func StateDownsNow(s State) bool {
+	if s.Downed || StateDead(s) || IsMech(s.Species) { // a machine fights on until it breaks (DEF-4)
 		return false
 	}
-	return s.Injury*100 >= DefOf(s.Species).MaxHP*DownInjuryPct || s.bloodLoss() >= DownBloodLoss || s.Moving() < DownMoving ||
+	return s.Injury*100 >= DefOf(s.Species).MaxHP*DownInjuryPct || stateBloodLoss(s) >= DownBloodLoss || StateMoving(s) < DownMoving ||
 		s.Body != nil && s.Body.Capacity(body.Consciousness) < DownConsciousness
 }
 
-// StandsUp reports a downed animal well enough to stand again.
-func (s State) StandsUp() bool {
-	return s.Downed && s.Injury*100 <= DefOf(s.Species).MaxHP*UpInjuryPct && s.bloodLoss() < UpBloodLoss && s.Moving() >= UpMoving &&
+// StateStandsUp reports a downed animal well enough to stand again.
+func StateStandsUp(s State) bool {
+	return s.Downed && s.Injury*100 <= DefOf(s.Species).MaxHP*UpInjuryPct && stateBloodLoss(s) < UpBloodLoss && StateMoving(s) >= UpMoving &&
 		(s.Body == nil || s.Body.Capacity(body.Consciousness) >= UpConsciousness)
 }
 
-// Hungry reports whether a predator wants to hunt: its food is below
+// StateHungry reports whether a predator wants to hunt: its food is below
 // FeedStart (or, in a save from before needs, it went HungerTicks without
 // a meal).
-func (s State) Hungry() bool {
+func StateHungry(s State) bool {
 	d := DefOf(s.Species)
 	return d.Predator && (s.Hunger >= d.HungerTicks || s.HasSex && s.Food < FeedStart)
 }
 
-// Step is the ticks per tile for the current mode, slowed by a hurt body
+// StateStep is the ticks per tile for the current mode, slowed by a hurt body
 // (MED-13: at its Moving capacity, never below DownMoving, where it goes
 // down): a quadruped on three legs takes a third longer.
-func (s State) Step() int {
+func StateStep(s State) int {
 	d := DefOf(s.Species)
 	st := d.StepTicks
 	if s.Mode == Flee && d.FleeStep > 0 {
 		st = d.FleeStep
 	}
-	return s.slowedByBody(st)
+	return stateSlowedByBody(s, st)
 }
 
-// slowedByBody is st ticks a tile, slowed by a hurt body (MED-13).
-func (s State) slowedByBody(st int) int {
+// stateSlowedByBody is st ticks a tile, slowed by a hurt body (MED-13).
+func stateSlowedByBody(s State, st int) int {
 	if s.Body != nil {
-		if m := s.Moving(); m < 1000 {
+		if m := StateMoving(s); m < 1000 {
 			st = (st*1000 + int(max(m, DownMoving)) - 1) / int(max(m, DownMoving))
 		}
 	}
 	return st
 }
 
-// StepCost is the ticks for one step in the current mode: Step()
+// StateStepCost is the ticks for one step in the current mode: Step()
 // straight, Step() * 1.414 (rounded) diagonally, so diagonals are no
 // faster than straights.
-func (s State) StepCost(diagonal bool) int {
-	st := s.Step()
+func StateStepCost(s State, diagonal bool) int {
+	st := StateStep(s)
 	if diagonal {
 		return (st*1414 + 500) / 1000
 	}

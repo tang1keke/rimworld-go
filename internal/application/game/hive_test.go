@@ -40,7 +40,7 @@ func TestHiveSwarmEvent(t *testing.T) {
 			if a.Species == animal.HiveBrute {
 				brutes++
 			}
-			if !a.Enraged(uint64(g.clock.Now()) + 100*clock.TicksPerDay) {
+			if !animal.StateEnraged(a, uint64(g.clock.Now())+100*clock.TicksPerDay) {
 				t.Fatal("hive insects are hostile from spawn and never calm down")
 			}
 			p, _ := g.positions.Get(id)
@@ -100,19 +100,19 @@ func TestLegendaryRevengeCallsHerd(t *testing.T) {
 	deer, _ := g.SpawnAnimal("deer", 13, 11)
 	now := uint64(g.clock.Now())
 	a, _ := g.animals.Get(stag)
-	if a.Enraged(now) || animal.DefOf(animal.Glimmerstag).Predator {
+	if animal.StateEnraged(a, now) || animal.DefOf(animal.Glimmerstag).Predator {
 		t.Fatal("a glimmerstag is peaceful")
 	}
 	g.hurt(stag, 5, p)
 	for _, id := range []entity.EntityID{stag, mate} {
-		if o, _ := g.animals.Get(id); !o.Enraged(now) || o.Target != p {
+		if o, _ := g.animals.Get(id); !animal.StateEnraged(o, now) || o.Target != p {
 			t.Fatalf("legendary %d enraged at the attacker: %+v", id, o)
 		}
 	}
-	if o, _ := g.animals.Get(far); o.Enraged(now) {
+	if o, _ := g.animals.Get(far); animal.StateEnraged(o, now) {
 		t.Fatal("one across the map does not hear")
 	}
-	if o, _ := g.animals.Get(deer); o.Enraged(now) {
+	if o, _ := g.animals.Get(deer); animal.StateEnraged(o, now) {
 		t.Fatal("other species are not called")
 	}
 }

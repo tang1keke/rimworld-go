@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
@@ -46,7 +47,7 @@ func (hn *Hunting) Assign(id entity.EntityID) bool {
 		var bx, by int
 		for _, aid := range h.AnimalIDs() {
 			a, ok := h.Animal(aid)
-			if !ok || !a.Designated || a.Dead() || a.Tame {
+			if !ok || !a.Designated || animal.StateDead(a) || a.Tame {
 				continue // FOOD-3: a marked tame animal is a handler's slaughter (game/herd)
 			}
 			if hn.hu.Reserved(aid) {

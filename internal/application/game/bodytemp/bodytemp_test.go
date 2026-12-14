@@ -31,9 +31,9 @@ func step(c Animals, h *fakeHost, a *animal.State, now uint64) bool {
 	case Changed:
 		h.settled++
 		switch {
-		case a.DownsNow():
+		case animal.StateDownsNow(*a):
 			a.Downed, h.downed = true, true
-		case a.StandsUp():
+		case animal.StateStandsUp(*a):
 			a.Downed, h.stands = false, true
 		}
 	}
@@ -84,7 +84,7 @@ func TestInsectSlowsAndMachineFeelsNothing(t *testing.T) {
 	if body.ExposureSev(bug.Body, body.CondHypothermicSlowdown) != 1000 || body.ExposureSev(bug.Body, body.CondHypothermia) != 0 {
 		t.Error("the insect's cold is the slowdown")
 	}
-	if bug.Step() <= animal.DefOf(animal.HiveBeetle).StepTicks {
+	if animal.StateStep(*bug) <= animal.DefOf(animal.HiveBeetle).StepTicks {
 		t.Error("slowed: its step takes longer")
 	}
 	mech := &animal.State{Species: animal.Harrow}
@@ -100,7 +100,7 @@ func TestAnimalRecoversAndStands(t *testing.T) {
 	h, l := &fakeHost{air: 100}, Ledger{1: {Hypo: exposure.Extreme + exposure.Full/100}}
 	a := &animal.State{Species: animal.Cow, Body: animal.NewBody(animal.Cow)}
 	body.SetExposure(a.Body, body.CondHypothermia, exposure.Permille(l[1].Hypo))
-	a.Downed = a.DownsNow()
+	a.Downed = animal.StateDownsNow(*a)
 	if !a.Downed {
 		t.Fatal("extreme hypothermia downs")
 	}

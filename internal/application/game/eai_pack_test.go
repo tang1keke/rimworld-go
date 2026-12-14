@@ -191,7 +191,7 @@ func TestFailedTamingRage(t *testing.T) {
 	fullNeeds(g, ada)
 	emu, _ := g.SpawnAnimal("emu", 16, 10)
 	herdHost{g}.TameFailed(ada, emu)
-	if a := animalOf(g, emu); !a.Enraged(uint64(g.clock.Now())) || a.Target != ada || a.Mode != animal.Attack {
+	if a := animalOf(g, emu); !animal.StateEnraged(a, uint64(g.clock.Now())) || a.Target != ada || a.Mode != animal.Attack {
 		t.Fatalf("a botched taming enrages the emu at its tamer: %+v", a)
 	}
 	hit := false
@@ -213,7 +213,7 @@ func TestFailedTamingRage(t *testing.T) {
 	for i := 0; i < 600; i++ {
 		g.Step(1)
 		fullNeeds(g, ada)
-		if a := animalOf(g, emu); a.Enraged(uint64(g.clock.Now())) || a.Target == ada {
+		if a := animalOf(g, emu); animal.StateEnraged(a, uint64(g.clock.Now())) || a.Target == ada {
 			t.Fatalf("tick %d: the calm emu went for Ada again: %+v", i, a)
 		}
 	}
