@@ -99,13 +99,18 @@ func TestTameDogEatsStockpiledMeat(t *testing.T) {
 	g := feedField(30, 20)
 	g.Apply(command.Command{Kind: command.DesignateStockpile, X: 15, Y: 9, X2: 17, Y2: 11})
 	meat := stack(t, g, item.Meat, 30, 16, 10)
-	// nearer, but passed over: medicine, milk, an egg and forbidden meat
-	// are no animal food; the meal is (FEED-001: every diet but strict
+	// nearer, but passed over: medicine, forbidden milk and egg, and forbidden meat
+	// must be left alone; the meal is (FEED-001: every diet but strict
 	// carnivores eats meals), but animal feed comes first, so with meat in
 	// reach the meal is left alone (it used to be left because meals fed
 	// no animal at all)
 	for i, k := range []item.Kind{item.Meal, item.HerbalMedicine, item.Milk, item.Egg} {
-		stack(t, g, k, 5, 12, 7+i)
+		sid := stack(t, g, k, 5, 12, 7+i)
+		if k == item.Milk || k == item.Egg {
+			s, _ := g.stacks.Get(sid)
+			s.Forbidden = true
+			g.putStack(sid, s)
+		}
 	}
 	fb := stack(t, g, item.Meat, 5, 11, 12)
 	st, _ := g.stacks.Get(fb)
@@ -275,9 +280,9 @@ func TestTameFeedStaysInItsArea(t *testing.T) {
 	sowGrass(g, 1, 10, 1, 10) // inside, 5 away
 	g.spawnPlant(plant.BerryBush, 9, 10, plant.DefOf(plant.BerryBush).GrowTicks)
 	stack(t, g, item.Berries, 10, 8, 11) // outside, 2 away
-	dog := hungryTame(t, g, "labrador", 6, 10, "Bo")
-	assign(g, dog, 1)
-	if a := firstFeed(g, dog, 2*animal.DecideEvery); a.Feed.Kind != animal.FeedGrass || a.Feed.X != 1 {
+	grazer := hungryTame(t, g, "hare", 6, 10, "Bo")
+	assign(g, grazer, 1)
+	if a := firstFeed(g, grazer, 2*animal.DecideEvery); a.Feed.Kind != animal.FeedGrass || a.Feed.X != 1 {
 		t.Fatalf("an area animal eats inside its area: %+v", a.Feed)
 	}
 	// a tame wolf hunts only inside its area

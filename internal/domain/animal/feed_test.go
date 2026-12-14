@@ -15,8 +15,8 @@ import (
 func TestFeedValueDietTable(t *testing.T) {
 	t.Parallel()
 	eats := func(d Diet, k item.Kind) bool { return FeedValue(d, k) > 0 }
-	for _, k := range []item.Kind{item.Kibble, item.Pemmican, item.Meal, item.FineMeal, item.LavishMeal, item.SurvivalMeal, item.Food} {
-		for _, d := range []Diet{Herbivore, Carnivore, Omnivore} {
+	for _, k := range []item.Kind{item.Kibble, item.Pemmican, item.Meal, item.FineMeal, item.LavishMeal, item.SurvivalMeal, item.NutrientPasteMeal, item.Food} {
+		for _, d := range []Diet{Herbivore, Carnivore, Omnivore, OrdinaryOmnivore} {
 			if FeedValue(d, k) != k.Nutrition() {
 				t.Errorf("%v eats %v at its nutrition: %d", d, k, FeedValue(d, k))
 			}
@@ -58,7 +58,7 @@ func TestFeedValueDietTable(t *testing.T) {
 func TestFoodTierAndPrepared(t *testing.T) {
 	t.Parallel()
 	for _, k := range item.Foods() {
-		meal := k == item.Meal || k == item.FineMeal || k == item.LavishMeal || k == item.SurvivalMeal || k == item.Food
+		meal := k == item.Meal || k == item.FineMeal || k == item.LavishMeal || k == item.SurvivalMeal || k == item.NutrientPasteMeal || k == item.Food
 		if (FoodTier(k) == TierMeal) != meal {
 			t.Errorf("tier of %v", k)
 		}

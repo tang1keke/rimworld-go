@@ -3,7 +3,11 @@
 
 package forage
 
-import "rimworld-go/internal/domain/world/region"
+import (
+	"rimworld-go/internal/domain/animal"
+	"rimworld-go/internal/domain/combat/weapon"
+	"rimworld-go/internal/domain/world/region"
+)
 
 // Labels is the region map's component lookup (region.Map).
 type Labels interface {
@@ -49,4 +53,24 @@ func Reach(m Labels, l region.Layer, px, py, w, h int, fenced []uint8) func(x, y
 		}
 		return false
 	}
+}
+
+// Spot is the tile an animal walks to for t: the tile itself when it
+// can stand there, else the walkable neighbour nearest to pos.
+func Spot(px, py int, t animal.FeedTarget, walkable func(x, y int) bool) (int, int, bool) {
+	if t.Kind != animal.FeedTrough && walkable(t.X, t.Y) {
+		return t.X, t.Y, true
+	}
+	bx, by, bestD := 0, 0, 1<<30
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			x, y := t.X+dx, t.Y+dy
+			if (dx != 0 || dy != 0) && walkable(x, y) {
+				if d := weapon.Distance(px, py, x, y); d < bestD {
+					bx, by, bestD = x, y, d
+				}
+			}
+		}
+	}
+	return bx, by, bestD < 1<<30
 }

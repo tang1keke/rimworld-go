@@ -162,7 +162,7 @@ func TestWolfEatsItsKill(t *testing.T) {
 		if a := animalOf(g, wolf); a.Mode == animal.Feed && a.Feed.Kind == animal.FeedCarcass {
 			ate = true
 		}
-		if !animalAlive(g, deer) && itemsOnGround(g, "deer corpse") == 0 {
+		if !animalAlive(g, deer) && hasLog(g, wolf, "Ate deer carcass") {
 			break
 		}
 	}
@@ -172,8 +172,16 @@ func TestWolfEatsItsKill(t *testing.T) {
 	if !ate {
 		t.Fatal("the killer feeds on its kill")
 	}
-	if n := itemsOnGround(g, "deer corpse"); n != 0 {
-		t.Fatalf("eating consumes the carcass: %d left", n)
+	if n := itemsOnGround(g, "deer corpse"); n != 1 {
+		t.Fatalf("one partially eaten carcass remains: %d", n)
+	}
+	for _, sid := range g.itemIDs {
+		st, _ := g.stacks.Get(sid)
+		if st.Kind == item.CorpseAnimal && st.Animal == uint8(animal.Deer) {
+			if st.Yield == 0 || animal.StackNutrition(st) >= animal.CarcassFood(animal.Deer) {
+				t.Fatalf("meal must debit the body: %+v", st)
+			}
+		}
 	}
 	if a := animalOf(g, wolf); a.Food < animal.Full-10 || a.Mode == animal.Attack {
 		t.Fatalf("a carcass fills the wolf: %+v", a)

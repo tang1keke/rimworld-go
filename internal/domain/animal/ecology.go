@@ -26,9 +26,10 @@ const (
 	// StrictCarnivore eats only meat and carcasses: never kibble,
 	// pemmican or meals (FEED-001).
 	StrictCarnivore
+	OrdinaryOmnivore // harvested plant food and meat, without grazing or hay
 )
 
-var dietNames = [...]string{"plants", "meat", "plants and meat", "trees", "", "meat only"}
+var dietNames = [...]string{"plants", "meat", "plants and meat", "trees", "", "meat only", "vegetables and meat"}
 
 func (d Diet) String() string {
 	if int(d) < len(dietNames) {
@@ -42,7 +43,9 @@ func (d Diet) String() string {
 func (d Diet) Plants() bool { return d == Herbivore || d == Omnivore }
 
 // Meat reports a diet that eats carcasses and raw meat.
-func (d Diet) Meat() bool { return d == Carnivore || d == Omnivore || d == StrictCarnivore }
+func (d Diet) Meat() bool {
+	return d == Carnivore || d == Omnivore || d == StrictCarnivore || d == OrdinaryOmnivore
+}
 
 // MeatOnly reports a carnivore, strict or not: meat is its only raw food.
 func (d Diet) MeatOnly() bool { return d == Carnivore || d == StrictCarnivore }
@@ -151,15 +154,15 @@ var ecology = [numSpecies]Ecology{
 	Chinchilla:       {Diet: Herbivore, Core: in(as), Marginal: in(tu), Nocturnal: true},
 	Cougar:           {Diet: Carnivore, Core: in(tf, bf, as), Marginal: in(de, cb, ts), Nocturnal: true},
 	FennecFox:        {Diet: Omnivore, Core: in(de, xd, as), Nocturnal: true},
-	GrizzlyBear:      {Diet: Omnivore, Core: in(bf, tf), Marginal: in(tu, cb)},
+	GrizzlyBear:      {Diet: OrdinaryOmnivore, Core: in(bf, tf), Marginal: in(tu, cb)},
 	GuineaPig:        {Diet: Herbivore, Marginal: in(rf, as)},
 	Hare:             {Diet: Herbivore, Core: in(tf, as), Marginal: in(bf, ts)},
-	Husky:            {Diet: Carnivore},
-	Labrador:         {Diet: Omnivore},
+	Husky:            {Diet: OrdinaryOmnivore},
+	Labrador:         {Diet: OrdinaryOmnivore},
 	Lynx:             {Diet: Carnivore, Core: in(bf), Marginal: in(tu, cb), Nocturnal: true},
 	Monkey:           {Diet: Omnivore, Core: in(rf, ps)},
 	Panther:          {Diet: Carnivore, Core: in(rf, ps), Nocturnal: true},
-	PolarBear:        {Diet: Carnivore, Core: in(si, is), Marginal: in(tu)},
+	PolarBear:        {Diet: OrdinaryOmnivore, Core: in(si, is), Marginal: in(tu)},
 	Raccoon:          {Diet: Omnivore, Core: in(tf, ts), Nocturnal: true},
 	Rat:              {Diet: Omnivore, Core: in(tf, ts, ps, rf), Marginal: in(as), Nocturnal: true},
 	RedFox:           {Diet: Omnivore, Core: in(tf, bf), Marginal: in(as, tu), Nocturnal: true},
@@ -167,7 +170,7 @@ var ecology = [numSpecies]Ecology{
 	Squirrel:         {Diet: Herbivore, Core: in(tf, bf)},
 	DireWolf:         {Diet: StrictCarnivore, Core: in(tu), Marginal: in(bf)},
 	WildBoar:         {Diet: Omnivore, Core: in(tf, ts), Marginal: in(rf)},
-	YorkshireTerrier: {Diet: Omnivore},
+	YorkshireTerrier: {Diet: OrdinaryOmnivore},
 	Cassowary:        {Diet: Omnivore, Core: in(rf, ps), Eggs: FertileEggs},
 	Chicken:          {Diet: Omnivore, Eggs: PlainEggs},
 	Duck:             {Diet: Omnivore, Core: in(ts), Marginal: in(ps, cb), Eggs: PlainEggs},
@@ -472,9 +475,9 @@ const (
 // eggs and medicine feed no animal.
 func FeedValue(d Diet, k item.Kind) int {
 	switch {
-	case d == NoDiet || d > StrictCarnivore:
+	case d == NoDiet || d > OrdinaryOmnivore:
 		return 0
-	case k == item.Straw:
+	case k == item.Straw || k == item.Hay:
 		if d.Plants() {
 			return HayFood
 		}
@@ -483,7 +486,7 @@ func FeedValue(d Diet, k item.Kind) int {
 			return k.Nutrition()
 		}
 	case k == item.Egg || k == item.Milk: // FOOD-3, wiki: Animals: omnivores eat eggs and milk
-		if d == Omnivore {
+		if d == Omnivore || d == OrdinaryOmnivore {
 			return k.Nutrition()
 		}
 	case k == item.Kibble || k == item.Pemmican:
@@ -495,7 +498,7 @@ func FeedValue(d Diet, k item.Kind) int {
 			return k.Nutrition()
 		}
 	case PlantFeed(k):
-		if d.Plants() || d == Dendrovore {
+		if d.Plants() || d == Dendrovore || d == OrdinaryOmnivore {
 			return k.Nutrition()
 		}
 	}
@@ -514,7 +517,7 @@ const (
 // FoodTier is item kind k's tier.
 func FoodTier(k item.Kind) Tier {
 	switch k {
-	case item.Meal, item.FineMeal, item.LavishMeal, item.SurvivalMeal, item.Food:
+	case item.Meal, item.FineMeal, item.LavishMeal, item.SurvivalMeal, item.NutrientPasteMeal, item.Food:
 		return TierMeal
 	}
 	return TierFeed
@@ -543,7 +546,7 @@ func (d Diet) Made() string {
 // vegetables; straw separately).
 func PlantFeed(k item.Kind) bool {
 	switch k {
-	case item.Berries, item.Potatoes, item.Corn, item.Wheat, item.Beans, item.Lettuce, item.Radishes, item.Pumpkins:
+	case item.Berries, item.Potatoes, item.Corn, item.Wheat, item.Beans, item.Lettuce, item.Radishes, item.Pumpkins, item.Rice, item.Strawberries, item.AgaveFruit:
 		return true
 	}
 	return false
@@ -565,8 +568,6 @@ func FarSearch(food int, was bool) bool {
 	return food < StarveSearch || was && food < StarveSearchEnd
 }
 
-// CarcassFood is a corpse of species s as a meal (its meat).
-func CarcassFood(s Species) int {
-	m, _ := Yield(s)
-	return max(m, 1) * item.Meat.Nutrition()
-}
+// CarcassFood is the whole adult body's direct nutrition (wiki: Corpse,
+// Nutrition stat: 5.2 per unit of body size).
+func CarcassFood(s Species) int { return 520 * BodySize(s) }

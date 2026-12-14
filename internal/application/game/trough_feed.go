@@ -71,8 +71,8 @@ func (g *Game) trough(id entity.EntityID) troughState {
 				p, _ := g.positions.Get(aid)
 				if g.inPenCells(g.penRegion(pen), p.X, p.Y) {
 					d := animal.EcologyOf(a.Species).Diet
-					plants = plants || d.Plants()
-					meat = meat || d.MeatOnly()
+					plants = plants || animal.FeedValue(d, item.Berries) > 0
+					meat = meat || d.Meat()
 				}
 			}
 			switch {

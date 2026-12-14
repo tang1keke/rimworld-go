@@ -12,7 +12,7 @@ const (
 )
 
 func TroughFeeds(f uint8, k item.Kind) bool {
-	plants := PlantFeed(k) || k == item.Straw
+	plants := PlantFeed(k) || k == item.Straw || k == item.Hay
 	if k == item.Kibble {
 		return f <= TroughAny
 	}

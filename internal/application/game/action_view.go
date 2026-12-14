@@ -8,6 +8,7 @@ import (
 	"rimworld-go/internal/application/game/animalview"
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/craft"
+	"rimworld-go/internal/application/game/forage"
 	"rimworld-go/internal/application/game/orders"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/animal"
@@ -313,7 +314,7 @@ func (g *Game) grazing(id entity.EntityID, a animal.State) bool {
 		return false
 	}
 	if t := a.Feed; a.Mode == animal.Feed && t.Kind != animal.FeedNone &&
-		weapon.Distance(pos.X, pos.Y, t.X, t.Y) <= animal.FeedReach(t) && g.feedThere(&a, t) { // animal_needs.go
+		weapon.Distance(pos.X, pos.Y, t.X, t.Y) <= animal.FeedReach(t) && g.feedThere(id, &a, t) { // animal_needs.go
 		return true
 	}
 	if !animal.EcologyOf(a.Species).Diet.Plants() {
@@ -334,12 +335,6 @@ func (g *Game) browsedPlantAt(a *animal.State, pos Position) bool {
 	if !ok {
 		return false
 	}
-	pd := plant.DefOf(p.Species)
-	switch {
-	case p.Zone && pd.Crop:
-		return !a.Tame && p.Percent() >= animal.CropDies+5
-	case pd.Browse:
-		return p.Percent() >= 30
-	}
-	return false
+	_, food := forage.BrowseBite(p, a.Tame)
+	return food > 0
 }

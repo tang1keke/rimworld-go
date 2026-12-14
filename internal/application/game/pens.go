@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/application/game/cadence"
+	"rimworld-go/internal/application/game/forage"
 	penrules "rimworld-go/internal/application/game/pen"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
@@ -450,7 +451,8 @@ func (g *Game) penFood(m entity.EntityID, c *penCache, herd []entity.EntityID) (
 				graze += animal.GrazeFood * g.grassGrowthAt(x, y) / plant.GrassFull * clock.TicksPerDay / plant.GrassFillTicks
 				if pid := g.plantAt(x, y); pid != 0 {
 					if p, ok := g.plants.Get(pid); ok && plant.DefOf(p.Species).Browse && !p.Zone {
-						graze += animal.BrowseFood * p.Percent() / 100 * clock.TicksPerDay / plant.GrassFillTicks
+						_, food := forage.BrowseBite(p, true)
+						graze += food * clock.TicksPerDay / max(1, plant.DefOf(p.Species).GrowTicks)
 					}
 				}
 			}

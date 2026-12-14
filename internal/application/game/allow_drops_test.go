@@ -163,10 +163,11 @@ func TestWildFeederHoldsWithoutFlapping(t *testing.T) {
 	g := alGame(60, 20)
 	c := g.dropCorpse(animal.Deer, 16, 10)
 	wolf := alWolf(t, g, 8, 10)
+	initial, _ := g.stacks.Get(c)
 	holding := false
 	for i := 0; i < 2000; i++ {
 		g.Step(1)
-		if _, there := g.stacks.Get(c); !there {
+		if st, there := g.stacks.Get(c); !there || animal.StackNutrition(st) < animal.StackNutrition(initial) {
 			break
 		}
 		a := animalOf(g, wolf)
@@ -179,15 +180,15 @@ func TestWildFeederHoldsWithoutFlapping(t *testing.T) {
 		}
 		holding = holding || held
 	}
-	if _, there := g.stacks.Get(c); there || !holding {
-		t.Fatalf("the wolf walks over, holds it and eats it (there %v, holding %v)", there, holding)
+	if st, there := g.stacks.Get(c); !there || animal.StackNutrition(st) >= animal.StackNutrition(initial) || !holding {
+		t.Fatalf("held carcass must retain less nutrition after the meal: %+v, holding %v", st, holding)
 	}
 	g.Step(1)
 	if a := animalOf(g, wolf); a.FeedClaim != 0 {
-		t.Fatalf("the claim is gone with the carcass: %+v", a)
+		t.Fatalf("the claim is released after the meal: %+v", a)
 	}
 	if _, held := g.reserve.EntityOwner(c); held {
-		t.Fatal("no reservation outlives the carcass")
+		t.Fatal("no reservation outlives the meal")
 	}
 }
 
