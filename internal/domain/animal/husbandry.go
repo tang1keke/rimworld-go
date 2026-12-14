@@ -178,7 +178,7 @@ func CorpseYieldOf(a State, now uint64, careful bool, policy ...clock.CalendarPo
 	if am <= 0 {
 		return 1000
 	}
-	size := husbandry[a.Species].size * StageSize(a.Species, AgeDays(a.Born, now, a.Species, policy...)) / 1000
+	size := husbandry[a.Species].size * StageSize(a.Species, DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, policy...)) / 1000
 	y := smallCurve(meatPerSize*size) * 1000 / am
 	y = y * PartsLeft(a.Body) / 1000
 	if !careful {

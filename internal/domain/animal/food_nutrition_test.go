@@ -87,3 +87,28 @@ func TestDogMetabolismBySpeciesAndStage(t *testing.T) {
 		}
 	}
 }
+
+// original tuning: synthetic wrapped birth tick and quarter-tick growth rates.
+func TestGrowthDelayAccumulatesAtNutritionRates(t *testing.T) {
+	born := BornAt(10, 100)
+	a := State{Species: Goat, Born: born}
+	for _, tc := range []struct {
+		food int
+		lost uint64
+	}{
+		{0, 4},
+		{ProductFedFood/2 - 1, 3},
+		{ProductFedFood / 2, 2},
+		{ProductFedFood, 0},
+	} {
+		before := a.GrowthDelay
+		a.Food = tc.food
+		AdvanceDevelopment(&a, 10)
+		if got := a.GrowthDelay - before; got != tc.lost {
+			t.Fatalf("food %d: lost %d quarter ticks, want %d", tc.food, got, tc.lost)
+		}
+	}
+	if age := DevelopmentDays(a.Species, a.Born, a.GrowthDelay, 10); age != 0 {
+		t.Fatalf("wrapped birth tick: age %d", age)
+	}
+}

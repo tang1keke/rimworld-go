@@ -92,6 +92,7 @@ saveState.AnimalRecords[].State.Handling.Trained[] uint8
 saveState.AnimalRecords[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.AnimalRecords[].State.Identity.Born uint64
 saveState.AnimalRecords[].State.Identity.Female bool
+saveState.AnimalRecords[].State.Identity.GrowthDelay uint64
 saveState.AnimalRecords[].State.Identity.HasSex bool
 saveState.AnimalRecords[].State.Identity.Herd uint32
 saveState.AnimalRecords[].State.Identity.Name string
@@ -263,6 +264,7 @@ saveState.Animals[].V.FleeUntil uint64
 saveState.Animals[].V.Food int
 saveState.Animals[].V.GoalX int
 saveState.Animals[].V.GoalY int
+saveState.Animals[].V.GrowthDelay uint64
 saveState.Animals[].V.HasSex bool
 saveState.Animals[].V.Herd uint32
 saveState.Animals[].V.Hunger uint64
@@ -3319,6 +3321,7 @@ saveState.World.AX9.Cargo[].Hold.Animals[].State.FleeUntil uint64
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Food int
 saveState.World.AX9.Cargo[].Hold.Animals[].State.GoalX int
 saveState.World.AX9.Cargo[].Hold.Animals[].State.GoalY int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.GrowthDelay uint64
 saveState.World.AX9.Cargo[].Hold.Animals[].State.HasSex bool
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Herd uint32
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Hunger uint64
@@ -3479,6 +3482,7 @@ saveState.World.AX9.Flights[].Load.Animals[].State.FleeUntil uint64
 saveState.World.AX9.Flights[].Load.Animals[].State.Food int
 saveState.World.AX9.Flights[].Load.Animals[].State.GoalX int
 saveState.World.AX9.Flights[].Load.Animals[].State.GoalY int
+saveState.World.AX9.Flights[].Load.Animals[].State.GrowthDelay uint64
 saveState.World.AX9.Flights[].Load.Animals[].State.HasSex bool
 saveState.World.AX9.Flights[].Load.Animals[].State.Herd uint32
 saveState.World.AX9.Flights[].Load.Animals[].State.Hunger uint64
@@ -3646,6 +3650,7 @@ saveState.World.AX9.Holds[].Hold.Animals[].State.FleeUntil uint64
 saveState.World.AX9.Holds[].Hold.Animals[].State.Food int
 saveState.World.AX9.Holds[].Hold.Animals[].State.GoalX int
 saveState.World.AX9.Holds[].Hold.Animals[].State.GoalY int
+saveState.World.AX9.Holds[].Hold.Animals[].State.GrowthDelay uint64
 saveState.World.AX9.Holds[].Hold.Animals[].State.HasSex bool
 saveState.World.AX9.Holds[].Hold.Animals[].State.Herd uint32
 saveState.World.AX9.Holds[].Hold.Animals[].State.Hunger uint64
@@ -3809,6 +3814,7 @@ saveState.World.AX9.Roped[].Beast.State.FleeUntil uint64
 saveState.World.AX9.Roped[].Beast.State.Food int
 saveState.World.AX9.Roped[].Beast.State.GoalX int
 saveState.World.AX9.Roped[].Beast.State.GoalY int
+saveState.World.AX9.Roped[].Beast.State.GrowthDelay uint64
 saveState.World.AX9.Roped[].Beast.State.HasSex bool
 saveState.World.AX9.Roped[].Beast.State.Herd uint32
 saveState.World.AX9.Roped[].Beast.State.Hunger uint64
@@ -4285,6 +4291,7 @@ saveState.World.Stashed[].Beast.FleeUntil uint64
 saveState.World.Stashed[].Beast.Food int
 saveState.World.Stashed[].Beast.GoalX int
 saveState.World.Stashed[].Beast.GoalY int
+saveState.World.Stashed[].Beast.GrowthDelay uint64
 saveState.World.Stashed[].Beast.HasSex bool
 saveState.World.Stashed[].Beast.Herd uint32
 saveState.World.Stashed[].Beast.Hunger uint64
@@ -4424,6 +4431,7 @@ saveState.WorldAnimalRecords[].State.Handling.Trained[] uint8
 saveState.WorldAnimalRecords[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.WorldAnimalRecords[].State.Identity.Born uint64
 saveState.WorldAnimalRecords[].State.Identity.Female bool
+saveState.WorldAnimalRecords[].State.Identity.GrowthDelay uint64
 saveState.WorldAnimalRecords[].State.Identity.HasSex bool
 saveState.WorldAnimalRecords[].State.Identity.Herd uint32
 saveState.WorldAnimalRecords[].State.Identity.Name string

@@ -121,7 +121,7 @@ func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
 		a.Food, a.Rest = animal.Full, animal.Full
 		return true
 	}
-	food := animal.HungerDrain(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()))
+	food := animal.HungerDrain(a.Species, animal.DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, g.clock.Calendar()))
 	if lyingDown(*a) { // animal_health.go: asleep or downed
 		a.Food -= animal.RateStep(now, food/2, clock.TicksPerDay)
 		rate := g.rest.Animals.SleepRate(id, a.Tame, animal.SleepPerHour)
@@ -201,7 +201,7 @@ func (g *Game) nothingToEat(id entity.EntityID, a *animal.State, pos Position, n
 	def := animal.DefOf(a.Species)
 	a.Feed, a.FeedLeft = animal.FeedTarget{}, 0
 	hunter := def.Predator || animal.EcologyOf(a.Species).Diet.MeatOnly()
-	if !a.Tame && hunter && a.Food < animal.FeedStart && !rage.BadlyHurt(*a) && now >= a.FleeUntil && g.grown(*a, now) { // T3 (never while hurt: T10; the young don't hunt)
+	if !a.Tame && hunter && a.Food < animal.FeedStart && !rage.BadlyHurt(*a) && now >= a.FleeUntil && animal.StateAdult(*a, now, g.clock.Calendar()) { // T3 (never while hurt: T10; the young don't hunt)
 		if prey := rageOf(g).FindPrey(id, rage.Pos(pos), def); prey != 0 {
 			a.Mode, a.Target, a.HuntSince = animal.Attack, prey, now
 			rageOf(g).WarnChase(id, a, prey, false) // chase.go: a colonist as prey warns the player
@@ -492,7 +492,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 		return (allow == nil || allow(x, y)) && (reach == nil || reach(x, y)) && !forage.Skips(marks, x, y, now)
 	}
 	need := max(1, animal.Full-a.Food)
-	meal := func(v int) int { return min(g.meal(a, now, v), need) }
+	meal := func(v int) int { return min(animal.StateMeal(a, now, v, g.clock.Calendar()), need) }
 	var b forage.Pick
 	fx, menu := g.food(), g.sk.diet.Menu(id, true) // FOOD-4: the animal's food policy
 	if diet != animal.NoDiet {
@@ -511,7 +511,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 				b.Offer(animal.TierFeed, t, 0, d, meal(animal.StackNutrition(st)), forage.RankCarcass)
 			case !st.Rotten() && animal.FeedValue(diet, st.Kind) > 0:
 				t.Kind = animal.FeedItem
-				per := g.meal(a, now, animal.StackNutrition(st))
+				per := animal.StateMeal(a, now, animal.StackNutrition(st), g.clock.Calendar())
 				b.Offer(animal.FoodTier(st.Kind), t, 0, d, min(per*st.Qty, need), forage.RankItem)
 			}
 			return true
@@ -547,7 +547,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 		})
 	}
 	def := animal.DefOf(a.Species)
-	if def.Predator && a.Food < animal.FeedStart && !rage.BadlyHurt(*a) && now >= a.FleeUntil && g.grown(*a, now) &&
+	if def.Predator && a.Food < animal.FeedStart && !rage.BadlyHurt(*a) && now >= a.FleeUntil && animal.StateAdult(*a, now, g.clock.Calendar()) &&
 		(a.Master == 0 || !g.drafted(entity.EntityID(a.Master))) { // not while its master is drafted
 		hr := b.Within(min(r, rage.HuntRadius(def)))
 		prey, pp, found := g.nearestWhere(pos.X, pos.Y, hr, ckAnimal, func(o entity.EntityID, p Position) bool {
@@ -794,7 +794,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		return
 	case animal.FeedItem:
 		st, _ := g.stacks.Get(t.ID)
-		per := g.meal(a, now, animal.StackNutrition(st))
+		per := animal.StateMeal(a, now, animal.StackNutrition(st), g.clock.Calendar())
 		if per <= 0 {
 			return
 		}
@@ -806,7 +806,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		a.Food = min(animal.Full, a.Food+n*per)
 		return
 	case animal.FeedTrough:
-		meal := g.eatFromTrough(t.ID, a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), diet, animal.Full-a.Food)
+		meal := g.eatFromTrough(t.ID, a.Species, animal.DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, g.clock.Calendar()), diet, animal.Full-a.Food)
 		if meal > 0 {
 			g.wl.Forage.Ate(id)
 		}
@@ -816,14 +816,14 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 	if gain > 0 {
 		g.wl.Forage.Ate(id)
 	}
-	a.Food = min(animal.Full, a.Food+g.meal(a, now, gain))
+	a.Food = min(animal.Full, a.Food+animal.StateMeal(a, now, gain, g.clock.Calendar()))
 }
 
 // eatCarcass spends one body's nutrition, sharing only eligible nearby wild feeders.
 func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarget, now uint64) {
 	st, _ := g.stacks.Get(t.ID)
 	before := animal.StackNutrition(st)
-	used, gain := forage.CarcassBite(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), animal.Full-a.Food, before)
+	used, gain := forage.CarcassBite(a.Species, animal.DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, g.clock.Calendar()), animal.Full-a.Food, before)
 	if used == 0 {
 		return
 	}
@@ -837,7 +837,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 			if !ok || o == id || m.Tame || m.Downed || animal.StateDead(m) || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
 				return
 			}
-			used, gain := forage.CarcassBite(m.Species, animal.AgeDays(m.Born, now, m.Species, g.clock.Calendar()), animal.Full-m.Food, left)
+			used, gain := forage.CarcassBite(m.Species, animal.DevelopmentDays(m.Species, m.Born, m.GrowthDelay, now, g.clock.Calendar()), animal.Full-m.Food, left)
 			if used == 0 {
 				return
 			}
@@ -918,8 +918,8 @@ func (g *Game) fillAnimalNeeds(av *AnimalView, a animal.State) {
 	av.Hunts = a.Tame && animal.DefOf(a.Species).Predator
 	av.Leaving = a.Leaving || a.Mode == animal.Leave
 	av.Herd = a.Herd
-	days := animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar())
-	av.AgeDays, av.Adult = days, animal.Adult(a.Species, days)
+	days := animal.DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, g.clock.Calendar())
+	av.AgeDays, av.Adult = animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), animal.Adult(a.Species, days)
 	av.Stage, av.Scale = animal.Stage(a.Species, av.Adult), animal.GrowthScale(a.Species, days)
 	g.fillAnimalLife(av, a, now) // animal_life.go
 }

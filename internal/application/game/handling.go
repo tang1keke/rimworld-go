@@ -383,14 +383,16 @@ func (h rageLook) KillerName(id entity.EntityID) string           { return h.g.k
 func (h rageLook) Animal(id entity.EntityID) (animal.State, bool) { return h.g.animals.Get(id) }
 func (h rageLook) Ref(id entity.EntityID) *animal.Live            { return h.g.animals.Ref(id) }
 func (h rageLook) SetAnimal(id entity.EntityID, a animal.State)   { h.g.animals.Set(id, a) }
-func (h rageLook) Grown(a animal.State, now uint64) bool          { return h.g.grown(a, now) }
-func (h rageLook) Asleep(a animal.State) bool                     { return sleeping(a) }
-func (h rageLook) Hostile(a animal.State) bool                    { return h.g.hostile(a) }
-func (h rageLook) IsPawn(id entity.EntityID) bool                 { return h.g.isPawn(id) }
-func (h rageLook) IsRaider(id entity.EntityID) bool               { return h.g.isRaider(id) }
-func (h rageLook) StandingPawn(id entity.EntityID) bool           { return h.g.standingPawn(id) }
-func (h rageLook) StandingRaider(id entity.EntityID) bool         { return h.g.standingRaider(id) }
-func (h rageLook) Colonist(id entity.EntityID) bool               { return slices.Contains(h.g.pawnIDs, id) }
+func (h rageLook) Grown(a animal.State, now uint64) bool {
+	return animal.StateAdult(a, now, h.g.clock.Calendar())
+}
+func (h rageLook) Asleep(a animal.State) bool             { return sleeping(a) }
+func (h rageLook) Hostile(a animal.State) bool            { return h.g.hostile(a) }
+func (h rageLook) IsPawn(id entity.EntityID) bool         { return h.g.isPawn(id) }
+func (h rageLook) IsRaider(id entity.EntityID) bool       { return h.g.isRaider(id) }
+func (h rageLook) StandingPawn(id entity.EntityID) bool   { return h.g.standingPawn(id) }
+func (h rageLook) StandingRaider(id entity.EntityID) bool { return h.g.standingRaider(id) }
+func (h rageLook) Colonist(id entity.EntityID) bool       { return slices.Contains(h.g.pawnIDs, id) }
 
 func (h rageLook) PackAnimal(id entity.EntityID) bool {
 	return foreignPackAnimal(h.g, id)

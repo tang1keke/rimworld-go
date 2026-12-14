@@ -656,22 +656,23 @@ type State struct {
 
 	// Needs and life (SIM-024..026; zero in saves from before them, which
 	// the game reads as fed, rested, adult, with the art's sex).
-	Food, Rest int  // 0..Full
-	Female     bool // set at spawn when HasSex
-	HasSex     bool
-	Born       uint64 // tick (0: an adult from an older save)
-	Pregnant   uint64 // due tick (0: not pregnant)
-	Mated      int    // eggs still to lay under the last mating (MatedEggs)
-	Product    int    // milk/wool/oil fullness, permille
-	Feed       FeedTarget
-	FeedLeft   int    // ticks left eating the current target
-	NextFeed   uint64 // found nothing to eat: no new search before this tick
-	Starving   uint64 // tick food ran out (0: fed)
-	HuntSince  uint64 // tick the current hunt started or last struck
-	Herd       uint32 // spawn group: herds bed down and leave together
-	ExitX      int    // Leave mode's map-edge exit
-	ExitY      int
-	NextDecide uint64 // next full decision (DecideEvery)
+	Food, Rest  int  // 0..Full
+	Female      bool // set at spawn when HasSex
+	HasSex      bool
+	Born        uint64 // tick (0: an adult from an older save)
+	GrowthDelay uint64 // lost development in quarter-ticks
+	Pregnant    uint64 // due tick (0: not pregnant)
+	Mated       int    // eggs still to lay under the last mating (MatedEggs)
+	Product     int    // milk/wool/oil fullness, permille
+	Feed        FeedTarget
+	FeedLeft    int    // ticks left eating the current target
+	NextFeed    uint64 // found nothing to eat: no new search before this tick
+	Starving    uint64 // tick food ran out (0: fed)
+	HuntSince   uint64 // tick the current hunt started or last struck
+	Herd        uint32 // spawn group: herds bed down and leave together
+	ExitX       int    // Leave mode's map-edge exit
+	ExitY       int
+	NextDecide  uint64 // next full decision (DecideEvery)
 	// Leaving: walking off the map to ExitX/ExitY (a herd over capacity,
 	// a crossing); a flee or a fight on the way returns to Leave after.
 	Leaving bool

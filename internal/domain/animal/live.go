@@ -37,6 +37,7 @@ func (a *Live) State() State {
 		Female:            a.Female,
 		HasSex:            a.HasSex,
 		Born:              a.Born,
+		GrowthDelay:       a.GrowthDelay,
 		Herd:              a.Herd,
 		Injury:            a.Injury,
 		Hunger:            a.Hunger,
@@ -102,6 +103,7 @@ func (a *Live) AssignState(s State) {
 	a.Female = s.Female
 	a.HasSex = s.HasSex
 	a.Born = s.Born
+	a.GrowthDelay = s.GrowthDelay
 	a.Herd = s.Herd
 	a.Injury = s.Injury
 	a.Hunger = s.Hunger
