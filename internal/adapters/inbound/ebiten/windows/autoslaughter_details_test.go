@@ -7,6 +7,7 @@ import (
 	"math"
 	"testing"
 
+	"rimworld-go/internal/adapters/inbound/ebiten/gfx"
 	"rimworld-go/internal/application/game"
 )
 
@@ -99,5 +100,29 @@ func TestAutoSlaughterDraftAndPreview(t *testing.T) {
 	p = autoPopulation(animals, "goat", c)
 	if plan := p.Plan(autoDetailedCaps(c)); plan != ([5]int{6, 0, 0, 0, 0}) {
 		t.Fatalf("both allowances preview: %v", plan)
+	}
+}
+
+// A policy draft belongs to the map on which it was opened. Switching maps
+// closes the editor before the new map's herd can be previewed or edited.
+func TestAutoSlaughterDraftCannotCrossMaps(t *testing.T) {
+	sh, w := newFake()
+	sh.env.Game = fakeReader{}
+	sh.world.AutoSlaughter = []game.AutoSlaughterView{{Species: "chicken", Detailed: true, MaxTotal: 2}}
+	sh.env.ViewedMap = 3
+	w.Animals().autoOpenDetails("chicken")
+	if w.KitID() != AutoSlaughterDetailModalID {
+		t.Fatal("detailed editor did not open")
+	}
+	originalDraw := w.modal.Draw
+	sh.env.ViewedMap = 4
+	sh.world.AutoSlaughter = []game.AutoSlaughterView{{Species: "chicken", Detailed: true, MaxTotal: 12}}
+	originalDraw(gfx.Rect{X: 10, Y: 10, W: 520, H: 460})
+	if w.KitID() != AutoSlaughterModalID || len(sh.cmds) != 0 {
+		t.Fatalf("map switch retained draft or emitted commands: %s %+v", w.KitID(), sh.cmds)
+	}
+	c := autoDetailedCommand("chicken", game.AutoSlaughterView{MaxTotal: 2}, 3)
+	if !c.MapSet || c.Map != 3 || c.Count != 2 {
+		t.Fatalf("draft command lost its source map: %+v", c)
 	}
 }

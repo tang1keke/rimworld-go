@@ -175,3 +175,33 @@ Carcass resource conservation · 2026-12-14 · this commit
 - Save: v24 widens corpse yield without changing legacy permille meaning. A genuine v23 file written before this change loads, as do existing v21 and v22 fixtures.
 - Sources: Corpse, Nutrition (Stat) and Cow (FOOD-3). The integer resource encoding and rounding are original tuning.
 - Boxes: existing FOOD-3 carcass conservation coverage strengthened.
+## FOOD-3-carcass-meal-conservation
+Partial carcass meals · 2026-12-14 · this commit
+- Changed: an animal's carcass meal debits remaining body nutrition, including nearby wild pack mates; staleness and rot are checked before the meal. A partly eaten corpse stays available for later meals and butchery.
+- Decisions: preserve the established permille yield and existing pack-sharing radius. Quantization below one permille remains a later exact-resource change.
+- Save/HUD: v21 saves retain their existing corpse yield field; a v21 fixture is loaded, consumed and round-tripped. Existing inventory and hunger read models show the remainder.
+- Boxes: **Animal feeding** and **Grazing/foraging** remain complete with stronger carcass regression checks.
+- Open: exact sub-permille body resources are separate, as in the pending feeding stack.
+
+## FOOD-3-browse-growth-conservation
+Plant browse growth conservation · 2026-12-14 · this commit
+- Changed: browsing spends existing growth; stale targets cannot feed an animal or restore plant growth. Mature bushes retain their harvest-stage growth, and grazing a bush at that stage consumes the remaining plant.
+- Decisions: retain the original browse threshold and crop bite/death rules; scale browse nutrition by consumed growth. Failed browse does not clear a starving animal's far search.
+- Save/HUD: no saved fields or new UI; existing plant growth and animal hunger views expose the result.
+- Boxes: existing **Grazing/foraging** and **Animal feeding** remain complete; regression coverage added.
+- Open: none within plant browsing.
+
+## FOOD-3-detailed-cap-map-binding
+Detailed animal population policies stay on their opening map · 2026-12-16 · PR #596
+- Changed: the detailed editor closes when the viewed map changes; Apply and Remove commands carry the source map explicitly.
+- Decisions: the draft is discarded on a map switch, and reopening on the original map loads its persisted policy. The existing atomic Apply/Cancel interaction is retained.
+- Proof: a real input journey switches maps with `]` during an edited draft, verifies that no action reaches the other map, then reopens and applies on the original map; the window-level regression checks the modal transition and map-bound command.
+- Boxes: FOOD-3 population policy and FOOD-5 Animals UI remain complete, with cross-map policy isolation verified.
+- Open: none within the detailed policy editor's map lifecycle.
+## FOOD-3-carcass-offer-remaining-nutrition
+Tame animals choose carcasses by remaining nutrition · 2026-12-16 · PR #598
+- Changed: carcass offer scoring uses the stack's actual remaining nutrition, including partially consumed butcher yield, while keeping the animal's existing full-food cap.
+- Decisions: equal-distance choices prefer more available food; distance, source tier, reservations and ingestion remain unchanged.
+- Proof: the tame carnivore regression presents two equally distant carcasses, with the lower-ID carcass nearly depleted, and checks that the animal starts feeding from the fuller one.
+- Boxes: FOOD-3 partial carcass meal conservation remains complete, with food choice consistent with stored yield.
+- Open: none within the remaining-nutrition score.
