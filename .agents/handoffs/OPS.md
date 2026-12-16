@@ -289,3 +289,10 @@ Repeatable issue lint and label suggestions · 2026-11-27 · this commit
 - Decisions: stdlib only and sorted output so two runs agree; L5-L7 skip issues created before 2026-11-28 unless `loops-finding` (older issues were hand-filed before the template); R2/R4 only propose, closing stays with a human; fixtures carry `subIssues`/`subIssuesOpen` so tests need no network
 - Boxes: none: process tooling, no checklist, spec or gap row covers issue triage
 - Open: the issues the live lint flags are not fixed in this change
+
+## CI-009-go1275-vuln
+main CI red: stdlib vulns fixed in Go 1.27.5, missing license header · 2026-12-15 · pending
+- Changed: `go.mod` pins `toolchain go1.27.5`; CI follows it through `go-version-file`. `make vuln` (govulncheck v1.9.0) was failing `checks` on main with GO-2026-7052 (net/http http2), GO-2026-7051 and GO-2026-7049 (net/http), GO-2026-7038 (encoding/json), all reached through `sfxapi.Client.do` and fixed in go1.27.5; it now reports none. README and DEVELOPING ask for Go 1.27.5 or later
+- Changed: `internal/domain/animal/animal_roster.go` (75139c81f) gets the SPDX header; its absence failed `TestGoFilesCarryTheLicenseHeader` in the `rest` leg
+- Decisions: toolchain bump only; no `require` or `go.sum` change. No HUD, determinism, save or mod impact
+- Boxes: none: CI upkeep, no checklist, spec or gap row covers the toolchain pin

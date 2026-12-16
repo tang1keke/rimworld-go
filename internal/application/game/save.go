@@ -944,9 +944,7 @@ func LoadContent(r io.Reader, c Content) (*Game, SaveInfo, error) {
 		g.climate = e.Climate.WithCalendar(g.clock.Calendar())
 	}
 	eachMap(g, func() {
-		if info.Version < 22 {
-			g.wl.Herd.MigrateLegacyCaps()
-		}
+		g.wl.Herd.MigrateLegacyCaps(info.Version)
 		migrateConstructionBasis(g, info.Version)
 		g.warmIndexes(true)
 		haul.MigrateLimits(limitMigrationHost{haulHost{g}}, g.reserve)

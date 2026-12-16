@@ -30,25 +30,25 @@ func StackNutrition(st item.Stack) int {
 		if !EdibleCorpse(st) {
 			return 0
 		}
-		// Original tuning: the existing saved body yield is the finite
-		// edible resource, including the reduction from an unclean kill.
+		// original tuning: the saved butcher yield is a finite food resource.
 		nutrition := CarcassFood(Species(st.Animal))
 		if st.Yield > 0 {
-			nutrition = nutrition * int(st.Yield) / 1000
+			nutrition = nutrition * int(st.Yield) / 1000 // original tuning: legacy yield is permille
 		}
 		return nutrition
 	}
 	return st.Kind.Nutrition()
 }
 
-// EdibleCorpse accepts fresh animal bodies (wiki: Malnutrition, Nutrition (Stat) (FOOD-3)).
-// Human corpses stay uneaten (cannibals are FOOD-4's).
+// EdibleCorpse reports a carcass a malnourished pawn may eat (wiki:
+// Malnutrition: anything, corpses too): an animal's, not rotten, never a
+// mechanoid's wreck. Human corpses stay uneaten (cannibals are FOOD-4's).
 func EdibleCorpse(st item.Stack) bool {
 	return st.Kind == item.CorpseAnimal && BodySize(Species(st.Animal)) > 0 && !IsMech(Species(st.Animal)) && !st.Rotten()
 }
 
 // AgeHunger is the hunger rate (permille) of an animal of species s aged
-// days: a baby 400, a juvenile 750, an adult 1000. wiki: Saturation (FOOD-3)
+// days: a baby 400, a juvenile 750, an adult 1000. wiki: Saturation
 // (life-stage factors); the stages are the species' (breeding.go).
 func AgeHunger(s Species, days int) int {
 	switch {

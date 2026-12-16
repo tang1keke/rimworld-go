@@ -45,7 +45,10 @@ type Caps struct {
 // MigrateLegacyCaps preserves three-cap orders from v1-v21 saves.
 // The five-cap fields were absent in those save versions.
 // original tuning: -1 is the command protocol's unlimited sentinel.
-func (s *Settings) MigrateLegacyCaps() {
+func (s *Settings) MigrateLegacyCaps(version int) {
+	if version >= 22 { // original tuning: v22 introduced the detailed caps
+		return
+	}
 	for species, caps := range s.Caps {
 		if caps.Detailed {
 			continue

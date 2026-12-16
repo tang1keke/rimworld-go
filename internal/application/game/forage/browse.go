@@ -9,8 +9,8 @@ import (
 )
 
 // BrowseBite returns the remaining growth (zero removes the plant) and
-// nutrition from the growth actually consumed. A regrowing plant can be
-// cropped back only while it has more growth than its harvest stage.
+// nutrition from the growth actually consumed. A regrowing plant is
+// cropped back above its harvest stage; otherwise the remaining growth is eaten.
 // original tuning: retain the 30% browse threshold and crop-death margin of 5 percentage points.
 // Scale the established meal sizes by the amount of growth lost.
 func BrowseBite(p plant.Plant, tame bool) (remaining, nutrition int) {
