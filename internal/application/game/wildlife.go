@@ -10,6 +10,7 @@ import (
 	"rimworld-go/internal/application/game/forage"
 	"rimworld-go/internal/application/game/herd"
 	"rimworld-go/internal/application/game/rage"
+	"rimworld-go/internal/application/game/viewmodel"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/explosion"
 	"rimworld-go/internal/domain/combat/weapon"
@@ -281,13 +282,7 @@ func (g *Game) pruneBursts(now uint64) {
 
 // fillWildlifeView copies the recent bursts into the view.
 func (g *Game) fillWildlifeView(w *WorldView) {
-	g.herdOf().Auto.Each(func(k string, c herd.Caps) { // FOOD-3: auto-slaughter caps
-		w.AutoSlaughter = append(w.AutoSlaughter, AutoSlaughterView{
-			Species: k, MaxMales: c.Males, MaxFemales: c.Females, MaxYoung: c.Young,
-			Detailed: c.Detailed, MaxTotal: c.Total, MaxYoungMales: c.YoungMales, MaxYoungFemales: c.YoungFemales,
-			AllowPregnant: c.AllowPregnant, AllowBonded: c.AllowBonded,
-		})
-	})
+	w.AutoSlaughter = viewmodel.AutoSlaughterViews(g.herdOf().Auto)
 	if len(g.wl.Bursts) == 0 {
 		return
 	}
