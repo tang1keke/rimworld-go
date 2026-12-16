@@ -28,7 +28,7 @@ func CarcassBite(s animal.Species, days, room, available int) (used, gain int) {
 func PartialCarcass(st item.Stack, before, left int) (item.Stack, bool) {
 	yield := int(st.Yield)
 	if yield == 0 {
-		yield = 1000
+		yield = 1000 // original tuning: zero in legacy saves means one whole body
 	}
 	remaining := yield * left / before
 	if remaining <= 0 {

@@ -60,10 +60,10 @@ func autoCapText(sh interface{ T(string) string }, v int) string {
 }
 
 // original tuning: reuse the five indexed caps and mode-1 command encoding.
-func autoDetailedCommand(species string, c game.AutoSlaughterView) command.Command {
+func autoDetailedCommand(species string, c game.AutoSlaughterView, viewedMap game.MapID) command.Command {
 	limits := autoDetailedCaps(c)
 	return command.Command{
-		Kind: command.SetAutoSlaughter, Name: species, Mode: 1,
+		Kind: command.SetAutoSlaughter, Name: species, Mode: 1, Map: uint32(viewedMap), MapSet: true,
 		Count: limits[0], X: limits[1], Y: limits[2], X2: limits[3], Y2: limits[4],
 		Enabled: c.AllowPregnant, Queue: c.AllowBonded,
 	}
@@ -108,6 +108,7 @@ func (w Animals) autoOpenDetails(species string) {
 			continue
 		}
 		draft := autoDraft(row, animals)
+		viewedMap := w.sh.Env().ViewedMap
 		legacyYoung := -1
 		if !row.detailed {
 			legacyYoung = row.caps[2]
@@ -115,14 +116,18 @@ func (w Animals) autoOpenDetails(species string) {
 		w.OpenKit(uikit.Modal{
 			ID: AutoSlaughterDetailModalID, Title: w.sh.T("Detailed herd limits"),
 			W: autoW, H: 460, Anchor: w.Anchor, // original tuning
-			Draw: func(body gfx.Rect) { w.autoDetailBody(body, row.label, &draft, legacyYoung) },
+			Draw: func(body gfx.Rect) { w.autoDetailBody(body, row.label, &draft, legacyYoung, viewedMap) },
 		})
 		return
 	}
 }
 
 // original tuning: editor row, column and action-button geometry.
-func (w Animals) autoDetailBody(body gfx.Rect, label string, c *game.AutoSlaughterView, legacyYoung int) {
+func (w Animals) autoDetailBody(body gfx.Rect, label string, c *game.AutoSlaughterView, legacyYoung int, viewedMap game.MapID) {
+	if w.sh.Env().ViewedMap != viewedMap {
+		w.OpenAutoSlaughter()
+		return
+	}
 	k := w.kit()
 	if k.Button("autoslaughter.details.back", gfx.Rect{X: body.Right() - 85, Y: body.Y - 2, W: 85, H: 24}, w.sh.T("Cancel"), uikit.BtnOpts{}) {
 		w.OpenAutoSlaughter()
@@ -211,12 +216,12 @@ func (w Animals) autoDetailBody(body gfx.Rect, label string, c *game.AutoSlaught
 	}
 	y := body.Bottom() - 28
 	if k.Button(AutoSlaughterResetID, gfx.Rect{X: body.X, Y: y, W: 140, H: 28}, w.sh.T("Remove policy"), uikit.BtnOpts{Tip: w.sh.T("Remove this species' auto-slaughter policy.")}) {
-		w.sh.Enqueue(command.Command{Kind: command.SetAutoSlaughter, Name: c.Species, X: -1, Y: -1, X2: -1})
+		w.sh.Enqueue(command.Command{Kind: command.SetAutoSlaughter, Name: c.Species, Map: uint32(viewedMap), MapSet: true, X: -1, Y: -1, X2: -1})
 		w.OpenAutoSlaughter()
 		return
 	}
 	if k.Button(AutoSlaughterApplyID, gfx.Rect{X: body.Right() - 110, Y: y, W: 110, H: 28}, w.sh.T("Apply"), uikit.BtnOpts{}) {
-		w.sh.Enqueue(autoDetailedCommand(c.Species, *c))
+		w.sh.Enqueue(autoDetailedCommand(c.Species, *c, viewedMap))
 		w.OpenAutoSlaughter()
 	}
 }
