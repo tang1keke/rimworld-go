@@ -11,6 +11,7 @@ import (
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/evlog"
 	"rimworld-go/internal/application/game/gearview"
+	"rimworld-go/internal/application/game/herd"
 	"rimworld-go/internal/application/game/letters"
 	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/combat/armor"
@@ -545,4 +546,17 @@ type AutoSlaughterView struct {
 	Detailed                                 bool
 	MaxTotal, MaxYoungMales, MaxYoungFemales int
 	AllowPregnant, AllowBonded               bool
+}
+
+// AutoSlaughterViews copies the sorted herd policies into detached UI records.
+func AutoSlaughterViews(auto *herd.Auto) []AutoSlaughterView {
+	var views []AutoSlaughterView
+	auto.Each(func(key string, c herd.Caps) {
+		views = append(views, AutoSlaughterView{
+			Species: key, MaxMales: c.Males, MaxFemales: c.Females, MaxYoung: c.Young,
+			Detailed: c.Detailed, MaxTotal: c.Total, MaxYoungMales: c.YoungMales, MaxYoungFemales: c.YoungFemales,
+			AllowPregnant: c.AllowPregnant, AllowBonded: c.AllowBonded,
+		})
+	})
+	return views
 }

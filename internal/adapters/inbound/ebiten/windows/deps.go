@@ -34,8 +34,9 @@ type Reader interface {
 
 // Env is what the windows read of the program around them, as of the call.
 type Env struct {
-	Game  Reader    // nil off the colony (no renderer)
-	Items item.Book // the run's item kinds: plugin goods in the storage tree (PLG-026)
+	Game      Reader     // nil off the colony (no renderer)
+	ViewedMap game.MapID // the map whose read models the editor is showing
+	Items     item.Book  // the run's item kinds: plugin goods in the storage tree (PLG-026)
 	// SourceOf is who added or changed a definition (game.Content.SourceOf;
 	// nil: nobody, PLG-072).
 	SourceOf func(class, key string) game.Source
