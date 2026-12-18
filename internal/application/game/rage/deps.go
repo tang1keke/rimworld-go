@@ -24,9 +24,10 @@ type Kind uint8
 
 // The kinds of creature a sight query sees.
 const (
-	Pawns   Kind = 1 << iota // colonists (and anyone else the game counts a pawn)
-	Raiders                  // raiders
-	Animals                  // animals
+	Pawns     Kind = 1 << iota // colonists (and anyone else the game counts a pawn)
+	Raiders                    // raiders
+	Animals                    // animals
+	Predators                  // predator species
 )
 
 // Host is everything rage needs from the simulation: value-only roles the
