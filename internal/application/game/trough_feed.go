@@ -53,8 +53,8 @@ func (g *Game) troughPen(b construction.Building) (entity.EntityID, bool) {
 }
 
 // trough is trough id's state, created on first use with the filter its
-// pen's animals want: meat when they all eat only meat, any when the pen
-// mixes plant and meat eaters, else plants.
+// pen's animals want: meat when none of them grazes or eats hay, any when
+// the pen mixes grazers and meat eaters, else plants.
 func (g *Game) trough(id entity.EntityID) troughState {
 	if t, ok := g.troughs[id]; ok {
 		return t
@@ -71,7 +71,7 @@ func (g *Game) trough(id entity.EntityID) troughState {
 				p, _ := g.positions.Get(aid)
 				if g.inPenCells(g.penRegion(pen), p.X, p.Y) {
 					d := animal.EcologyOf(a.Species).Diet
-					plants = plants || animal.FeedValue(d, item.Berries) > 0
+					plants = plants || d.Plants()
 					meat = meat || d.Meat()
 				}
 			}
@@ -104,7 +104,7 @@ func (g *Game) absorbInto(id, sid entity.EntityID) {
 	}
 	t := g.trough(id)
 	n := min(st.Qty, g.troughRoom(id))
-	if n <= 0 || !troughFeeds(t.Filter, st.Kind) || st.Rotten() {
+	if n <= 0 || st.Forbidden || !troughFeeds(t.Filter, st.Kind) || st.Rotten() {
 		return
 	}
 	if t.Food == nil {

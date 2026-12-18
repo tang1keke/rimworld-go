@@ -19,6 +19,7 @@ game.Game, simulation phases, screen/UI adapters, or rendering.
 - Delete clears all nine component owners. AnyLive reads the authoritative component groups without copying them; pure predicates must not retain or modify the live pointer. AnyTame filters the live Tame field before reusing a scratch State; its callback must not retain or mutate that scratch.
 - New native v21 saves use AnimalFormat=1 and grouped records. Existing old-native v21 and earlier saves have format 0 and legacy flat Animals, which are imported into the same live registry. A grouped map carries no flat state.
 - Save export clones world stash pointers and travel collections before replacing legacy payloads with grouped records. CheckGlobal rejects duplicate animal IDs anywhere.
+- SetProbe installs a test-only observation hook (scan counting in `game/scan_budget_test.go`); it is nil in production, counts only in `-race` builds (`component.Probing`), and never affects state.
 - Logical StateHash projects the grouped form back to the former flat animal representation so save wire changes do not change world hash meaning.
 
 ## Tests

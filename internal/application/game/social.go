@@ -4,10 +4,13 @@
 package game
 
 import (
+	"fmt"
+
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/evlog"
 	"rimworld-go/internal/application/game/sociallog"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/needs"
@@ -127,9 +130,24 @@ func (g *Game) socialPartner(a entity.EntityID) entity.EntityID {
 			return j.Target
 		}
 	}
-	b, _, _ := g.nearestWhere(pa.X, pa.Y, partnerRadius, ckPawn|ckRaider, func(id entity.EntityID, p Position) bool {
-		return id != a && g.canHear(a, pa, ra, id, p)
+	hear := func(id entity.EntityID, p Position) bool { return id != a && g.canHear(a, pa, ra, id, p) }
+	if ra < 0 { // outdoors: the nearest one in reach
+		b, _, _ := g.nearestWhere(pa.X, pa.Y, partnerRadius, ckPawn|ckRaider, hear)
+		return b
+	}
+	// in a room (40.4): only its members can hear, nearest first, ties to the lower id
+	var b entity.EntityID
+	bestD := partnerRadius + 1
+	g.wl.idx.InRoom(crowdHost{g}, crowdRooms{g}, ra, ckPawn|ckRaider, func(id entity.EntityID, x, y int) {
+		if d := weapon.Distance(pa.X, pa.Y, x, y); (d < bestD || d == bestD && id < b) && hear(id, Position{X: x, Y: y}) {
+			b, bestD = id, d
+		}
 	})
+	if checkIndex(g) { // canHear only reads (derived caches aside): asking twice changes nothing
+		if w, _, _ := g.nearestWhere(pa.X, pa.Y, partnerRadius, ckPawn|ckRaider, hear); w != b {
+			panic(fmt.Sprintf("socialPartner(%d): room %d, nearest %d", a, b, w))
+		}
+	}
 	return b
 }
 

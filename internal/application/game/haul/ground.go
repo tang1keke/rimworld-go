@@ -34,6 +34,7 @@ type Ground struct {
 	ids     []entity.EntityID
 	buf     []entity.EntityID // Loose's answer
 	scan    []entity.EntityID // the self-check's scan
+	cats    cats              // the category lists (kinds.go)
 }
 
 // Items is what the ground index reads of the simulation (a

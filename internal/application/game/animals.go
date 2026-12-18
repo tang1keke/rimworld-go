@@ -127,7 +127,7 @@ func (g *Game) phaseAnimals() {
 		if a.Tame || a.FeedClaim != 0 || a.Mode == animal.Feed && a.Feed.Kind == animal.FeedCarcass {
 			g.syncFeedClaim(id, &a) // animal_needs.go: an eater's reservation
 		}
-		live.AssignState(a) // it steps in phaseMovement
+		g.animals.Assign(id, live, a) // it steps in phaseMovement
 	}
 }
 
@@ -323,7 +323,7 @@ func (g *Game) moveAnimal(id entity.EntityID, m motionRec, now uint64) {
 	gates := g.gatesOpen(id, &a) // rope.go: livestock pass gates only when led
 	if !g.grid.Walkable(next.X, next.Y) || !gates && g.doorAt(next.X, next.Y) || g.fenceBars(gates, next.X, next.Y) {
 		a.Path, a.PathI = nil, 0
-		ar.AssignState(a)
+		g.animals.Assign(id, ar, a)
 		return
 	}
 	from, _ := g.positions.Get(id)
@@ -346,7 +346,7 @@ func (g *Game) moveAnimal(id entity.EntityID, m motionRec, now uint64) {
 			return
 		}
 		a.RetryAt = now + uint64(animal.StateStep(a)) // stood still: pause a step before replanning
-		ar.AssignState(a)
+		g.animals.Assign(id, ar, a)
 		return
 	}
 	// stepWait or stepRepath: stay put and try again next tick
@@ -361,7 +361,7 @@ func (g *Game) moveAnimal(id entity.EntityID, m motionRec, now uint64) {
 		a.Path, a.PathI = nil, 0 // give up; it thinks of something else
 		m.BlockedTicks, m.BlockedBy = 0, 0
 	}
-	ar.AssignState(a)
+	g.animals.Assign(id, ar, a)
 	g.motion.Set(id, m)
 }
 
@@ -375,7 +375,7 @@ func (g *Game) stepAnimal(id entity.EntityID, live *animal.Live, a *animal.State
 	a.StepGait = animal.StateGaitAt(*a, now)
 	m.stepped(now, g.weatherSlow(to.X, to.Y, animal.StateStepCostAt(*a, a.StepGait, isDiagonal(from, to))))
 	g.motion.Set(id, *m)
-	live.AssignState(*a)
+	g.animals.Assign(id, live, *a)
 	if t := g.combat.Traps; t.Victim(*a) && t.At(to.X, to.Y) != 0 { // one object lookup: no building scan
 		t.Spring(id, to.X, to.Y)
 	}

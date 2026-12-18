@@ -255,6 +255,30 @@ app-icon:  ## regenerate the app icon (cmd/iconpack: packaging/icons + assets/ge
 	go run ./cmd/iconpack
 	iconutil -c icns packaging/icons/rimworld-go.iconset -o packaging/icons/rimworld-go.icns
 
+# Next release tag from the highest vX.Y.Z tag (prereleases ignored). Tags HEAD
+# locally only; pushing the tag runs the release workflow (.agents/specs/RELEASES.md).
+LAST_TAG := $(shell git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$$' | head -1)
+
+define bump_tag
+	@last="$(or $(LAST_TAG),v0.0.0)"; \
+	if [ -n "$$(git status --porcelain)" ]; then echo "working tree not clean; commit first" >&2; exit 1; fi; \
+	set -- $$(echo "$${last#v}" | tr . ' '); \
+	case "$(1)" in \
+		major) next="v$$(($$1 + 1)).0.0" ;; \
+		minor) next="v$$1.$$(($$2 + 1)).0" ;; \
+		fixup) next="v$$1.$$2.$$(($$3 + 1))" ;; \
+	esac; \
+	git tag "$$next" && echo "$$last -> $$next (local only; push with: git push origin $$next)"
+endef
+
+.PHONY: tag-major tag-minor tag-fixup
+tag-major:  ## tag HEAD with the next major version (vX+1.0.0), locally
+	$(call bump_tag,major)
+tag-minor:  ## tag HEAD with the next minor version (vX.Y+1.0), locally
+	$(call bump_tag,minor)
+tag-fixup:  ## tag HEAD with the next patch version (vX.Y.Z+1), locally
+	$(call bump_tag,fixup)
+
 # Installers as the release workflow builds them (.agents/specs/RELEASES.md).
 # DIST_TAG names and versions them; dist/ is gitignored.
 DIST_TAG     ?= $(shell git describe --tags --match 'v*' --always 2>/dev/null || echo v0.0.0-dev)

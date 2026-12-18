@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/application/game/combat"
+	"rimworld-go/internal/application/game/crowd"
 	"rimworld-go/internal/application/game/evlog"
 	"rimworld-go/internal/application/game/visit"
 	"rimworld-go/internal/domain/ai/job"
@@ -52,7 +53,7 @@ var _ combat.Host = combatHost{}
 func newCombat(g *Game) *combat.Combat {
 	h := combatHost{combatCreatures{g}, combatRosters{g}, combatGround{g}, combatSkills{g}, combatJobs{g}, combatHarm{g}, combatEvents{g}, combatDice{g}}
 	return combat.New(h, combat.Roles{Power: combatPower{g}, Flight: combatFlight{g}, Hunts: combatHunts{g}, Breach: combatBreach{g},
-		Field: combatField{g}, Supply: combatSupply{g}, Arms: combatArms{g}, Draft: combatArms{g}, Belts: combatArms{g}, Debris: combatDebris{g}, Foam: combatFoam{g}, Rules: combatRosters{g}, MortarAim: combatSkills{g}})
+		Field: combatField{g}, Supply: combatSupply{g}, Arms: combatArms{g}, Draft: combatArms{g}, Belts: combatArms{g}, Debris: combatDebris{g}, Foam: combatFoam{g}, Rules: combatRosters{g}, MortarAim: combatSkills{g}, Foes: combatRosters{g}})
 }
 
 type combatCreatures struct{ g *Game }
@@ -116,24 +117,29 @@ func (h combatRosters) RaiderOn(t, id entity.EntityID) (int, int, bool) {
 	return p.X, p.Y, true
 }
 
-// Near reads the creature index (animal_index.go), as nearestWhere and
-// within do; combat.Who has the index's kind bits.
+// Near reads the creature index (package crowd) in bucket order, as
+// nearestWhere and within do; combat.Who has the index's kind bits.
 func (h combatRosters) Near(x, y, r int, who combat.Who, buf []combat.Seen) []combat.Seen {
 	g := h.g
 	who = combat.Present(who, len(g.pawnIDs), len(g.raiderIDs), len(g.animalIDs))
 	if who == 0 {
 		return buf
 	}
-	g.creatures().grid.Each(x, y, r+1, func(e idxEntry) bool {
-		if e.kind&uint8(who) == 0 {
+	g.wl.idx.Grid(crowdHost{g}).Each(x, y, r+1, func(e crowd.Entry) bool {
+		if e.Kind&uint8(who) == 0 {
 			return true
 		}
-		if p, ok := g.positions.Get(e.id); ok && weapon.Distance(x, y, p.X, p.Y) <= r {
-			buf = append(buf, combat.Seen{ID: e.id, X: p.X, Y: p.Y})
+		if p, ok := g.positions.Get(e.ID); ok && weapon.Distance(x, y, p.X, p.Y) <= r {
+			buf = append(buf, combat.Seen{ID: e.ID, X: p.X, Y: p.Y})
 		}
 		return true
 	})
 	return buf
+}
+
+// FoeIDs reads crowd's foe candidates (combat.Foes, 40.4).
+func (h combatRosters) FoeIDs() []entity.EntityID {
+	return h.g.wl.idx.FoeIDs(crowdHost(h), crowdFoes(h))
 }
 
 type combatGround struct{ g *Game }
