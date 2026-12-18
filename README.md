@@ -1,5 +1,7 @@
 # rimworld-go
 
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/arxdsilva/rimworld-go?utm_source=badge)
+
 **Land on a world you generated. Keep a handful of people alive. See how long it lasts.**
 
 A colony simulation inspired by RimWorld, written in Go with Ebitengine, with all-original Blender-rendered art. No proprietary RimWorld code, art or data.

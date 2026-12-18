@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -35,6 +36,12 @@ func writeTestPNG(t *testing.T, path string, img image.Image) {
 // 24x16 canvas, packed at (1,1) of its page. It returns the root.
 func syntheticAtlas(t *testing.T, n int) string {
 	t.Helper()
+	return syntheticAtlasFamily(t, "dummy", n)
+}
+
+// syntheticAtlasFamily is syntheticAtlas for any family name.
+func syntheticAtlasFamily(t *testing.T, family string, n int) string {
+	t.Helper()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "palettes"), 0o755); err != nil {
 		t.Fatal(err)
@@ -44,7 +51,7 @@ func syntheticAtlas(t *testing.T, n int) string {
 		t.Fatal(err)
 	}
 	var y strings.Builder
-	fmt.Fprintf(&y, "version: 1\nfamily: dummy\nmax: 64\npages: %d\nsprites:\n", n)
+	fmt.Fprintf(&y, "version: 1\nfamily: %s\nmax: 64\npages: %d\nsprites:\n", family, n)
 	for i := 0; i < n; i++ {
 		w := 4 + i
 		page := image.NewNRGBA(image.Rect(0, 0, 40, 20))
@@ -60,16 +67,16 @@ func syntheticAtlas(t *testing.T, n int) string {
 				norm.SetNRGBA(1+px, 1+py, color.NRGBA{128, uint8(i), 255, 255}) // pages are opaque RGB
 			}
 		}
-		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("dummy_%d.png", i)), page)
-		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("dummy_%d_mask.png", i)), mask)
-		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("dummy_%d_n.png", i)), norm)
+		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("%s_%d.png", family, i)), page)
+		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("%s_%d_mask.png", family, i)), mask)
+		writeTestPNG(t, filepath.Join(root, "generated", "atlas", fmt.Sprintf("%s_%d_n.png", family, i)), norm)
 		fmt.Fprintf(&y, "  s%d:\n    page: %d\n    rect: [1, 1, %d, 3]\n    trim: [%d, 2]\n    normal: %t\n", i, i, w, i, i%2 == 0)
-		fmt.Fprintf(&y, "    id: \"core:dummy/s%d\"\n    image: generated/atlas/dummy_%d.png\n    scale: 2\n", i, i)
+		fmt.Fprintf(&y, "    id: \"core:%s/s%d\"\n    image: generated/atlas/%s_%d.png\n    scale: 2\n", family, i, family, i)
 		fmt.Fprintf(&y, "    canvas: [24, 16]\n    footprint: [1, 1]\n    origin_px: [3, 4]\n")
-		fmt.Fprintf(&y, "    tint:\n      group: skin\n      mask: generated/atlas/dummy_%d_mask.png\n", i)
+		fmt.Fprintf(&y, "    tint:\n      group: skin\n      mask: generated/atlas/%s_%d_mask.png\n", family, i)
 		fmt.Fprintf(&y, "    attachments:\n      hold: [1.5, 2.5]\n")
 	}
-	mp := filepath.Join(root, "metadata", "atlas", "dummy.yaml")
+	mp := filepath.Join(root, "metadata", "atlas", family+".yaml")
 	if err := os.MkdirAll(filepath.Dir(mp), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -344,4 +351,77 @@ func sameLayers(a, b [AtlasLayers][]byte) bool {
 		}
 	}
 	return true
+}
+
+// TestIndexPreferFilesSkipsIntermediates: a git-ignored NG-1 render left
+// over from an older make art is not served from its own file (the atlas
+// page is), while a committed per-sprite file of the family still is.
+func TestIndexPreferFilesSkipsIntermediates(t *testing.T) {
+	t.Parallel()
+	root := syntheticAtlasFamily(t, "pawn", 1)
+	for _, name := range []string{"body_east", "body_f_avg_east"} {
+		img := "generated/world/pawn/" + name + ".png"
+		writeTestPNG(t, filepath.Join(root, img), image.NewNRGBA(image.Rect(0, 0, 2, 2)))
+		mp := filepath.Join(root, "metadata", "pawn", name+".yaml")
+		if err := os.MkdirAll(filepath.Dir(mp), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		meta := "id: \"core:pawn/" + name + "\"\nimage: " + img + "\ncanvas: [2, 2]\n"
+		if err := os.WriteFile(mp, []byte(meta), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := Index(root, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Has("pawn/s0") || !c.Has("pawn/body_east") {
+		t.Fatal("the atlas key and the committed per-sprite file must be served")
+	}
+	if c.Has("pawn/body_f_avg_east") {
+		t.Fatal("a git-ignored intermediate must not be served from its own file")
+	}
+}
+
+func TestIntermediate(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		family, name string
+		want         bool
+	}{
+		{"pawn", "body_f_avg_east.yaml", true},
+		{"pawn", "duster_leather_m_heavy_south_aim.png", true},
+		{"pawn", "body_m_avg_east.yaml", false},
+		{"pawn", "body_south.yaml", false},
+		{"animal", "body_f_avg_east.yaml", false},
+	} {
+		if got := Intermediate(tc.family, tc.name); got != tc.want {
+			t.Errorf("Intermediate(%s, %s) = %v, want %v", tc.family, tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestIntermediateGlobsMatchGitignore keeps pawnIntermediateGlobs equal
+// to the NG-1 block of .gitignore for the generated and metadata dirs.
+func TestIntermediateGlobsMatchGitignore(t *testing.T) {
+	t.Parallel()
+	assets, err := Locate()
+	if err != nil {
+		t.Skip(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(filepath.Dir(assets), ".gitignore"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"assets/generated/world/pawn/", "assets/metadata/pawn/"} {
+		var got []string
+		for line := range strings.Lines(string(raw)) {
+			if g, ok := strings.CutPrefix(strings.TrimSpace(line), dir); ok {
+				got = append(got, g)
+			}
+		}
+		if !slices.Equal(got, pawnIntermediateGlobs[:]) {
+			t.Errorf(".gitignore %s* = %v, pawnIntermediateGlobs = %v", dir, got, pawnIntermediateGlobs)
+		}
+	}
 }

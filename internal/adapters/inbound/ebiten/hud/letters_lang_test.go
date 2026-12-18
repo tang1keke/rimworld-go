@@ -5,6 +5,7 @@ package hud
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -12,6 +13,8 @@ import (
 	"rimworld-go/internal/adapters/inbound/ebiten/hudlayout"
 	"rimworld-go/internal/adapters/inbound/ebiten/lang"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/raid"
+	raiddef "rimworld-go/internal/domain/raid"
 	"rimworld-go/pkg/msgfmt"
 )
 
@@ -103,5 +106,27 @@ func TestLetterWindowAndCardTranslate(t *testing.T) {
 	c.Right().OpenLetter(game.MessageView{Tick: 4, Letter: true, Title: "", Text: trade.String(), Msg: trade})
 	if len(f.ui.Modals) != 1 || f.ui.Modals[0].Title != "Lettre" || f.ui.Modals[0].ID != "letter.4.Letter" {
 		t.Fatalf("opened message %+v", f.ui.Modals)
+	}
+}
+
+// Each drop-pod arrival keeps a translatable format with its original
+// arguments, while the English combat log prints the same message.
+func TestKoreanDropPodLetterTemplates(t *testing.T) {
+	t.Parallel()
+	catalog, err := lang.Load(filepath.Join("..", "..", "..", "..", "..", "assets", "lang"), "ko-KR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, arrival := range []raiddef.Arrival{raiddef.DropPodCentre, raiddef.DropPodEdge, raiddef.DropPodScatter} {
+		for _, who := range []string{"", "Outlanders"} {
+			format, args := raid.AnnounceFormat(arrival, 2, who)
+			m := msgfmt.Of(format, args...)
+			english := raid.Announce(arrival, 2, who)
+			translated := lang.Msg(catalog, m, english)
+			if m.String() != english || !strings.HasPrefix(translated, "낙하 포드!") ||
+				strings.Contains(translated, "Drop pods!") || !strings.Contains(translated, "2") {
+				t.Fatalf("arrival %d faction %q: English %q, Korean %q", arrival, who, english, translated)
+			}
+		}
 	}
 }

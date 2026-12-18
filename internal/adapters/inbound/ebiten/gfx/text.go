@@ -21,6 +21,12 @@ var notoRegular []byte
 //go:embed fontdata/NotoSans-SemiBold.ttf
 var notoSemiBold []byte
 
+//go:embed fontdata/NotoSansCJK-KR-Regular-subset.otf
+var notoKoreanRegular []byte
+
+//go:embed fontdata/NotoSansCJK-KR-SemiBold-subset.otf
+var notoKoreanSemiBold []byte
+
 // Align is a text style's horizontal alignment about its x.
 type Align uint8
 
@@ -90,14 +96,16 @@ func pitchOf(size float64) float64 {
 
 // faceKey is a face's pixel size and weight.
 type faceKey struct {
-	size float64
-	bold bool
+	size   float64
+	bold   bool
+	korean bool
 }
 
 var (
 	fontMu      sync.Mutex
 	fontSources [2]*text.GoTextFaceSource
-	fontFaces   = map[faceKey]*text.GoTextFace{}
+	koreanFont  [2]*text.GoTextFaceSource
+	fontFaces   = map[faceKey]text.Face{}
 )
 
 // ForgetFonts drops the fonts and with them Ebitengine's cache of shaped text,
@@ -106,6 +114,7 @@ func ForgetFonts() {
 	fontMu.Lock()
 	defer fontMu.Unlock()
 	fontSources = [2]*text.GoTextFaceSource{}
+	koreanFont = [2]*text.GoTextFaceSource{}
 	clear(fontFaces)
 }
 
@@ -127,9 +136,9 @@ func FaceSize(size, s float64) (px, k float64) {
 
 // face returns the cached face for a style at UI scale s and its glyph
 // scale k (call with fontMu held).
-func face(st TextStyle, s float64) (*text.GoTextFace, float64) {
+func face(st TextStyle, s float64, korean bool) (text.Face, float64) {
 	px, sc := FaceSize(sizeOf(st), s)
-	k := faceKey{px, st.Bold}
+	k := faceKey{size: px, bold: st.Bold, korean: korean}
 	if f, ok := fontFaces[k]; ok {
 		return f, sc
 	}
@@ -149,8 +158,39 @@ func face(st TextStyle, s float64) (*text.GoTextFace, float64) {
 		fontSources[i] = src
 	}
 	f := &text.GoTextFace{Source: fontSources[i], Size: k.size}
-	fontFaces[k] = f
-	return f, sc
+	if !korean {
+		fontFaces[k] = f
+		return f, sc
+	}
+	if koreanFont[i] == nil {
+		b := notoKoreanRegular
+		if k.bold {
+			b = notoKoreanSemiBold
+		}
+		source, err := text.NewGoTextFaceSource(bytes.NewReader(b))
+		if err != nil {
+			panic("ui Korean font: " + err.Error())
+		}
+		koreanFont[i] = source
+	}
+	merged, err := text.NewMultiFace(f, &text.GoTextFace{Source: koreanFont[i], Size: k.size})
+	if err != nil {
+		panic("ui Korean font fallback: " + err.Error())
+	}
+	fontFaces[k] = merged
+	return merged, sc
+}
+
+// needsKoreanFallback limits the extra shaping work to CJK text; ordinary
+// Latin UI retains its original face, measurements, and cache.
+func needsKoreanFallback(s string) bool {
+	// original tuning: select the CJK/Hangul Unicode blocks for font fallback.
+	for _, r := range s {
+		if r >= 0x3000 && r <= 0xD7FF || r >= 0x1100 && r <= 0x11FF {
+			return true
+		}
+	}
+	return false
 }
 
 // sizeOf is the pixel size st is drawn at: Small grows to LargerSmallSize
@@ -174,7 +214,7 @@ func Text(dst *ebiten.Image, s string, x, y float64, st TextStyle) {
 	sc := UIScale()
 	fontMu.Lock()
 	defer fontMu.Unlock()
-	f, k := face(st, sc)
+	f, k := face(st, sc, needsKoreanFallback(s))
 	op := &text.DrawOptions{}
 	op.GeoM.Translate(x*sc, y*sc)
 	op.LineSpacing = logicalLineH(f, k, sizeOf(st)) * sc
@@ -190,14 +230,14 @@ func Text(dst *ebiten.Image, s string, x, y float64, st TextStyle) {
 	}
 	op.ColorScale.ScaleWithColor(c)
 	if cur.drawTrace != nil && s != "" {
-		traceText(dst, s, f, op, x*sc, y*sc, st.Align)
+		traceText(dst, s, f, op, x*sc, y*sc, st.Align, k*sizeOf(st))
 	}
 	text.Draw(dst, s, f, op)
 }
 
 // traceText reports a text run to cur.drawTrace: the physical box its glyphs
 // cover, from the anchor (px, py) its alignment is about (tests only).
-func traceText(dst *ebiten.Image, s string, f *text.GoTextFace, op *text.DrawOptions, px, py float64, a Align) {
+func traceText(dst *ebiten.Image, s string, f text.Face, op *text.DrawOptions, px, py float64, a Align, pxSize float64) {
 	w, h := text.Measure(s, f, op.LineSpacing)
 	switch a {
 	case AlignCenter:
@@ -205,7 +245,7 @@ func traceText(dst *ebiten.Image, s string, f *text.GoTextFace, op *text.DrawOpt
 	case AlignRight:
 		px -= w
 	}
-	emitEvent(dst, TraceEvent{Kind: "text", Text: s, X: float32(px), Y: float32(py), W: float32(w), H: float32(h), Size: float32(f.Size)})
+	emitEvent(dst, TraceEvent{Kind: "text", Text: s, X: float32(px), Y: float32(py), W: float32(w), H: float32(h), Size: float32(pxSize)})
 }
 
 // Measure is the logical size of s drawn in st: measured on the scaled
@@ -214,7 +254,7 @@ func Measure(s string, st TextStyle) (w, h float64) {
 	sc := HUDScale() // text is drawn at the HUD scale, also from a world pass
 	fontMu.Lock()
 	defer fontMu.Unlock()
-	f, k := face(st, sc)
+	f, k := face(st, sc, needsKoreanFallback(s))
 	w, h = text.Measure(s, f, logicalLineH(f, k, sizeOf(st))*k)
 	if k != 1 {
 		w, h = w/k, h/k
@@ -228,7 +268,7 @@ func LineH(st TextStyle) float64 {
 	sc := HUDScale()
 	fontMu.Lock()
 	defer fontMu.Unlock()
-	f, k := face(st, sc)
+	f, k := face(st, sc, false)
 	return logicalLineH(f, k, sizeOf(st))
 }
 
@@ -248,7 +288,7 @@ func CenterTop(y, h float64, st TextStyle) float64 {
 	sc := HUDScale()
 	fontMu.Lock()
 	defer fontMu.Unlock()
-	f, k := face(st, sc)
+	f, k := face(st, sc, false)
 	m := f.Metrics()
 	asc, capH := m.HAscent/k, m.CapHeight/k
 	size := sizeOf(st)
@@ -260,7 +300,7 @@ func CenterTop(y, h float64, st TextStyle) float64 {
 
 // logicalLineH is a face's line height in logical pixels (glyph scale k,
 // style size size): its reference pitch, else ascent + descent + 2 px leading.
-func logicalLineH(f *text.GoTextFace, k, size float64) float64 {
+func logicalLineH(f text.Face, k, size float64) float64 {
 	if p := pitchOf(size); p > 0 {
 		return p
 	}
