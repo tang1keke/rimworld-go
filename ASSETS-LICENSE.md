@@ -35,7 +35,7 @@ Asset licenses are negotiated separately, usually as part of a commercial code l
 
 ## Third-party material
 
-Some assets come from, or were made with, third-party work that keeps its own license. Those terms come first for the files they cover. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); it covers the interface font (Noto Sans, SIL Open Font License 1.1) and the sounds generated with the MOSS-SoundEffect model.
+Some assets come from, or were made with, third-party work that keeps its own license. Those terms come first for the files they cover. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); it covers the interface fonts (Noto Sans and the Noto Sans CJK Korean subset, SIL Open Font License 1.1) and the sounds generated with the MOSS-SoundEffect model.
 
 ## No warranty
 

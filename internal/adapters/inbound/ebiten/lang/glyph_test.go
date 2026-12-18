@@ -68,6 +68,24 @@ func TestCatalogGlyphs(t *testing.T) {
 		}
 		fonts[name] = cm
 	}
+	korean := map[bool]cmap{}
+	for _, face := range []struct {
+		bold bool
+		file string
+	}{
+		{false, "NotoSansCJK-KR-Regular-subset.otf"},
+		{true, "NotoSansCJK-KR-SemiBold-subset.otf"},
+	} {
+		b, err := os.ReadFile(filepath.Join("..", "gfx", "fontdata", face.file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cm, err := parseCmap(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		korean[face.bold] = cm
+	}
 	dir := filepath.Join(repoRoot(t), "assets", "lang")
 	for code, m := range shippedCatalogs(t, dir) {
 		missing := map[rune]bool{}
@@ -76,8 +94,18 @@ func TestCatalogGlyphs(t *testing.T) {
 				if unicode.IsControl(r) {
 					continue
 				}
-				for _, cm := range fonts {
-					if !cm.has(r) {
+				regular, bold := fonts["NotoSans-Regular.ttf"].has(r), fonts["NotoSans-SemiBold.ttf"].has(r)
+				switch code {
+				case EnglishCode:
+					if !regular || !bold {
+						missing[r] = true
+					}
+				case "ko-KR":
+					if (!regular && !korean[false].has(r)) || (!bold && !korean[true].has(r)) {
+						missing[r] = true
+					}
+				default:
+					if !regular || !bold {
 						missing[r] = true
 					}
 				}
@@ -95,10 +123,30 @@ func TestCatalogGlyphs(t *testing.T) {
 		for _, r := range rs {
 			fmt.Fprintf(&b, " %c(U+%04X)", r, r)
 		}
-		if code == EnglishCode {
-			t.Errorf("en.json uses runes the UI font lacks:%s", b.String())
+		if code == EnglishCode || code == "ko-KR" {
+			t.Errorf("%s.json uses runes the UI font lacks:%s", code, b.String())
 		} else {
 			t.Logf("%s.json uses %d runes the UI font lacks:%s", code, len(rs), b.String())
+		}
+	}
+}
+
+func TestKoreanHangulCoverage(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{"NotoSansCJK-KR-Regular-subset.otf", "NotoSansCJK-KR-SemiBold-subset.otf"} {
+		b, err := os.ReadFile(filepath.Join("..", "gfx", "fontdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cm, err := parseCmap(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// original tuning: Unicode Hangul syllables, including every possible name.
+		for r := rune(0xAC00); r <= 0xD7A3; r++ {
+			if !cm.has(r) {
+				t.Fatalf("%s: Korean name U+%04X cannot render", name, r)
+			}
 		}
 	}
 }

@@ -33,7 +33,7 @@ type Runs struct {
 
 type runKey struct {
 	n       int
-	f       *text.GoTextFace
+	f       text.Face
 	sc, hud float64
 	size    float64
 	bold    bool
@@ -57,7 +57,7 @@ func (c *Runs) Len() int { return len(c.m) }
 func (c *Runs) Int(n int, st TextStyle) *Run {
 	sc := UIScale()
 	fontMu.Lock()
-	f, _ := face(st, sc)
+	f, _ := face(st, sc, false)
 	fontMu.Unlock()
 	key := runKey{n: n, f: f, sc: sc, hud: HUDScale(), size: sizeOf(st), bold: st.Bold}
 	c.tick++
@@ -96,13 +96,14 @@ func (c *Runs) evict() {
 
 // render draws the run's white glyphs into its own image, inset by pad so
 // glyph overhang is kept.
-func (r *Run) render(f *text.GoTextFace, st TextStyle, sc float64) {
+func (r *Run) render(f text.Face, st TextStyle, sc float64) {
 	fontMu.Lock()
 	defer fontMu.Unlock()
-	_, k := face(st, sc)
+	_, k := face(st, sc, false)
 	ls := logicalLineH(f, k, sizeOf(st)) * sc
 	w, h := text.Measure(r.s, f, ls)
-	r.pad = int(math.Ceil(f.Size/2)) + 1
+	px, _ := FaceSize(sizeOf(st), sc)
+	r.pad = int(math.Ceil(px/2)) + 1
 	iw, ih := int(math.Ceil(w))+2*r.pad, int(math.Ceil(h))+2*r.pad
 	if iw <= 2*r.pad || ih <= 2*r.pad {
 		return

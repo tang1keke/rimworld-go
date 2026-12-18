@@ -234,10 +234,10 @@ func podRaid(g *Game, grp raid.Group, kit []item.Kind, f *faction.Faction) bool 
 	if f != nil {
 		who = f.Name
 	}
-	text := raid.Announce(grp.Arrival, n, who)
-	g.combat.Log.Alarm(text)
+	format, args := raid.AnnounceFormat(grp.Arrival, n, who)
+	g.combat.Log.Alarm(raid.Announce(grp.Arrival, n, who))
 	fields := letters.RaidFields(n, who, "faction", "")
-	threatWithFields(g, "colony.drop_raid", "Drop pods", x, y, "%s", fields, text)
+	threatWithFields(g, "colony.drop_raid", "Drop pods", x, y, format, fields, args...)
 	scriptIncident(g, incident.RivalRaid)
 	return true
 }

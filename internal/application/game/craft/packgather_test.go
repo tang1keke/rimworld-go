@@ -10,6 +10,7 @@ import (
 
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/work"
+	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/gameplay"
@@ -628,7 +629,7 @@ func benchFake(b *testing.B, n int, rules ...gameplay.Toggle) (*fakeHost, *Craft
 	f.names[pawn] = "Ada"
 	f.on(rules...)
 	bl := recipe.Bill{Recipe: recipe.Club, Mode: recipe.Forever, Target: 1}
-	f.build(1, 0, 4, 4)
+	f.build(1, construction.Workbench, 4, 4)
 	c.Bills.Set(1, []recipe.Bill{bl})
 	for i := range n {
 		f.put(entity.EntityID(100+i), item.Stack{Kind: item.Wood, Qty: 1, X: i % 200, Y: i / 200})
@@ -677,7 +678,9 @@ func BenchmarkPackGatherManyPicks(b *testing.B) {
 		b.StartTimer()
 		for {
 			j := f.jobs[pawn]
-			if j.Kind != job.PackIngredients {
+			// A settled job must end the walk: resetting a failed one to Do
+			// retries it forever.
+			if j.Kind != job.PackIngredients || j.State == job.Fail || j.State == job.Complete {
 				break
 			}
 			j.State, j.Path, j.PathI = job.Do, nil, 0
