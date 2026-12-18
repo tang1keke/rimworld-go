@@ -56,13 +56,13 @@ func (r *Rage) pos(id entity.EntityID) Pos {
 
 // BadlyHurt: below animal.BadlyHurt percent of its hit points.
 func BadlyHurt(a animal.State) bool {
-	return a.HP()*100 < animal.DefOf(a.Species).MaxHP*animal.BadlyHurt
+	return animal.StateHP(a)*100 < animal.DefOf(a.Species).MaxHP*animal.BadlyHurt
 }
 
 // Enrage turns a wild animal manhunter for a day, going for who; a
 // legendary's rage calls every legendary nearby.
 func (r *Rage) Enrage(id entity.EntityID, a *animal.State, who entity.EntityID, now uint64) {
-	if a.Tame || a.Enraged(now) {
+	if a.Tame || animal.StateEnraged(*a, now) {
 		return
 	}
 	a.Manhunter = now + animal.ManhunterTicks
@@ -88,7 +88,7 @@ func (r *Rage) rallyLegendaries(id entity.EntityID, who entity.EntityID, now uin
 			continue
 		}
 		o, ok := r.h.Animal(aid)
-		if !ok || o.Tame || o.Enraged(now) || !animal.DefOf(o.Species).Legendary {
+		if !ok || o.Tame || animal.StateEnraged(o, now) || !animal.DefOf(o.Species).Legendary {
 			continue
 		}
 		o.Manhunter = now + animal.ManhunterTicks
@@ -100,11 +100,11 @@ func (r *Rage) rallyLegendaries(id entity.EntityID, who entity.EntityID, now uin
 
 // Provoked: a wild animal hurt by a colonist may go manhunter.
 func (r *Rage) Provoked(id entity.EntityID, a *animal.State, by entity.EntityID) {
-	if a.Tame || a.Dead() || by == 0 || !r.h.IsPawn(by) || r.h.IsRaider(by) {
+	if a.Tame || animal.StateDead(*a) || by == 0 || !r.h.IsPawn(by) || r.h.IsRaider(by) {
 		return
 	}
 	now := r.h.Now()
-	if !a.Enraged(now) && r.h.Roll(100) < r.h.RevengePct(animal.DefOf(a.Species).Revenge) { // the difficulty (NG-1)
+	if !animal.StateEnraged(*a, now) && r.h.Roll(100) < r.h.RevengePct(animal.DefOf(a.Species).Revenge) { // the difficulty (NG-1)
 		r.Enrage(id, a, by, now)
 	}
 }

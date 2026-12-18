@@ -484,11 +484,11 @@ func Stage(s Species, adult bool) string {
 // hash of its id the art used to pick dimorphic females.
 func ArtFemale(id uint64) bool { return (id*0x9E3779B97F4A7C15)>>63 == 1 }
 
-// Normalise fills in what a save from before needs and sexes lacks
+// NormaliseState fills in what a save from before needs and sexes lacks
 // (HasSex false): fed, rested, the art's sex. A pre-needs hunger counter
 // (Hunger, ticks since a predator's last meal) becomes Food, HungerTicks
 // mapping to just under FeedStart, and is cleared.
-func (s *State) Normalise(id uint64) {
+func NormaliseState(s *State, id uint64) {
 	if !s.HasSex {
 		s.HasSex, s.Female = true, ArtFemale(id)
 		if s.Food == 0 {

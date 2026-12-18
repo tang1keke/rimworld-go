@@ -78,7 +78,7 @@ func TestMechDefs(t *testing.T) {
 			t.Errorf("%s: plating %+v", s, l)
 		}
 		st := State{Species: s, Injury: d.MaxHP - 1}
-		if st.DownsNow() {
+		if StateDownsNow(st) {
 			t.Errorf("%s went down: a machine fights on", s)
 		}
 	}

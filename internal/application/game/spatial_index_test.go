@@ -53,7 +53,7 @@ func oracleThreatActive(g *Game, now uint64) bool {
 		return true
 	}
 	for _, id := range g.animalIDs {
-		if a, ok := g.animals.Get(id); ok && (a.Enraged(now) || g.hostile(a)) {
+		if a, ok := g.animals.Get(id); ok && (animal.StateEnraged(a, now) || g.hostile(a)) {
 			return true
 		}
 	}
@@ -184,7 +184,7 @@ func oracleInRoom(g *Game, rm int, kinds uint8) []entity.EntityID {
 // foeNow is the predicate threatActive asks of an animal.
 func foeNow(g *Game, id entity.EntityID, now uint64) bool {
 	a, ok := g.animals.Get(id)
-	return ok && (a.Enraged(now) || g.hostile(a))
+	return ok && (animal.StateEnraged(a, now) || g.hostile(a))
 }
 
 // oracleFoes is the animals (animalIDs order) that are hostile now.
@@ -448,7 +448,7 @@ func TestThreatActiveMatchesScan(t *testing.T) {
 	a, _ := g.animals.Get(wolf)
 	a.Mode, a.Target, a.Injury = animal.Attack, pawn, 1<<20
 	g.animals.Set(wolf, a)
-	if !a.Dead() {
+	if !animal.StateDead(a) {
 		t.Fatal("fixture: the wolf must be dead")
 	}
 	checkFoes(t, g, ix, oracleThreatActive(g, uint64(g.clock.Now())), "dead attacker")

@@ -139,7 +139,7 @@ func (g *Game) threatActive(now uint64) bool {
 		return true
 	}
 	for _, id := range foes {
-		if a, ok := g.animals.Get(id); ok && (a.Enraged(now) || g.hostile(a)) {
+		if a, ok := g.animals.Get(id); ok && (animal.StateEnraged(a, now) || g.hostile(a)) {
 			return true
 		}
 	}
@@ -601,7 +601,7 @@ func (g *Game) likingCandidates(now uint64) []entity.EntityID {
 	hx, hy := g.home()
 	g.within(hx, hy, likingRadius, ckAnimal, func(id entity.EntityID, _ Position) {
 		a, ok := g.animals.Get(id)
-		if !ok || a.Tame || a.Leaving || a.Enraged(now) || a.Mode == animal.Flee || a.Mode == animal.Attack {
+		if !ok || a.Tame || a.Leaving || animal.StateEnraged(a, now) || a.Mode == animal.Flee || a.Mode == animal.Attack {
 			return
 		}
 		d := animal.DefOf(a.Species)
@@ -777,7 +777,7 @@ func (g *Game) madCandidates(now uint64) []entity.EntityID {
 	hx, hy := g.home()
 	g.within(hx, hy, madRadius, ckAnimal, func(id entity.EntityID, _ Position) {
 		a, ok := g.animals.Get(id)
-		if !ok || a.Tame || a.Leaving || a.Enraged(now) {
+		if !ok || a.Tame || a.Leaving || animal.StateEnraged(a, now) {
 			return
 		}
 		if d := animal.DefOf(a.Species); d.Hive || d.Legendary || d.Mech {
@@ -862,7 +862,7 @@ func stepToxic(g *Game, now uint64) {
 		a, ok := g.animals.Get(id)
 		pos, _ := g.positions.Get(id)
 		out := fallout && !g.roofAt(pos.X, pos.Y).Roofed()
-		if !ok || a.Dead() || animal.IsMech(a.Species) || animal.DefOf(a.Species).Hive || !out && body.ToxicBuildup(a.Body) == 0 {
+		if !ok || animal.StateDead(a) || animal.IsMech(a.Species) || animal.DefOf(a.Species).Hive || !out && body.ToxicBuildup(a.Body) == 0 {
 			continue
 		}
 		if a.Body == nil {

@@ -74,7 +74,7 @@ func (r *Rage) breaker(a animal.State, def animal.Def, now uint64) bool {
 	switch {
 	case a.Tame:
 		return false
-	case a.Enraged(now):
+	case animal.StateEnraged(a, now):
 		return true
 	case !def.Predator || a.Target == 0:
 		return false

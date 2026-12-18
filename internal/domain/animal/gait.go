@@ -37,12 +37,12 @@ func (g Gait) String() string {
 // many ticks a tile (our number; PLAY-022 asks for 1.8..2.2).
 const ambleMilli = 2000
 
-// GaitAt is the gait of the next step s takes at tick now. Fleeing,
+// StateGaitAt is the gait of the next step s takes at tick now. Fleeing,
 // hunting, attacking and a manhunter's rage run; an errand (State.Errand),
 // walking off the map, and going to food or a bed walk; the rest amble.
-func (s State) GaitAt(now uint64) Gait {
+func StateGaitAt(s State, now uint64) Gait {
 	switch {
-	case s.Mode == Flee || s.Mode == Attack || s.Mode == Hunt || s.Enraged(now):
+	case s.Mode == Flee || s.Mode == Attack || s.Mode == Hunt || StateEnraged(s, now):
 		return GaitRun
 	case s.Errand || s.Leaving || s.Mode == Feed || s.Mode == Rest || s.Mode == Leave:
 		return GaitWalk
@@ -50,17 +50,17 @@ func (s State) GaitAt(now uint64) Gait {
 	return GaitAmble
 }
 
-// StepAt is the ticks per tile at gait g, slowed by a hurt body as Step
+// StateStepAt is the ticks per tile at gait g, slowed by a hurt body as Step
 // is. Walk is the species' step. Run is the flee step while the animal
 // flees; hunting, charging and attacking report run but keep the walking
 // step (they were never faster, so no fight changes). Amble is twice the
 // walk. GaitNone is Step, the mode's own pace.
-func (s State) StepAt(g Gait) int {
+func StateStepAt(s State, g Gait) int {
 	d := DefOf(s.Species)
 	st := d.StepTicks
 	switch g {
 	case GaitNone:
-		return s.Step()
+		return StateStep(s)
 	case GaitAmble:
 		st = (st*ambleMilli + 500) / 1000
 	case GaitRun:
@@ -68,13 +68,13 @@ func (s State) StepAt(g Gait) int {
 			st = d.FleeStep
 		}
 	}
-	return s.slowedByBody(st)
+	return stateSlowedByBody(s, st)
 }
 
-// StepCostAt is the ticks for one step at gait g: StepAt straight, times
+// StateStepCostAt is the ticks for one step at gait g: StepAt straight, times
 // 1.414 (rounded) diagonally, as StepCost.
-func (s State) StepCostAt(g Gait, diagonal bool) int {
-	st := s.StepAt(g)
+func StateStepCostAt(s State, g Gait, diagonal bool) int {
+	st := StateStepAt(s, g)
 	if diagonal {
 		return (st*1414 + 500) / 1000
 	}

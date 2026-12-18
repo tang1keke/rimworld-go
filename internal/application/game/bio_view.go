@@ -56,7 +56,7 @@ func colonyEmblem() string { return factionView(faction.Faction{Type: faction.Pl
 
 func fillAnimalCard(g *Game, c *dossierview.Card, id entity.EntityID, a animal.State, now uint64) {
 	c.AgeDayOfYear = int(g.clock.Calendar().CalendarDays(uint64(animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()) % clock.DaysPerYear)))
-	c.AnimalFaction(a.Species, a.Tame, g.hostile(a) || a.Enraged(now))
+	c.AnimalFaction(a.Species, a.Tame, g.hostile(a) || animal.StateEnraged(a, now))
 	if g.worldSt != nil {
 		c.PackFromVisit(g.worldSt.visitGroups, g.ng.factions, id)
 	}

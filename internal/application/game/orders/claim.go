@@ -80,7 +80,7 @@ func Tree(p plant.Wild) bool { return plant.DefOf(p.Species).Trunk }
 
 // Slaughterable reports an animal the Slaughter order marks: a living
 // tame animal (its mark is the hunt mark, herd/slaughter.go).
-func Slaughterable(a animal.State) bool { return a.Tame && !a.Dead() }
+func Slaughterable(a animal.State) bool { return a.Tame && !animal.StateDead(a) }
 
 // FloorRefund is what taking floor kind up gives back (wiki: Floors,
 // agreed with A3 through the lead): half of its material, rounded down,

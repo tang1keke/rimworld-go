@@ -103,7 +103,7 @@ func sleeping(a animal.State) bool { return a.Mode == animal.Rest && a.PathI >= 
 // refills asleep, food then drains at half speed) and starves an animal
 // with no food left; false when the animal starved to death.
 func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
-	a.Normalise(uint64(id))
+	animal.NormaliseState(a, uint64(id))
 	if (now+uint64(id))%animal.DecideEvery == 0 { // TEMP-3: exposure on its decision tick (game/bodytemp; heat.go chillHost)
 		switch (bodytemp.Animals{H: chillHost{g}, L: g.exposure}).Step(id, a, now) {
 		case bodytemp.Died:
@@ -145,7 +145,7 @@ func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
 		return true
 	}
 	a.Injury++
-	if !a.Dead() {
+	if !animal.StateDead(*a) {
 		return true
 	}
 	g.animals.Set(id, *a)
@@ -158,7 +158,7 @@ func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
 func (g *Game) decideAnimal(id entity.EntityID, a *animal.State, pos Position, now uint64) {
 	a.NextDecide = animal.NextDecision(uint64(id), now)
 	g.bondDecide(id, a, pos, now) // bonds.go: healing and the proximity bond, tame animals only
-	if animal.NeedsFree(a.Species) || a.Enraged(now) {
+	if animal.NeedsFree(a.Species) || animal.StateEnraged(*a, now) {
 		return
 	}
 	sleepy := animal.SleepHours(a.Species, g.Date().Hour)
@@ -280,7 +280,7 @@ func (g *Game) leaveMap(id entity.EntityID) {
 // that downs it (or one on a downed animal) gets no reaction.
 func (g *Game) animalHurt(id entity.EntityID, a *animal.State, by entity.EntityID, now uint64) {
 	a.NextDecide = now
-	if a.DownsNow() {
+	if animal.StateDownsNow(*a) {
 		g.downAnimal(id, a, now) // animal_health.go: too hurt to stand
 	}
 	rageOf(g).HerdCall(id, *a, by, now) // rage/herd.go (EAI-003): its herd's fighters join, the rest run
@@ -291,7 +291,7 @@ func (g *Game) animalHurt(id entity.EntityID, a *animal.State, by entity.EntityI
 		rage.HurtBlind(a, now)
 		return
 	}
-	if a.Enraged(now) {
+	if animal.StateEnraged(*a, now) {
 		return // an enraged animal fights on instead of bolting (no flee/attack flapping)
 	}
 	if rageOf(g).CanFightBack(id, *a, by) {
@@ -834,7 +834,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 	if !a.Tame {
 		g.within(t.X, t.Y, 2, ckAnimal, func(o entity.EntityID, p Position) { // original tuning: existing sharing radius
 			m, ok := g.animals.Get(o)
-			if !ok || o == id || m.Tame || m.Downed || m.Dead() || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
+			if !ok || o == id || m.Tame || m.Downed || animal.StateDead(m) || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
 				return
 			}
 			used, gain := forage.CarcassBite(m.Species, animal.AgeDays(m.Born, now, m.Species, g.clock.Calendar()), animal.Full-m.Food, left)

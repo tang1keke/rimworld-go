@@ -212,7 +212,7 @@ func TestLedAndFollowingAnimalsWalk(t *testing.T) {
 	a := animalOf(g, cow)
 	g.thinkAnimal(cow, &a, uint64(g.clock.Now()))
 	g.animals.Set(cow, a)
-	if !a.Errand || a.GaitAt(uint64(g.clock.Now())) != animal.GaitWalk {
+	if !a.Errand || animal.StateGaitAt(a, uint64(g.clock.Now())) != animal.GaitWalk {
 		t.Fatalf("a led cow is on an errand: %+v", a)
 	}
 	g.phaseMovement()

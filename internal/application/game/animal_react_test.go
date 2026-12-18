@@ -103,7 +103,7 @@ func TestHurtAnimalAlwaysReacts(t *testing.T) {
 						default:
 							want = animal.Attack
 						}
-						if a.Mode != want && !a.Enraged(uint64(g.clock.Now())) {
+						if a.Mode != want && !animal.StateEnraged(a, uint64(g.clock.Now())) {
 							t.Errorf("%s (tame %v, asleep %v) hurt by a %s: %s, want %s",
 								s, tame, asleep, names[by], a.Mode, want)
 						}

@@ -50,7 +50,7 @@ func (r *Rage) NoteChase(aid, target entity.EntityID) {
 // chase already warned are skipped. It reports whether a changed.
 func (r *Rage) WarnChase(id entity.EntityID, a *animal.State, target entity.EntityID, charge bool) bool {
 	now := r.h.Now()
-	if target == 0 || a.Enraged(now) {
+	if target == 0 || animal.StateEnraged(*a, now) {
 		return false
 	}
 	var who string

@@ -184,7 +184,7 @@ func TestAttackModeAndBodyNames(t *testing.T) {
 			t.Errorf("mode %d = %q", m, m.String())
 		}
 	}
-	if s := (State{Manhunter: 100}); !s.Enraged(99) || s.Enraged(100) || (State{}).Enraged(5) {
+	if s := (State{Manhunter: 100}); !StateEnraged(s, 99) || StateEnraged(s, 100) || StateEnraged((State{}), 5) {
 		t.Error("enraged until the Manhunter tick")
 	}
 	// PLAY-022 (sizes are areas now): M 1.8, S+ 1.65*1.15, XL 3.0 tiles

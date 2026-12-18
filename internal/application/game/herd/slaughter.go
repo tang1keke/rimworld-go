@@ -21,7 +21,7 @@ type Slaughter struct{ hd *Herd }
 const SlaughterWork = 180
 
 // Marked reports a tame animal marked for slaughter.
-func Marked(a *animal.State) bool { return a.Tame && a.Designated && !a.Dead() }
+func Marked(a *animal.State) bool { return a.Tame && a.Designated && !animal.StateDead(*a) }
 
 // Assign sends handler id to slaughter the nearest marked animal no one
 // holds.

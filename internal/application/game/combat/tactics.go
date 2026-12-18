@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/projectile"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/faction"
@@ -173,7 +174,7 @@ func (t *Tactics) RaidFoes(source entity.EntityID, x, y, radius int) []Seen {
 	hidden := false
 	if a, ok := t.h.Animal(source); ok {
 		_, hidden = faction.Creature(a.Species)
-		if !hidden || a.Dead() || a.Dormant {
+		if !hidden || animal.StateDead(a) || a.Dormant {
 			return t.out
 		}
 	} else if !t.h.StandingRaider(source) {
@@ -203,13 +204,13 @@ func (t *Tactics) RaidAnimalFoe(source, target entity.EntityID) bool {
 		return false
 	}
 	a, ok := t.h.Animal(target)
-	if !ok || a.Dead() || a.Downed || a.Dormant {
+	if !ok || animal.StateDead(a) || a.Downed || a.Dormant {
 		return false
 	}
 	mine, hidden := faction.Player, false
 	if src, ok := t.h.Animal(source); ok {
 		mine, hidden = faction.Creature(src.Species)
-		if !hidden || src.Dead() || src.Downed || src.Dormant {
+		if !hidden || animal.StateDead(src) || src.Downed || src.Dormant {
 			return false
 		}
 	} else if !t.h.StandingRaider(source) {

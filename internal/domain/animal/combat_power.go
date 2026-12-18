@@ -63,7 +63,7 @@ func CombatPower(s Species) int {
 // ThreatPower counts a living, standing, owned animal that can learn
 // attack. Learned training and biological age do not change eligibility.
 func ThreatPower(a State) float64 {
-	if !a.Tame || a.Downed || a.Dead() || TrainabilityOf(a.Species) != TrainAdvanced {
+	if !a.Tame || a.Downed || StateDead(a) || TrainabilityOf(a.Species) != TrainAdvanced {
 		return 0
 	}
 	hp := body.TemporaryHealthFraction(a.Body, a.Injury, DefOf(a.Species).MaxHP)

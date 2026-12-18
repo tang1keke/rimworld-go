@@ -57,7 +57,7 @@ func (o Ops) SplitAnimals(cid uint64) []SplitAnimal {
 }
 
 func splitAnimal(b Beast, stashed bool) SplitAnimal {
-	return SplitAnimal{ID: b.ID, Species: b.State.Species, Name: b.State.Name, Stashed: stashed, Carries: b.State.Tame && !b.State.Dead()}
+	return SplitAnimal{ID: b.ID, Species: b.State.Species, Name: b.State.Name, Stashed: stashed, Carries: b.State.Tame && !animal.StateDead(b.State)}
 }
 
 func StashedSplitAnimals(roster TradeCarriers) []SplitAnimal {

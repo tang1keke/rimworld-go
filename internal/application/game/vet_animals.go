@@ -30,7 +30,7 @@ const animalHealEvery = 10 * animal.DecideEvery
 
 // needsVet reports whether tame animal id (state a) wants tending now.
 func (g *Game) needsVet(id entity.EntityID, a *animal.State, now uint64) bool {
-	return a.Tame && !a.Dead() && !a.Enraged(now) && g.animalTendDue(id, a, now) && // animal_health.go
+	return a.Tame && !animal.StateDead(*a) && !animal.StateEnraged(*a, now) && g.animalTendDue(id, a, now) && // animal_health.go
 		a.Mode != animal.Flee && a.Mode != animal.Attack && !a.Leaving &&
 		g.care.Level(id).Tends() // care/policy.go (MED-03): no care keeps the vet away
 }

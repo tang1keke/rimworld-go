@@ -189,7 +189,7 @@ func (g *Game) stainAnimalDeath(s animal.Species, pos Position) {
 // with an untended bleeding wound (MED-01).
 func (g *Game) bleeding(id entity.EntityID) bool {
 	if a, ok := g.animals.Get(id); ok {
-		return a.HP()*2 < animal.DefOf(a.Species).MaxHP && !animal.IsMech(a.Species) // DEF-4: a machine does not bleed
+		return animal.StateHP(a)*2 < animal.DefOf(a.Species).MaxHP && !animal.IsMech(a.Species) // DEF-4: a machine does not bleed
 	}
 	return g.bleedingNow(id) // bleed.go
 }

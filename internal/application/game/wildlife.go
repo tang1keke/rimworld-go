@@ -355,7 +355,7 @@ func (g *Game) colonyKill(by entity.EntityID, at Position) bool {
 func (g *Game) afterLoadAnimals() {
 	for _, id := range g.animalIDs { // SIM-024: fed, rested, sexed
 		if a, ok := g.animals.Get(id); ok && (!a.HasSex || a.Hunger != 0) {
-			a.Normalise(uint64(id))
+			animal.NormaliseState(&a, uint64(id))
 			g.animals.Set(id, a)
 		}
 	}

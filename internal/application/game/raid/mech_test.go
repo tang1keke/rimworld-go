@@ -207,7 +207,7 @@ func TestMechShootsOnItsWeaponsCycle(t *testing.T) {
 	if gap := at[1] - at[0]; gap != uint64(wd.Cooldown+wd.Warmup) {
 		t.Errorf("gap %d, want its cooldown and aim (%d)", gap, wd.Cooldown+wd.Warmup)
 	}
-	if a := w.animals[id]; a.Mode != animal.Attack || !a.Enraged(1000) || a.Target != c {
+	if a := w.animals[id]; a.Mode != animal.Attack || !animal.StateEnraged(a, 1000) || a.Target != c {
 		t.Errorf("a mechanoid is hostile, on its target: %+v", a)
 	}
 }
@@ -380,7 +380,7 @@ func TestMechGroupAndRaid(t *testing.T) {
 	}
 	for id, a := range w.animals {
 		p := w.pos[id]
-		if !a.Enraged(1<<40) || a.Mode != animal.Attack || weapon.Distance(p[0], p[1], 60, 60) > 2 {
+		if !animal.StateEnraged(a, 1<<40) || a.Mode != animal.Attack || weapon.Distance(p[0], p[1], 60, 60) > 2 {
 			t.Errorf("mech %d at %v: %+v", id, p, a)
 		}
 	}

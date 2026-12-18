@@ -151,7 +151,7 @@ func (au *Auto) cullLegacy(s animal.Species, c Caps) int {
 	var cands [3][]entity.EntityID
 	for _, id := range h.AnimalIDs() {
 		a, ok := h.Animal(id)
-		if !ok || a.Species != s || !a.Tame || a.Designated || a.Dead() {
+		if !ok || a.Species != s || !a.Tame || a.Designated || animal.StateDead(a) {
 			continue
 		}
 		k := classMale
@@ -222,7 +222,7 @@ func age(a animal.State, now uint64) uint64 {
 // CapCategory is the index of an animal in the five-cap population.
 // wiki: Animal husbandry (FOOD-3); original tuning for array indices.
 func CapCategory(adult bool, a animal.State) uint8 {
-	if !a.Tame || a.Dead() {
+	if !a.Tame || animal.StateDead(a) {
 		return 0
 	}
 	if adult {
@@ -290,7 +290,7 @@ func (au *Auto) cullDetailed(s animal.Species, c Caps) int {
 	var eligible []candidate
 	for _, id := range h.AnimalIDs() {
 		a, ok := h.Animal(id)
-		if !ok || a.Species != s || !a.Tame || a.Dead() {
+		if !ok || a.Species != s || !a.Tame || animal.StateDead(a) {
 			continue
 		}
 		category := int(CapCategory(grown(h, a, now), a))

@@ -178,7 +178,7 @@ func TestAnimalVerdicts(t *testing.T) {
 	id = walkAnimal(t, g, "dustbuck", 1, 1, path)
 	verdicts(g, id, 1, stepSidestep, Position{2, 2})
 	g.Step(1)
-	if av := animalView(t, g, id); av.X != 2 || av.Y != 2 || av.StepTicks != (animal.State{Species: animal.Deer}.StepAt(animal.GaitAmble)*1414+500)/1000 || !av.HasNext { // PLAY-022: a wanderer ambles
+	if av := animalView(t, g, id); av.X != 2 || av.Y != 2 || av.StepTicks != (animal.StateStepAt(animal.State{Species: animal.Deer}, animal.GaitAmble)*1414+500)/1000 || !av.HasNext { // PLAY-022: a wanderer ambles
 		t.Fatalf("sidestepped animal %+v", av)
 	}
 	g.Step(4 * 25)

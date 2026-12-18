@@ -31,7 +31,7 @@ func ProductJob(p animal.Product) job.Kind {
 
 // Ready reports a tame animal whose product is full and free to collect.
 func Ready(h Host, aid entity.EntityID, a *animal.State, now uint64) bool {
-	if !a.Tame || a.Leaving || a.Enraged(now) || a.Product < animal.ProductFull ||
+	if !a.Tame || a.Leaving || animal.StateEnraged(*a, now) || a.Product < animal.ProductFull ||
 		!animal.Produces(a.Species, a.Female, grown(h, *a, now)) {
 		return false
 	}

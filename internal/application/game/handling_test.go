@@ -4,6 +4,7 @@
 package game
 
 import (
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/skill"
 	"strings"
@@ -82,7 +83,7 @@ func TestProvokedAnimalsSometimesGoManhunter(t *testing.T) {
 		ada, _ := g.SpawnNamedPawn(3, 5, "Ada")
 		buck, _ := g.SpawnAnimal("caribou", 15, 5) // FOOD-3: a caribou turns 10 % of the time (wiki); deer and elk never
 		g.hurt(buck, 5, ada)
-		if a, _ := g.animals.Get(buck); a.Enraged(uint64(g.clock.Now())) {
+		if a, _ := g.animals.Get(buck); animal.StateEnraged(a, uint64(g.clock.Now())) {
 			enraged++
 		}
 	}

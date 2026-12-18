@@ -64,7 +64,7 @@ func TestFoeCandidateSuperset(t *testing.T) {
 										a.Injury = animal.DefOf(sp).MaxHP
 									}
 									g.animals.Set(id, a)
-									hostile, enraged, foe := g.hostile(a), a.Enraged(now), foeIDOf(g, id, now)
+									hostile, enraged, foe := g.hostile(a), animal.StateEnraged(a, now), foeIDOf(g, id, now)
 									for i, on := range []bool{hostile, enraged, foe} {
 										if on {
 											positives[i]++
