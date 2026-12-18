@@ -284,3 +284,9 @@ Spatial indexes (40.4): creatures by bucket and room, items by category, hostile
 - HUD: none: results equal the scans, so nothing a player sees changes (A7).
 - Determinism/save impact: none (indexes derived, not saved; rebuilt after Load).
 - Open: issue to file for hasEdible and haulCands, which need a cheaper cold path or a mixed-kind bench before switching; issue to file for combat target search via the hostile set; issue to file for item room and region queries; issue to file for `food().items` (animal_index.go:170-183), which rebuilds a loose-item bucket grid each tick that Ground's gen key could serve; issue to file for the stale "self-check" comment on `threatActiveScan` (incidents.go:140, single caller).
+
+## PERF-stacked-occupancy
+Cell-local stacked occupancy · 2026-12-14 · this commit
+- Changed: maintain stacked animal and pawn partners by cell, keeping stable ordering without scanning unrelated stacked entities.
+- Decisions: derived spatial state only; no save or gameplay change. Existing occupancy rebuild cadence is unchanged.
+- Boxes: Refs #21; related to #564 and #574, which remains open.
