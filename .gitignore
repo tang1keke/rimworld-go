@@ -18,7 +18,9 @@ assets/source/audio/moss/raw/
 
 # NG-1: per-sprite renders of the non-legacy pawn builds are intermediates;
 # the committed artifact is the packed atlas (assets/generated/atlas/pawn_*,
-# assets/metadata/atlas/pawn.yaml). Rebuild with make art + make atlas.
+# assets/metadata/atlas/pawn.yaml). Rebuild with make art + make atlas;
+# make art-prune deletes stale local copies. Keep in step with
+# pawnIntermediateGlobs (internal/adapters/inbound/ebiten/art/catalog.go).
 assets/generated/world/pawn/*_m_thin_*
 assets/generated/world/pawn/*_m_heavy_*
 assets/generated/world/pawn/*_f_thin_*

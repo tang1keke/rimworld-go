@@ -185,10 +185,23 @@ func Codes(dir string) []Choice {
 
 // verbs lists s's fmt verbs (letters, explicit indexes kept, "%%"
 // skipped) in order.
-func verbs(s string) []string {
+func verbs(s string) []string { return scanVerbs(s, true) }
+
+// scanVerbs distinguishes literal prose percentages from strings passed to fmt.
+func scanVerbs(s string, plain bool) []string {
 	var out []string
 	for i := 0; i < len(s); i++ {
 		if s[i] != '%' {
+			continue
+		}
+		if i+1 < len(s) && s[i+1] == '%' {
+			i++
+			continue
+		}
+		// A number followed by "% " is a literal percentage in catalog
+		// descriptions. Ordinary Go formatting accepts both % d and 10%d.
+		if plain && i > 0 && s[i-1] >= '0' && s[i-1] <= '9' &&
+			i+1 < len(s) && s[i+1] == ' ' {
 			continue
 		}
 		j := i + 1
@@ -198,9 +211,14 @@ func verbs(s string) []string {
 		if j >= len(s) {
 			break
 		}
-		if s[j] != '%' {
-			out = append(out, s[i+1:j+1])
+		if s[j] == '%' {
+			i = j
+			continue
 		}
+		if !strings.ContainsRune("bcdeEfFgGoOpqstTUvwxX", rune(s[j])) {
+			continue
+		}
+		out = append(out, s[i+1:j+1])
 		i = j
 	}
 	return out
@@ -209,12 +227,13 @@ func verbs(s string) []string {
 // sameVerbs reports whether two strings carry the same fmt verbs, in any
 // order (a translation may reorder with explicit indexes).
 func sameVerbs(a, b string) bool {
-	va, vb := verbLetters(a), verbLetters(b)
+	va := verbLetters(a, true)
+	vb := verbLetters(b, len(va) == 0)
 	return slices.Equal(va, vb)
 }
 
-func verbLetters(s string) []string {
-	v := verbs(s)
+func verbLetters(s string, plain bool) []string {
+	v := scanVerbs(s, plain)
 	for i, x := range v {
 		v[i] = x[len(x)-1:]
 	}

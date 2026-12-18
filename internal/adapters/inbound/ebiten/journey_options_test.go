@@ -182,8 +182,8 @@ func TestJourneyOptionsDeveloperTabNeedsDevMode(t *testing.T) {
 	}
 }
 
-// TestJourneyOptionsLanguageListsEnglish: the Language row shows English
-// and, with no other catalog, stays on it.
+// The Language row starts in English, then cycles the installed Korean
+// catalog and returns to English.
 func TestJourneyOptionsLanguageListsEnglish(t *testing.T) {
 	t.Parallel()
 	j := newJourney(t)
@@ -191,9 +191,14 @@ func TestJourneyOptionsLanguageListsEnglish(t *testing.T) {
 	if l := optLabel(j, "options.language"); !strings.Contains(l, "English") {
 		t.Fatalf("the Language row says %q, want English", l)
 	}
-	j.clickID("options.language")
-	if j.a.settings.General.Language != "en" {
-		t.Fatalf("language %q after a click with only English on offer", j.a.settings.General.Language)
+	if !j.clickID("options.language") || j.a.settings.General.Language != "ko-KR" {
+		t.Fatalf("first language click selected %q, want ko-KR", j.a.settings.General.Language)
+	}
+	if l := optLabel(j, "options.language"); !strings.Contains(l, "한국어") {
+		t.Fatalf("the Language row says %q, want 한국어", l)
+	}
+	if !j.clickID("options.language") || j.a.settings.General.Language != "en" {
+		t.Fatalf("second language click selected %q, want en", j.a.settings.General.Language)
 	}
 }
 

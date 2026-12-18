@@ -128,7 +128,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | CI-006-flaky-test-audit | Flaky-test audit of every package; root-cause fixes; the scale golden runs under -race in its own job | 2026-11-18 | [OPS.md](OPS.md#ci-006-flaky-test-audit) |
 | CI-007-gosec-baseline | Repo-wide gosec baseline triaged (#275); pinned `make gosec` gates CI at zero | 2026-11-23 | [OPS.md](OPS.md#ci-007-gosec-baseline) |
 | CI-008-parallel-test-jobs | CI test job split into parallel legs | 2026-11-29 | [OPS.md](OPS.md#ci-008-parallel-test-jobs) |
-| CI-009-go1275-vuln | main CI red: stdlib vulns fixed in Go 1.27.5, missing license header | 2026-12-15 | [OPS.md](OPS.md#ci-009-go1275-vuln) |
+| CI-009-go1275-vuln | main CI red: stdlib vulns fixed in Go 1.27.5, missing license header, stale local pawn intermediates | 2026-12-15 | [OPS.md](OPS.md#ci-009-go1275-vuln) |
 | CSE-W1-habits | Options Habits tab (CSE-049, CSE-023) | 2026-11-03 | [MOD.md](MOD.md#cse-w1-habits) |
 | CSE-W2-pack | The pack (CSE-036) | 2026-11-03 | [MOD.md](MOD.md#cse-w2-pack) |
 | CSE-W3-tidy | Tidying a room around a job (CSE-017…027) | 2026-11-04 | [MOD.md](MOD.md#cse-w3-tidy) |
@@ -532,6 +532,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | UI-027-play018-hud-relayout | HUD relayout and learning helper (PLAY-018) | 2026-10-25 | [UI.md](UI.md#ui-027-play018-hud-relayout) |
 | UI-028-play020-zones-beds-lamps | Zones, beds, lamps, bed rest (PLAY-020) | 2026-10-25 | [UI.md](UI.md#ui-028-play020-zones-beds-lamps) |
 | UI-029-large-colony-ux | Large-colony UX: pawn groups, work presets, bulk policy, search | 2026-11-30 | [UI.md](UI.md#ui-029-large-colony-ux) |
+| UI-korean-language-pack | Korean catalog and font shaping | 2026-12-14 | [UI.md](UI.md#ui-korean-language-pack) |
 | UIS-4 | Options, letters and window sizes | 2026-11-07 | [UI.md](UI.md#uis-4) |
 | UIS-gap-analysis | UI size and scale gap analysis | 2026-11-06 | [UI.md](UI.md#uis-gap-analysis) |
 | UIS-implementation | Gameplay UI sizes and scaling to the reference | 2026-11-07 | [UI.md](UI.md#uis-implementation) |

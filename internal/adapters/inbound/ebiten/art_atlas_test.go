@@ -15,8 +15,10 @@ import (
 
 // TestAtlasCoversKeys checks the generated atlas of every packed family:
 // each sprite key resolves in the catalog (including every key that still
-// has individual metadata), and a sample of sprites, masks and normal
-// maps cut from the pages are byte-identical to their individual files.
+// has committed individual metadata), and a sample of sprites, masks and
+// normal maps cut from the pages are byte-identical to their committed
+// individual files. Git-ignored NG-1 intermediates are left out: CI never
+// has them, and a local copy may predate the committed atlas.
 func TestAtlasCoversKeys(t *testing.T) {
 	root, err := artpkg.Locate()
 	if err != nil {
@@ -48,6 +50,9 @@ func TestAtlasCoversKeys(t *testing.T) {
 		// every sprite that still has its own metadata is in the atlas
 		if files, err := os.ReadDir(filepath.Join(root, artpkg.MetadataRel, family)); err == nil {
 			for _, f := range files {
+				if artpkg.Intermediate(family, f.Name()) {
+					continue // git-ignored local render, not the committed artifact
+				}
 				if k, ok := strings.CutSuffix(f.Name(), ".yaml"); ok && !c.Has(family+"/"+k) {
 					t.Errorf("%s/%s has metadata but is not served by the catalog", family, k)
 				}
@@ -60,8 +65,8 @@ func TestAtlasCoversKeys(t *testing.T) {
 			e := entries[i]
 			sp := c.Sprite(family + "/" + e.Key)
 			file := filepath.Join(root, "generated", "world", family, e.Key+".png")
-			if _, err := os.Stat(file); err != nil {
-				continue // individual files pruned: nothing to compare with
+			if _, err := os.Stat(file); err != nil || artpkg.Intermediate(family, e.Key+".png") {
+				continue // individual file pruned or a stale-able local intermediate
 			}
 			want, err := artpkg.DecodeNRGBA(file)
 			if err != nil {

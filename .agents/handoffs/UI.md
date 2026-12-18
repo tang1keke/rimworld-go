@@ -298,3 +298,15 @@ Large-colony UX: pawn groups, work presets, bulk policy, search · 2026-11-30 ·
 - Limits: game package 53020 lines (cap 53034), 176 files; `solid_budget.txt` unchanged. windows `Set` at 39 methods (cap 40); selection `Model` at 35.
 - Boxes: vanilla 40.5 `[x]` Pawn groups, Group work presets, Group schedules, Group allowed areas, Bulk policy assignment, Search/filter all management screens. UI 40.1 `[x]` Create group, Rename, Assign/remove pawns, Select whole group (Group color/icon and Collapse colonist bar stay `[ ]`). UI 40.2 `[x]` Work preset, Schedule, Allowed area, Food, Apparel, Medical (Drug and Individual override stay `[ ]`). UI "Large-colony management." `[-]`. MAIN_UI §54 "Large-Colony Management" `[-]`. spec-backlog #22 not touched.
 - Open: drug-policy bulk; group hotkeys; colonist-bar groups; group color/icon; undo for group edits; the §54 strategic overview; an explicit 24-slot group schedule grid (pr.md follow-ups, no issues filed).
+
+## UI-korean-language-pack
+Korean catalog and font shaping · 2026-12-14 · upstream PR #594
+- Changed: the Korean catalog covers the current generated English source and retained dynamic translation entries. Bundled Regular/SemiBold OFL Noto Sans CJK KR glyph subsets provide visible Hangul beside the existing Latin fonts.
+- Decisions: only source-backed or potentially dynamic keys remain; font selection uses text content, preserves Latin-only rendering, and validates Go format arguments before translation. The follow-up FOOD-3 detailed editor's strings are translated ahead of its separate PR.
+- UI: Options switches to Korean and back to English; glyph and screenshot checks cover the fallback, while a full manual gameplay-language review remains a release step.
+- Save: only the language preference changes; no game save schema or simulation behavior.
+- Boxes: Language packs [x] as a supported capability; Korean locale addition [x]; full localization visual QA remains open.
+- Open: independent upstream review and full-screen visual approval.
+- Review fixes: drop-pod raid letters retain translatable format arguments; gameplay meanings, scan quantities and arrival labels are corrected. Formatted strings reject unescaped percent verbs; font assertions release the lock on failure.
+- Packaging: the regular and CJK font OFL notices are shipped through `third_party/fonts/` and linked by `THIRD_PARTY_NOTICES.md`.
+- Proof: full `make arch`, adapter and raid race tests, actual packaged release staging, and catalog integrity checks pass; manual full-screen visual approval remains open.
