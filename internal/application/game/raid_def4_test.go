@@ -80,6 +80,9 @@ func TestDropPodRaidLandsAndLeavesShells(t *testing.T) {
 	if falling != 2 || !strings.HasPrefix(msgs[len(msgs)-1].Text, "Drop pods!") || logHas(g, "Drop pods!") != 1 {
 		t.Fatalf("two hostile pods falling (%d), announced and logged: %+v", falling, msgs[len(msgs)-1])
 	}
+	if m := msgs[len(msgs)-1]; !strings.HasPrefix(m.Msg.Format, "Drop pods! %s %s ") || len(m.Msg.Args()) != 2 || m.Msg.String() != m.Text {
+		t.Fatalf("drop-pod letter must retain its format and arguments: %+v", m)
+	}
 	def4Step(g, raiddef.PodFallTicks+raiddef.PodStagger+1, 1)
 	if s, n := g.Raiders(); n != 2 || s != 2 {
 		t.Fatalf("two raiders out of their pods, got %d/%d", s, n)

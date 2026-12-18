@@ -5,6 +5,7 @@ package raid
 
 import (
 	"fmt"
+	"strconv"
 
 	"rimworld-go/internal/domain/animal"
 
@@ -191,23 +192,30 @@ func (p *Pods) Views(buf []PodView) []PodView {
 	return buf
 }
 
-// Announce is the drop-pod raid's letter text for n raiders (who names
-// the faction, "" for an unattributed raid).
-func Announce(a raiddef.Arrival, n int, who string) string {
+// AnnounceFormat returns the letter template and arguments. The English
+// combat log uses the same template, keeping the two messages identical.
+func AnnounceFormat(a raiddef.Arrival, n int, who string) (string, []any) {
 	noun := "raiders"
 	if n == 1 {
 		noun = "raider"
 	}
-	if who != "" {
-		noun += " of " + who
-	}
+	suffix := "are falling all over the map."
 	switch a {
 	case raiddef.DropPodCentre:
-		return fmt.Sprintf("Drop pods! %d %s are falling right on top of the colony.", n, noun)
+		suffix = "are falling right on top of the colony."
 	case raiddef.DropPodEdge:
-		return fmt.Sprintf("Drop pods! %d %s are coming down together near the edge of the map.", n, noun)
+		suffix = "are coming down together near the edge of the map."
 	}
-	return fmt.Sprintf("Drop pods! %d %s are falling all over the map.", n, noun)
+	if who != "" {
+		return "Drop pods! %s %s of %s " + suffix, []any{strconv.Itoa(n), noun, who}
+	}
+	return "Drop pods! %s %s " + suffix, []any{strconv.Itoa(n), noun}
+}
+
+// Announce is the drop-pod raid's English message for n raiders.
+func Announce(a raiddef.Arrival, n int, who string) string {
+	format, args := AnnounceFormat(a, n, who)
+	return fmt.Sprintf(format, args...)
 }
 
 // NearestEdge is the map-edge tile nearest (x, y) on a w by h map.

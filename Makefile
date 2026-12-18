@@ -101,6 +101,14 @@ test-unit:
 test-golden:  ## TestScaleGolden under -race at full ticks (its own CI job)
 	go test -race -count=1 -v -timeout 15m ./internal/application/game/scalegolden/
 
+# The headless benchmarks: everything but the Ebitengine renderer and the CLIs.
+# .github/workflows/codspeed.yml runs the same packages under CodSpeed.
+BENCH_PKGS := ./internal/application/... ./internal/domain/... ./internal/platform/... ./internal/adapters/outbound/... ./pkg/...
+
+.PHONY: bench
+bench:  ## the headless benchmarks CodSpeed runs on every pull request (BENCH=<regexp> to narrow)
+	go test -run '^$$' -bench '$(or $(BENCH),.)' -timeout 30m $(BENCH_PKGS)
+
 .PHONY: simulate
 simulate:
 	go run ./cmd/simulate --seed 1 --ticks 100 --width 20 --height 20
@@ -158,6 +166,10 @@ art-check:  ## validate generated sprites against metadata, orphans and plant ou
 .PHONY: atlas
 atlas:  ## pack atlas families into texture pages (cmd/atlasgen, NG-1)
 	go run ./cmd/atlasgen -family pawn
+
+.PHONY: art-prune
+art-prune:  ## delete the git-ignored per-sprite pawn renders (NG-1 intermediates)
+	git clean -fX -- assets/generated/world/pawn assets/metadata/pawn
 
 .PHONY: art-capture
 art-capture:  ## in-game screenshot of a scripted colony (real renderer)

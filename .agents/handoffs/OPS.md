@@ -291,8 +291,10 @@ Repeatable issue lint and label suggestions · 2026-11-27 · this commit
 - Open: the issues the live lint flags are not fixed in this change
 
 ## CI-009-go1275-vuln
-main CI red: stdlib vulns fixed in Go 1.27.5, missing license header · 2026-12-15 · pending
+main CI red: stdlib vulns fixed in Go 1.27.5, missing license header, stale local pawn intermediates · 2026-12-15 · 466bc912b
 - Changed: `go.mod` pins `toolchain go1.27.5`; CI follows it through `go-version-file`. `make vuln` (govulncheck v1.9.0) was failing `checks` on main with GO-2026-7052 (net/http http2), GO-2026-7051 and GO-2026-7049 (net/http), GO-2026-7038 (encoding/json), all reached through `sfxapi.Client.do` and fixed in go1.27.5; it now reports none. README and DEVELOPING ask for Go 1.27.5 or later
 - Changed: `internal/domain/animal/animal_roster.go` (75139c81f) gets the SPDX header; its absence failed `TestGoFilesCarryTheLicenseHeader` in the `rest` leg
+- Changed: the git-ignored NG-1 pawn intermediates (`art.Intermediate`, globs kept equal to `.gitignore` by `TestIntermediateGlobsMatchGitignore`) are never read by the tests: `art.Index(root, preferFiles)` serves those keys from the atlas pages, and `TestAtlasCoversKeys` and `TestNoOrphanSprites` skip them. A local copy from an older `make art` (12,510 stale keys here) failed those two and `TestIndexCatalogMatchesLoad`; CI never has them. `make art-prune` deletes them (`git clean -fX` on the two pawn dirs)
 - Decisions: toolchain bump only; no `require` or `go.sum` change. No HUD, determinism, save or mod impact
+- Decisions: the art tests check what CI sees (committed metadata and PNGs only); a forgotten `make atlas` after `make art` is still caught by `make art-check` (`atlasgen -check`)
 - Boxes: none: CI upkeep, no checklist, spec or gap row covers the toolchain pin

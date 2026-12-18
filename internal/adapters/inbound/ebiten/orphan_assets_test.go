@@ -12,6 +12,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	artpkg "rimworld-go/internal/adapters/inbound/ebiten/art"
 	"sort"
 	"strconv"
 	"strings"
@@ -152,8 +153,8 @@ func orphanReport(words map[string]bool, root string) (orphans []string, all []s
 		haveMeta := map[string]bool{}
 		metas, _ := os.ReadDir(filepath.Join(root, "metadata", family))
 		for _, m := range metas {
-			if !strings.HasSuffix(m.Name(), ".yaml") {
-				continue
+			if !strings.HasSuffix(m.Name(), ".yaml") || artpkg.Intermediate(family, m.Name()) {
+				continue // git-ignored NG-1 renders are not the committed art
 			}
 			name := strings.TrimSuffix(m.Name(), ".yaml")
 			haveMeta[name] = true
@@ -180,7 +181,7 @@ func orphanReport(words map[string]bool, root string) (orphans []string, all []s
 		dir := pngDir(family)
 		pngs, _ := os.ReadDir(filepath.Join(root, dir))
 		for _, p := range pngs {
-			if p.IsDir() || !strings.HasSuffix(p.Name(), ".png") || isCompanion(p.Name()) {
+			if p.IsDir() || !strings.HasSuffix(p.Name(), ".png") || isCompanion(p.Name()) || artpkg.Intermediate(family, p.Name()) {
 				continue
 			}
 			name := strings.TrimSuffix(p.Name(), ".png")
