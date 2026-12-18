@@ -166,3 +166,55 @@ func TestAnyTameWithoutTameAnimalsDoesNotAllocate(t *testing.T) {
 		t.Fatalf("tame predicate did not receive the real tame animal: %d", got)
 	}
 }
+
+// TestRegistryThreatVer (C10, checklist 40.4): ThreatVer moves on a new
+// id, on a Set or Assign that changes Mode, Target, Manhunter or Species,
+// and on Delete of a present id; nothing else moves it.
+func TestRegistryThreatVer(t *testing.T) {
+	r := New()
+	base := animal.State{Species: animal.Husky, Mode: animal.Wander, Food: 10}
+	step := func(name string, want uint64, fn func()) {
+		t.Helper()
+		before := r.ThreatVer()
+		fn()
+		if got := r.ThreatVer() - before; got != want {
+			t.Fatalf("%s: ThreatVer moved %d, want %d", name, got, want)
+		}
+	}
+	step("Set new id", 1, func() { r.Set(7, base) })
+	step("Set same state", 0, func() { r.Set(7, base) })
+	other := base
+	other.Food, other.Path = 99, []pathing.Point{{X: 1, Y: 2}}
+	step("Set other fields", 0, func() { r.Set(7, other) })
+	step("Assign other fields", 0, func() { other.Rest = 5; r.Assign(7, r.Ref(7), other) })
+	step("reads", 0, func() {
+		r.Get(7)
+		r.Ref(7)
+		r.All(func(entity.EntityID, animal.State) {})
+		r.AnyLive(func(entity.EntityID, *animal.Live) bool { return false })
+	})
+	for _, c := range []struct {
+		name string
+		edit func(*animal.State)
+	}{
+		{"Mode", func(s *animal.State) { s.Mode = animal.Attack }},
+		{"Target", func(s *animal.State) { s.Target = 3 }},
+		{"Manhunter", func(s *animal.State) { s.Manhunter = 500 }},
+		{"Species", func(s *animal.State) { s.Species = animal.Hare }},
+	} {
+		s, _ := r.Get(7)
+		c.edit(&s)
+		step("Set "+c.name, 1, func() { r.Set(7, s) })
+		s, _ = r.Get(7)
+		c.edit(&s) // the same value again: no change
+		step("Assign same "+c.name, 0, func() { r.Assign(7, r.Ref(7), s) })
+	}
+	s, _ := r.Get(7)
+	s.Mode = animal.Flee
+	step("Assign Mode", 1, func() { r.Assign(7, r.Ref(7), s) })
+	if got := r.Ref(7).Mode; got != animal.Flee {
+		t.Fatalf("Assign did not write: Mode %v", got)
+	}
+	step("Delete absent", 0, func() { r.Delete(99) })
+	step("Delete present", 1, func() { r.Delete(7) })
+}

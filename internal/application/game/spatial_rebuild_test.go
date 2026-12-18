@@ -13,15 +13,17 @@ func TestBucketIndexRebuildsBounded(t *testing.T) {
 	g := NewColony(Config{Seed: 7, Width: 120, Height: 120})
 	var creatures, food uint64
 	for tick := range 1500 {
-		c0, f0 := g.wl.idx.builds, g.wl.food.builds
+		c0, _, _ := g.wl.idx.Builds()
+		f0 := g.wl.food.builds
 		g.Step(1)
-		if d := g.wl.idx.builds - c0; d > 1 {
+		c1, _, _ := g.wl.idx.Builds()
+		if d := c1 - c0; d > 1 {
 			t.Fatalf("tick %d: creature index rebuilt %d times", tick, d)
 		}
 		if d := g.wl.food.builds - f0; d > 1 {
 			t.Fatalf("tick %d: food index rebuilt %d times", tick, d)
 		}
-		creatures = g.wl.idx.builds
+		creatures = c1
 		if tick%50 == 0 { // ask for the food index repeatedly within one tick
 			f1 := g.wl.food.builds
 			g.food()

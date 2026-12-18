@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/application/game/animalstate"
+	"rimworld-go/internal/application/game/crowd"
 	"rimworld-go/internal/application/game/savefmt"
 	"rimworld-go/internal/application/game/saveutil"
 	"rimworld-go/internal/application/game/visit"
@@ -76,7 +77,7 @@ func normalisedFields(info SaveInfo, s *saveState) map[string]any {
 	wildlife.Forage.Skip = saveutil.NilEmptyMapValues(wildlife.Forage.Skip)
 	// Gob drops runtime creature indexes and behavior hosts.
 	wildlife.herd, wildlife.rage = nil, nil
-	wildlife.idx, wildlife.food, wildlife.ids = creatureIndex{}, foodIndex{}, nil
+	wildlife.idx, wildlife.food, wildlife.rooms, wildlife.ids = crowd.Index{}, foodIndex{}, roomSeen{}, nil
 	f["Wildlife"] = wildlife
 	saveutil.CanonicalHashFields(f, streamSeedKey)
 	delete(f, "CmdSeq") // #8: pending envelopes carry their own sequence

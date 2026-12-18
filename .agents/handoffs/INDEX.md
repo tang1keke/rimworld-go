@@ -312,6 +312,8 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | PERF-015-object-batch | GAR-161 map objects drawn through the lit batch; the draw queue sorted by key | 2026-11-09 | [PERF.md](PERF.md#perf-015-object-batch) |
 | PERF-016-chunk-activity | Chunk activity states, sleeping chunks skip upkeep (40.1) | 2026-11-30 | [PERF.md](PERF.md#perf-016-chunk-activity) |
 | PERF-017-sleeping-emplacements | Idle turrets, mortars and rocket batteries are not stepped (40.1) | 2026-12-02 | [PERF.md](PERF.md#perf-017-sleeping-emplacements) |
+| PERF-018-performance-acceptance | Performance acceptance tests for §40.6: colony, 100k, 1024 map, heap and scan budgets | 2026-11-30 | [PERF.md](PERF.md#perf-018-performance-acceptance) |
+| PERF-019-spatial-indexes | Spatial indexes (40.4): creatures by bucket and room, items by category, hostile candidates | 2026-11-30 | [PERF.md](PERF.md#perf-019-spatial-indexes) |
 | PERF-stacked-occupancy | Cell-local stacked occupancy | 2026-12-14 | [PERF.md](PERF.md#perf-stacked-occupancy) |
 | PLAY010_PLAN | PLAY-010 play-feedback batch (14 items, up to 15 agents) | 2026-10-23 | [PLAY.md](PLAY.md#play010_plan) |
 | PLAY011_PLAN | PLAY-011 auto-oriented doors and gates, in-place material swaps, unmovable fences | 2026-10-24 | [PLAY.md](PLAY.md#play011_plan) |

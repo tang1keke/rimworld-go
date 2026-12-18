@@ -94,8 +94,8 @@ func (s *Strikes) foe(a animal.State, now uint64) bool {
 
 // Threatened reports a hostile anywhere on the map: a raider on its feet,
 // a hostile animal or a settlement's turret that can still fire (a scan of
-// the raiders and animals; the auto-undraft timer asks once in threatEvery
-// ticks per pawn).
+// the raiders and the foe-candidate animals; the auto-undraft timer asks
+// once in threatEvery ticks per pawn).
 func (s *Strikes) Threatened(now uint64) bool {
 	h := s.h
 	for _, rid := range h.RaiderIDs() {
@@ -103,10 +103,16 @@ func (s *Strikes) Threatened(now uint64) bool {
 			return true
 		}
 	}
-	for _, aid := range h.AnimalIDs() {
+	for _, aid := range s.foes.FoeIDs() { // 40.4: a superset of the foe animals
 		if s.foeID(aid, now) {
 			return true
 		}
 	}
 	return s.turrets.hostileLive()
 }
+
+// rosterFoes is the roster scan Roles.Foes replaces (nil: test hosts):
+// every animal is a candidate.
+type rosterFoes struct{ h Host }
+
+func (r rosterFoes) FoeIDs() []entity.EntityID { return r.h.AnimalIDs() }

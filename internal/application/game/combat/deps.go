@@ -63,6 +63,19 @@ type Roles struct {
 	// no colonists, tests).
 	Rules     Rules
 	MortarAim MortarAim
+	// Foes (40.4) is the foe-candidate index the threat scans read (nil:
+	// scan the rosters as before).
+	Foes Foes
+}
+
+// Foes is the by-bucket foe-candidate set (checklist 40.4): standing
+// raiders and the animals that could be hostile, so a threat search reads
+// a few candidates instead of every creature. Callers re-check each
+// candidate with their own predicate. Consumer-owned; values only.
+type Foes interface {
+	// FoeIDs are the foe-candidate animals in the animal list's order
+	// (read only, reused by the next call).
+	FoeIDs() []entity.EntityID
 }
 
 // Rules are the difficulty's friendly-fire share and who is a colonist
