@@ -38,8 +38,8 @@ func TestIntegratedV22AutoSlaughterMigration(t *testing.T) {
 		t.Fatalf("legacy caps: %+v, want %+v", got, legacy)
 	}
 	h, info := saveLoadInfo(t, g)
-	if info.Version != 23 || h.StateHash() != g.StateHash() {
-		t.Fatalf("v23 round trip: version %d, hash %x vs %x", info.Version, h.StateHash(), g.StateHash())
+	if info.Version != 24 || h.StateHash() != g.StateHash() {
+		t.Fatalf("v24 round trip: version %d, hash %x vs %x", info.Version, h.StateHash(), g.StateHash())
 	}
 }
 
@@ -69,8 +69,8 @@ func TestIntegratedV22FeedingMigration(t *testing.T) {
 		t.Fatalf("legacy carcass changed: %+v", st)
 	}
 	h, info := saveLoadInfo(t, g)
-	if info.Version != 23 || h.StateHash() != g.StateHash() {
-		t.Fatalf("v23 round trip: version %d, hash %x vs %x", info.Version, h.StateHash(), g.StateHash())
+	if info.Version != 24 || h.StateHash() != g.StateHash() {
+		t.Fatalf("v24 round trip: version %d, hash %x vs %x", info.Version, h.StateHash(), g.StateHash())
 	}
 }
 
@@ -131,6 +131,26 @@ func TestIntegratedV22CapsMigrateOnEveryMap(t *testing.T) {
 	}
 	reloaded := saveLoad(t, h)
 	if reloaded.StateHash() != h.StateHash() {
-		t.Fatal("migrated two-map state changed on v23 reload")
+		t.Fatal("migrated two-map state changed on v24 reload")
+	}
+}
+
+// The fixture was written by the v23 writer before exact carcass nutrition.
+func TestHistoricalV23CarcassMigration(t *testing.T) {
+	raw, err := os.ReadFile("testdata/historical-v23-feeding.sav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, info, err := Load(bytes.NewReader(raw))
+	if err != nil || info.Version != 23 {
+		t.Fatalf("v23 load: version %d, error %v", info.Version, err)
+	}
+	_, st := alCarcass(t, g, animal.Cow, 13, 10)
+	if st.Yield != 500 || animal.StackNutrition(st) != 62400 {
+		t.Fatalf("legacy carcass changed: %+v", st)
+	}
+	h, info := saveLoadInfo(t, g)
+	if info.Version != 24 || h.StateHash() != g.StateHash() {
+		t.Fatalf("v24 round trip: version %d, hash %x vs %x", info.Version, h.StateHash(), g.StateHash())
 	}
 }

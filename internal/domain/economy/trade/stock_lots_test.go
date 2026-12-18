@@ -72,3 +72,15 @@ func TestPaidTraderLotsGenericAndSelectedPartialRemainConserved(t *testing.T) {
 		t.Fatalf("mixed stock restored wrong attributes: %+v", got)
 	}
 }
+
+func TestCarriedCarcassKeepsExactResource(t *testing.T) {
+	st := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: 3, Yield: 120001}
+	got := CarryStack(st, 1)
+	if got != st || !Detailed(got) {
+		t.Fatalf("carcass payload changed: %+v", got)
+	}
+	line := Line{Kind: st.Kind, Qty: 1, Lots: []Lot{{ID: 1, Stack: got}}}
+	if parts := DropStacks(item.Book{}, line); len(parts) != 1 || parts[0] != st {
+		t.Fatalf("traded carcass payload changed: %+v", parts)
+	}
+}

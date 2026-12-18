@@ -4,9 +4,9 @@
 package forage
 
 import (
-	"rimworld-go/internal/domain/animal"
-	"rimworld-go/internal/domain/economy/item"
 	"sort"
+
+	"rimworld-go/internal/domain/animal"
 )
 
 // CarcassBite debits raw nutrition and returns the actual bar gain. The
@@ -21,19 +21,4 @@ func CarcassBite(s animal.Species, days, room, available int) (used, gain int) {
 	}
 	used = sort.Search(available, func(i int) bool { return animal.MealAt(s, days, i+1) >= gain }) + 1
 	return used, gain
-}
-
-// PartialCarcass reduces butcher yield along with direct nutrition. Zero
-// yield denotes a legacy whole adult; fractions below one permille are consumed.
-func PartialCarcass(st item.Stack, before, left int) (item.Stack, bool) {
-	yield := int(st.Yield)
-	if yield == 0 {
-		yield = 1000 // original tuning: zero in legacy saves means one whole body
-	}
-	remaining := yield * left / before
-	if remaining <= 0 {
-		return st, false
-	}
-	st.Qty, st.Yield = 1, uint16(remaining)
-	return st, true
 }

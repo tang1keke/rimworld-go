@@ -2091,7 +2091,7 @@ saveState.Sense.Packs[].Pack.Items[].Stack.Unclaimed bool
 saveState.Sense.Packs[].Pack.Items[].Stack.Wear int
 saveState.Sense.Packs[].Pack.Items[].Stack.X int
 saveState.Sense.Packs[].Pack.Items[].Stack.Y int
-saveState.Sense.Packs[].Pack.Items[].Stack.Yield uint16
+saveState.Sense.Packs[].Pack.Items[].Stack.Yield uint32
 saveState.Sense.Packs[].Pack.Items[].Unload bool
 saveState.Sense.Packs[].Pack.Next uint32
 saveState.Sense.Packs[].Pawn rimworld-go/internal/domain/sim/entity.EntityID = uint64
@@ -2362,7 +2362,7 @@ saveState.Stacks[].V.Unclaimed bool
 saveState.Stacks[].V.Wear int
 saveState.Stacks[].V.X int
 saveState.Stacks[].V.Y int
-saveState.Stacks[].V.Yield uint16
+saveState.Stacks[].V.Yield uint32
 saveState.StainDrip map[rimworld-go/internal/domain/sim/entity.EntityID]int
 saveState.StainDrip{key} rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.StainDrip{} int
@@ -2500,7 +2500,7 @@ saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.Wear int
 saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.X int
 saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.Y int
-saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Caravan.Cargo[].Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Caravan.Cargo[].Lines[].Qty int
 saveState.Trade.Caravan.Cargo[].Owner rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Trade.Caravan.Cargo[].Silver int
@@ -2548,7 +2548,7 @@ saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.Wear int
 saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.X int
 saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.Y int
-saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Caravan.Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Caravan.Stock.Lines[].Qty int
 saveState.Trade.Caravan.Stock.NextLotID uint64
 saveState.Trade.Caravan.Stock.Silver int
@@ -2594,7 +2594,7 @@ saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.Wear int
 saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.X int
 saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.Y int
-saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Caravans[].Cargo[].Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Caravans[].Cargo[].Lines[].Qty int
 saveState.Trade.Caravans[].Cargo[].Owner rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Trade.Caravans[].Cargo[].Silver int
@@ -2642,7 +2642,7 @@ saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.Wear int
 saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.X int
 saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.Y int
-saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Caravans[].Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Caravans[].Stock.Lines[].Qty int
 saveState.Trade.Caravans[].Stock.NextLotID uint64
 saveState.Trade.Caravans[].Stock.Silver int
@@ -2695,7 +2695,7 @@ saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.Wear int
 saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.X int
 saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.Y int
-saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Orbital.Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Orbital.Stock.Lines[].Qty int
 saveState.Trade.Orbital.Stock.NextLotID uint64
 saveState.Trade.Orbital.Stock.Silver int
@@ -2738,7 +2738,7 @@ saveState.Trade.Pods[].Items[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Pods[].Items[].Lots[].Stack.Wear int
 saveState.Trade.Pods[].Items[].Lots[].Stack.X int
 saveState.Trade.Pods[].Items[].Lots[].Stack.Y int
-saveState.Trade.Pods[].Items[].Lots[].Stack.Yield uint16
+saveState.Trade.Pods[].Items[].Lots[].Stack.Yield uint32
 saveState.Trade.Pods[].Items[].Qty int
 saveState.Trade.Pods[].Landed bool
 saveState.Trade.Pods[].Reward bool
@@ -2788,7 +2788,7 @@ saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.Wear int
 saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.X int
 saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.Y int
-saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Retired.Cargo[].Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Retired.Cargo[].Lines[].Qty int
 saveState.Trade.Retired.Cargo[].Owner rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Trade.Retired.Cargo[].Silver int
@@ -2836,7 +2836,7 @@ saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.Wear int
 saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.X int
 saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.Y int
-saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.Retired.Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.Retired.Stock.Lines[].Qty int
 saveState.Trade.Retired.Stock.NextLotID uint64
 saveState.Trade.Retired.Stock.Silver int
@@ -2882,7 +2882,7 @@ saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.Wear int
 saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.X int
 saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.Y int
-saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.RetiredCaravans[].Cargo[].Lines[].Qty int
 saveState.Trade.RetiredCaravans[].Cargo[].Owner rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Trade.RetiredCaravans[].Cargo[].Silver int
@@ -2930,7 +2930,7 @@ saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.Wear int
 saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.X int
 saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.Y int
-saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.Trade.RetiredCaravans[].Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.Trade.RetiredCaravans[].Stock.Lines[].Qty int
 saveState.Trade.RetiredCaravans[].Stock.NextLotID uint64
 saveState.Trade.RetiredCaravans[].Stock.Silver int
@@ -3049,7 +3049,7 @@ saveState.Turrets.Gear[].K.Held.Unclaimed bool
 saveState.Turrets.Gear[].K.Held.Wear int
 saveState.Turrets.Gear[].K.Held.X int
 saveState.Turrets.Gear[].K.Held.Y int
-saveState.Turrets.Gear[].K.Held.Yield uint16
+saveState.Turrets.Gear[].K.Held.Yield uint32
 saveState.Turrets.Gear[].K.Kills int
 saveState.Turrets.Gear[].K.LastBy rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Turrets.Gear[].K.Pops int
@@ -3392,7 +3392,7 @@ saveState.World.AX9.Cargo[].Hold.Items[].Unclaimed bool
 saveState.World.AX9.Cargo[].Hold.Items[].Wear int
 saveState.World.AX9.Cargo[].Hold.Items[].X int
 saveState.World.AX9.Cargo[].Hold.Items[].Y int
-saveState.World.AX9.Cargo[].Hold.Items[].Yield uint16
+saveState.World.AX9.Cargo[].Hold.Items[].Yield uint32
 saveState.World.AX9.Cargo[].Hold.Pawns []rimworld-go/internal/domain/sim/entity.EntityID
 saveState.World.AX9.Cargo[].Hold.Pawns[] rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Caskets []rimworld-go/internal/application/game/travel.Pair
@@ -3553,7 +3553,7 @@ saveState.World.AX9.Flights[].Load.Items[].Unclaimed bool
 saveState.World.AX9.Flights[].Load.Items[].Wear int
 saveState.World.AX9.Flights[].Load.Items[].X int
 saveState.World.AX9.Flights[].Load.Items[].Y int
-saveState.World.AX9.Flights[].Load.Items[].Yield uint16
+saveState.World.AX9.Flights[].Load.Items[].Yield uint32
 saveState.World.AX9.Flights[].Load.Pawns []rimworld-go/internal/domain/sim/entity.EntityID
 saveState.World.AX9.Flights[].Load.Pawns[] rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Flights[].Mode uint8
@@ -3721,7 +3721,7 @@ saveState.World.AX9.Holds[].Hold.Items[].Unclaimed bool
 saveState.World.AX9.Holds[].Hold.Items[].Wear int
 saveState.World.AX9.Holds[].Hold.Items[].X int
 saveState.World.AX9.Holds[].Hold.Items[].Y int
-saveState.World.AX9.Holds[].Hold.Items[].Yield uint16
+saveState.World.AX9.Holds[].Hold.Items[].Yield uint32
 saveState.World.AX9.Holds[].Hold.Pawns []rimworld-go/internal/domain/sim/entity.EntityID
 saveState.World.AX9.Holds[].Hold.Pawns[] rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Holds[].Pod rimworld-go/internal/domain/sim/entity.EntityID = uint64
@@ -4080,7 +4080,7 @@ saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.Wear int
 saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.X int
 saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.Y int
-saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.Yield uint16
+saveState.World.Quests.Quests[].Parts[].Lines[].Lots[].Stack.Yield uint32
 saveState.World.Quests.Quests[].Parts[].Lines[].Qty int
 saveState.World.Quests.Quests[].Parts[].Map uint32
 saveState.World.Quests.Quests[].Parts[].Pawn uint64
@@ -4129,7 +4129,7 @@ saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.Unclaimed bool
 saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.Wear int
 saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.X int
 saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.Y int
-saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.Yield uint16
+saveState.World.Quests.Quests[].Rewards[].Lines[].Lots[].Stack.Yield uint32
 saveState.World.Quests.Quests[].Rewards[].Lines[].Qty int
 saveState.World.Quests.Quests[].Rewards[].Pawn uint64
 saveState.World.Quests.Quests[].Rewards[].SiteLoot bool
@@ -4172,7 +4172,7 @@ saveState.World.SettlementStocks[].Preserved[].Unclaimed bool
 saveState.World.SettlementStocks[].Preserved[].Wear int
 saveState.World.SettlementStocks[].Preserved[].X int
 saveState.World.SettlementStocks[].Preserved[].Y int
-saveState.World.SettlementStocks[].Preserved[].Yield uint16
+saveState.World.SettlementStocks[].Preserved[].Yield uint32
 saveState.World.SettlementStocks[].RestockAt uint64
 saveState.World.SettlementStocks[].Stock rimworld-go/internal/domain/economy/trade.Stock
 saveState.World.SettlementStocks[].Stock.Kind rimworld-go/internal/domain/economy/trade.TraderKind = uint8
@@ -4212,7 +4212,7 @@ saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.Unclaimed bool
 saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.Wear int
 saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.X int
 saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.Y int
-saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.Yield uint16
+saveState.World.SettlementStocks[].Stock.Lines[].Lots[].Stack.Yield uint32
 saveState.World.SettlementStocks[].Stock.Lines[].Qty int
 saveState.World.SettlementStocks[].Stock.NextLotID uint64
 saveState.World.SettlementStocks[].Stock.Silver int

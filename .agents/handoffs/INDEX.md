@@ -207,6 +207,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | FOOD-3-carcass-offer-remaining-nutrition | Tame animals choose carcasses by remaining nutrition | 2026-12-16 | [FOOD.md](FOOD.md#food-3-carcass-offer-remaining-nutrition) |
 | FOOD-3-detailed-auto-slaughter-editor | Detailed animal population editor | 2026-12-14 | [FOOD.md](FOOD.md#food-3-detailed-auto-slaughter-editor) |
 | FOOD-3-detailed-cap-map-binding | Detailed animal population policies stay on their opening map | 2026-12-16 | [FOOD.md](FOOD.md#food-3-detailed-cap-map-binding) |
+| FOOD-3-exact-carcass-resource | Carcass resource conservation | 2026-12-14 | [FOOD.md](FOOD.md#food-3-exact-carcass-resource) |
 | FOOD-3-feeding-conservation-review | Animal feeding conservation | 2026-12-14 | [FOOD.md](FOOD.md#food-3-feeding-conservation-review) |
 | FOOD-3-five-cap-auto-slaughter | Animal population caps and legacy save admission | 2026-12-14 | [FOOD.md](FOOD.md#food-3-five-cap-auto-slaughter) |
 | FOOD-3-nutrition-dependent-maturity | Animal development and save compatibility | 2026-12-14 | [FOOD.md](FOOD.md#food-3-nutrition-dependent-maturity) |
