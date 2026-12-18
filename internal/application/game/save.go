@@ -128,10 +128,11 @@ import (
 // v21 preserves the previous Labor field and stores extended work bits separately.
 // v21 appends Artistic: historical eleven-skill gob arrays remain readable
 // through legacy fields, while current arrays use v21-named wire fields.
-// v22 (FOOD-3) extends the animal population caps. Older three-cap settings
-// keep their original behavior; the new limits become explicitly unlimited.
+// v22 adds detailed herd limits. The development branch also wrote v22
+// with growth delay before the features were integrated.
+// v23 combines both and persists nutrition-dependent development.
 // SaveVersion is the version new saves are written with.
-const SaveVersion = 22 // original tuning: save wire version
+const SaveVersion = 23 // original tuning: save wire version
 
 // minSaveVersion is the oldest version Load still reads.
 const minSaveVersion = 1
@@ -1129,6 +1130,8 @@ func (g *Game) migrateSave(v int) {
 			g.ng.setup.Difficulty.FriendlyFire = 100
 		}
 	}
+	// FOOD-3 v22/v23: absent growth delay decodes as zero.
+	// Herd policies are migrated after all maps have been imported.
 	g.med.legacyWounds = nil // read only: a v6 save never writes Wounds
 }
 

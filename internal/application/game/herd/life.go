@@ -59,7 +59,7 @@ type LifeEggs interface {
 const lifeEvery = 250
 
 func (l Life) grown(a animal.State, now uint64) bool {
-	return animal.Adult(a.Species, animal.AgeDays(a.Born, now, a.Species, l.H.Calendar()))
+	return animal.StateAdult(a, now, l.H.Calendar())
 }
 
 func lifeLabel(a animal.State) string {
@@ -69,6 +69,7 @@ func lifeLabel(a animal.State) string {
 	return a.Species.Label()
 }
 func (l Life) Tick(id entity.EntityID, a *animal.State, now uint64, dawnHour uint64) bool {
+	animal.AdvanceDevelopment(a, now, l.H.Calendar())
 	// wiki: Animals (FOOD-6). Wild animals do not begin mating; a completed
 	// fertilization or pregnancy survives a change of ownership.
 	if a.Mate != 0 && !l.readyToMate(*a, now) {
@@ -138,16 +139,8 @@ func (l Life) advancePregnancy(id entity.EntityID, a *animal.State, now uint64) 
 // gestationAdvances uses the same fed, half-fed, ravenous and starving
 // rates as ProductPerDay; original tuning: four phases per cycle.
 func gestationAdvances(food int, phase uint64) bool {
-	switch {
-	case food <= 0:
-		return false
-	case food < animal.ProductFedFood/2:
-		return phase%4 == 0
-	case food < animal.ProductFedFood:
-		return phase%2 == 0
-	default:
-		return true
-	}
+	rate := animal.GrowthRate(food)
+	return rate != 0 && phase%(4/rate) == 0
 }
 
 func (l Life) readyToMate(a animal.State, now uint64) bool {

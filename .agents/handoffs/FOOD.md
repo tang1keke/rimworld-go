@@ -161,6 +161,13 @@ Animal metabolism and gestation · 2026-12-14 · this commit
 - Sources: Saturation, Husky, Labrador retriever, Yorkshire terrier and Animals (FOOD-3); Ailments (FOOD-6). The existing tick distribution and risk interval are original tuning.
 - Save: no new persisted fields. Existing pregnancy and mating state retain their representation.
 - Boxes: existing FOOD-3 and FOOD-6 regression coverage strengthened. The juvenile meal expectation follows the published 75% capacity.
+
+## FOOD-3-nutrition-dependent-maturity
+Animal development and save compatibility · 2026-12-14 · this commit
+- Changed: development follows nutrition separately from chronological age, and adult classification follows development in feeding, breeding, hunting and culling.
+- Decisions: original tuning uses the existing production bands and quarter-tick delay; mature animals do not regress.
+- Save: v23 adds growth delay, loads genuine v21 and both v22 layouts, and migrates legacy herd caps on every map.
+- Boxes: existing FOOD-3 and FOOD-6 growth and reproduction coverage strengthened.
 ## FOOD-3-carcass-meal-conservation
 Partial carcass meals · 2026-12-14 · this commit
 - Changed: an animal's carcass meal debits remaining body nutrition, including nearby wild pack mates; staleness and rot are checked before the meal. A partly eaten corpse stays available for later meals and butchery.

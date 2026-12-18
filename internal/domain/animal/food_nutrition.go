@@ -3,7 +3,10 @@
 
 package animal
 
-import "rimworld-go/internal/domain/economy/item"
+import (
+	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/sim/clock"
+)
 
 // EggNutrition is the nutrition of one egg laid by species s (FOOD-1,
 // wiki: Egg: chicken, duck, cobra, iguana and tortoise 0.25; goose,
@@ -67,4 +70,61 @@ func AgeHunger(s Species, days int) int {
 		return 400
 	}
 	return 750
+}
+
+// DevelopmentDays tracks maturity separately from chronological age.
+// original tuning: delay is stored in quarter ticks; absent delay keeps the original stage.
+func DevelopmentDays(s Species, born, delay, now uint64, policy ...clock.CalendarPolicy) int {
+	if born == 0 {
+		return AgeDays(born, now, s, policy...)
+	}
+	elapsed := int64(now - born)
+	if elapsed <= 0 {
+		return 0
+	}
+	lost := delay / 4
+	if delay%4 != 0 {
+		lost++
+	}
+	if lost >= uint64(elapsed) {
+		return 0
+	}
+	return int(clock.Policy(policy...).BiologicalDays((uint64(elapsed) - lost) / clock.TicksPerDay))
+}
+
+// GrowthRate uses the existing nutrition-dependent production bands.
+// original tuning: quarter-tick rates 0, 1, 2, 4 for development and gestation.
+func GrowthRate(food int) uint64 {
+	switch {
+	case food <= 0:
+		return 0
+	case food < ProductFedFood/2:
+		return 1
+	case food < ProductFedFood:
+		return 2
+	default:
+		return 4
+	}
+}
+
+// AdvanceDevelopment records lost time during the current simulation tick.
+// The clock advances after this tick, and mature animals stay mature.
+func AdvanceDevelopment(a *State, now uint64, policy ...clock.CalendarPolicy) {
+	if a.Born == 0 || NeedsFree(a.Species) || int64(now-a.Born) < 0 || a.Food >= ProductFedFood {
+		return
+	}
+	if Adult(a.Species, DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, policy...)) {
+		return
+	}
+	a.GrowthDelay += 4 - GrowthRate(a.Food)
+}
+
+// StateAdult reports maturity, including nutrition-dependent development.
+func StateAdult(a State, now uint64, policy clock.CalendarPolicy) bool {
+	return Adult(a.Species, DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, policy))
+}
+
+// StateMeal converts physical nutrition at the current development stage.
+func StateMeal(a *State, now uint64, nutrition int, policy clock.CalendarPolicy) int {
+	return MealAt(a.Species, DevelopmentDays(a.Species, a.Born, a.GrowthDelay, now, policy), nutrition)
 }

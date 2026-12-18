@@ -8,13 +8,14 @@ package animal
 func SnapshotFromState(a State) Snapshot {
 	return Snapshot{
 		Identity: Identity{
-			Species: a.Species,
-			Tame:    a.Tame,
-			Name:    a.Name,
-			Female:  a.Female,
-			HasSex:  a.HasSex,
-			Born:    a.Born,
-			Herd:    a.Herd,
+			Species:     a.Species,
+			Tame:        a.Tame,
+			Name:        a.Name,
+			Female:      a.Female,
+			HasSex:      a.HasSex,
+			Born:        a.Born,
+			GrowthDelay: a.GrowthDelay,
+			Herd:        a.Herd,
 		},
 		Vitals: Vitals{
 			Injury:     a.Injury,
@@ -98,6 +99,7 @@ func (s Snapshot) State() State {
 		Female:            s.Identity.Female,
 		HasSex:            s.Identity.HasSex,
 		Born:              s.Identity.Born,
+		GrowthDelay:       s.Identity.GrowthDelay,
 		Herd:              s.Identity.Herd,
 		Injury:            s.Vitals.Injury,
 		Hunger:            s.Vitals.Hunger,
