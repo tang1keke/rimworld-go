@@ -497,12 +497,33 @@ func (c *Catalog) DecodeFiles() error {
 	return nil
 }
 
+// pawnIntermediateGlobs are the per-sprite pawn renders .gitignore keeps
+// out of the repository (NG-1): the packed atlas is the committed
+// artifact, and a local copy from an older make art may predate it.
+// TestIntermediateGlobsMatchGitignore keeps the two lists equal.
+var pawnIntermediateGlobs = [...]string{"*_m_thin_*", "*_m_heavy_*", "*_f_thin_*", "*_f_avg_*", "*_f_heavy_*"}
+
+// Intermediate reports whether name, a file in family's metadata or
+// generated directory, is a git-ignored NG-1 intermediate render.
+func Intermediate(family, name string) bool {
+	if family != "pawn" {
+		return false
+	}
+	for _, g := range pawnIntermediateGlobs {
+		if ok, _ := filepath.Match(g, name); ok {
+			return true
+		}
+	}
+	return false
+}
+
 // Index reads every world sprite's metadata like Load
 // but decodes no pixels: each sprite is decoded the first time the
 // catalog hands it out. Tests use it; key lookups (has) never decode.
 // preferFiles serves a packed family's sprites from their own files where
 // they still exist (cheap to decode one by one) instead of cutting whole
-// atlas pages; the key set is the same either way.
+// atlas pages; the key set is the same either way. Git-ignored
+// intermediates (Intermediate) are never preferred: they may be stale.
 func Index(root string, preferFiles bool) (*Catalog, error) {
 	c := &Catalog{Sprites: map[string]*Sprite{}, Tinted: map[TintKey]*ebiten.Image{},
 		Normals: map[*ebiten.Image]*ebiten.Image{}, mem: &artMem{}}
@@ -540,7 +561,7 @@ func Index(root string, preferFiles bool) (*Catalog, error) {
 			return nil, err
 		}
 		for _, f := range files {
-			if !strings.HasSuffix(f.Name(), ".yaml") {
+			if !strings.HasSuffix(f.Name(), ".yaml") || (isPacked && Intermediate(fam.Name(), f.Name())) {
 				continue
 			}
 			raw, err := os.ReadFile(filepath.Clean(filepath.Join(metaRoot, fam.Name(), f.Name())))

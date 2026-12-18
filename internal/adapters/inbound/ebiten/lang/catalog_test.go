@@ -117,6 +117,25 @@ func TestVerbs(t *testing.T) {
 	if !sameVerbs("%s ate %d", "%[2]d: %[1]s") || sameVerbs("%d", "%s") || sameVerbs("%d", "") {
 		t.Fatal("sameVerbs")
 	}
+	if got := verbs("Crops 40% faster. Light 30%의 빛."); len(got) != 0 {
+		t.Fatalf("literal percentages parsed as format verbs: %q", got)
+	}
+	if !sameVerbs("40% faster", "40% 빨리 자랍니다") || !sameVerbs("%d at 30% speed", "속도 30%에서 %d") {
+		t.Fatal("literal percentages must not interfere with actual format verbs")
+	}
+	if !sameVerbs("wrapped %w, octal %O", "%O 진법, %w 오류") ||
+		!sameVerbs("Amount % d", "수량 % d") {
+		t.Fatal("valid format verbs and their flags remain protected")
+	}
+	if got := verbs("Amount % d, tip 40% faster, 15%%, 10%d"); !slices.Equal(got, []string{" d", "d"}) {
+		t.Fatalf("space flag, format next to a digit or escaped percent mishandled: %q", got)
+	}
+	if sameVerbs("Charting the world… %d%%", "%d%%, 10% done") {
+		t.Fatal("a formatted translation must escape literal percentages")
+	}
+	if !sameVerbs("Charting the world… %d%%", "%d%%, 10%% done") {
+		t.Fatal("escaped percentage changed the format arguments")
+	}
 }
 
 // TestShippedCatalogsLoad: every file in assets/lang loads, and none

@@ -23,10 +23,17 @@
 - **Not covered:** every other sound in the game is original and made in code: the effects and generic animal placeholders (`cmd/audiogen`) and the music (`cmd/audiogen -music`).
 - **License:** the Apache-2.0 model licence puts no restriction on the generated audio.
 
+## Noto Sans CJK KR (Korean glyph subset)
+
+- **Project:** [Noto Sans CJK](https://github.com/notofonts/noto-cjk), font face KR, release 2.004.
+- **License:** SIL Open Font License 1.1. The notice and license text are in [NotoSansCJK-OFL.txt](third_party/fonts/NotoSansCJK-OFL.txt).
+- **Use:** Bundled static Regular (400) and SemiBold (600) Korean subsets are glyph fallbacks for the existing Noto Sans Latin faces and is not selected for Latin-only UI.
+- **Changes:** Subsets produced with fontTools from the Noto Sans CJK KR face with the original variable weight axis instantiated at 400 and 600, then subsetted to Korean UI characters. The subset retains complete modern Hangul syllables, Hangul Jamo and characters in the shipped Korean catalog.
+
 ## Noto Sans
 
 - **Project:** [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) by the Noto Project Authors
-- **License:** SIL Open Font License 1.1. The full text is in [`internal/adapters/inbound/ebiten/gfx/fontdata/OFL.txt`](internal/adapters/inbound/ebiten/gfx/fontdata/OFL.txt).
+- **License:** SIL Open Font License 1.1. The full text is in [`third_party/fonts/OFL.txt`](third_party/fonts/OFL.txt).
 - **What:** `NotoSans-Regular.ttf` and `NotoSans-SemiBold.ttf` (hinted static builds from the notofonts release site), embedded unmodified as the interface font (NG-1).
 
 ## Docs tooling

@@ -33,6 +33,7 @@ Related commands and notes:
 
 - `make fps` is the repeatable probe: the grown 500×500 colony at 3× speed, zoom 0.1 and 0.8, in a floating display-sized window with vsync off (`-vsync=false`), logged to `bin/fps-<tag>.log`. A 30 Hz or occluded display caps the fps number, so compare the `work` line there.
 - The probe's report ends with the Go heap and the art memory (sprites freed, prewarm, tint bakes).
+- `make bench` runs the headless Go benchmarks (simulation, domain, saves, script hosts; `BENCH=TickGrown` narrows them). CodSpeed runs the same packages in walltime mode on every push to `main` and every pull request (`.github/workflows/codspeed.yml`) and reports the benchmarks that got slower on the pull request; history is at https://app.codspeed.io/arxdsilva/rimworld-go.
 - `go run ./cmd/benchmark` prints per-tick percentiles for the grown colony at 120, 250 and 500 tiles a side, with a `views` row for the read model.
 - In the game, Options › Graphics › Performance overlay shows fps, 1% low, frame, update and draw time, the sim rate and memory in a small box by the resources.
 
