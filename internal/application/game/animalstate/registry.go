@@ -31,6 +31,9 @@ type Registry struct {
 	handlingPages     groupPage[animal.Handling]
 	reproductionPages groupPage[animal.Reproduction]
 	medicalPages      groupPage[animal.Medical]
+	// threatVer is ThreatVer's count (never saved: a load builds a new
+	// registry, whose identity keys the foe index).
+	threatVer uint64
 }
 
 func New() *Registry {
@@ -48,6 +51,11 @@ func New() *Registry {
 	}
 }
 
+// SetProbe installs p to count visits to the active animals (the view
+// store every lookup and walk goes through); nil removes it. Tests only,
+// between ticks (component.Probe).
+func (r *Registry) SetProbe(p *component.Probe) { r.views.SetProbe(p) }
+
 func (r *Registry) Has(id entity.EntityID) bool { return r.views.Has(id) }
 func (r *Registry) Len() int                    { return r.views.Len() }
 
@@ -64,11 +72,34 @@ func (r *Registry) Get(id entity.EntityID) (animal.State, bool) {
 	return view.State(), true
 }
 
+// ThreatVer moves whenever an animal could have become a foe candidate
+// (checklist 40.4): on Set of a new id, on Set or Assign that changes
+// Mode, Target, Manhunter or Species, and on Delete of a present id. No
+// other write moves it.
+func (r *Registry) ThreatVer() uint64 { return r.threatVer }
+
+// Assign writes s into live (r.Ref(id)) in place, as the think loop's
+// write-back, and moves ThreatVer when Mode, Target, Manhunter or Species
+// changed. The old values are read before the write.
+func (r *Registry) Assign(id entity.EntityID, live *animal.Live, s animal.State) {
+	changed := threatChanged(live, s)
+	live.AssignState(s)
+	if changed {
+		r.threatVer++
+	}
+}
+
+// threatChanged: s differs from live in a field the foe rule reads.
+func threatChanged(live *animal.Live, s animal.State) bool {
+	return live.Mode != s.Mode || live.Target != s.Target || live.Manhunter != s.Manhunter || live.Species != s.Species
+}
+
 func (r *Registry) Set(id entity.EntityID, state animal.State) {
 	if view := r.Ref(id); view != nil {
-		view.AssignState(state)
+		r.Assign(id, view, state)
 		return
 	}
+	r.threatVer++
 	view := &animal.Live{
 		Identity: r.identityPages.next(), Vitals: r.vitalPages.next(),
 		Intent: r.intentPages.next(), Motion: r.motionPages.next(),
@@ -100,6 +131,7 @@ func (r *Registry) Delete(id entity.EntityID) {
 		*view.Handling = animal.Handling{}
 		*view.Reproduction = animal.Reproduction{}
 		*view.Medical = animal.Medical{}
+		r.threatVer++
 	}
 	r.views.Delete(id)
 	r.identities.Delete(id)

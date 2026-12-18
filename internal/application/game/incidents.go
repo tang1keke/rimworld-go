@@ -131,12 +131,14 @@ func (g *Game) scheduleNature(now uint64) {
 }
 
 // threatActive: a hostile is on the map (a standing raider, a manhunter or
-// hive insect, an animal attacking a colonist).
+// hive insect, an animal attacking a colonist). Only the foe candidates
+// (40.4) can be hostile; crowd's FoeIDs self-check proves none is missing.
 func (g *Game) threatActive(now uint64) bool {
+	foes := g.wl.idx.FoeIDs(crowdHost{g}, crowdFoes{g})
 	if standing, _ := g.Raiders(); standing > 0 {
 		return true
 	}
-	for _, id := range g.animalIDs {
+	for _, id := range foes {
 		if a, ok := g.animals.Get(id); ok && (animal.StateEnraged(a, now) || g.hostile(a)) {
 			return true
 		}

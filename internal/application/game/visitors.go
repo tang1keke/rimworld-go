@@ -412,6 +412,7 @@ func (h visitGround) Groups(create bool) *[]visit.Group {
 }
 func (h visitGround) GroupID() uint64 {
 	w := h.g.worldS()
+	h.g.invalidateCreatures() // visit.NewGroup adds members next: pack animals become foe candidates (40.4)
 	w.nextVisitGroup++
 	return w.nextVisitGroup
 }

@@ -8,4 +8,12 @@
 // colonist count is a parameter (DefaultColonists = 20 is the fixed layout,
 // MinColonists = 3 the start kit, more stand outside the colony site); it
 // is part of the memo key and, other than 20, of the cache file name.
+//
+// BuildCrowded adds an idle crowd to Build's colony (AC-4): Crowd.Stacks
+// forbidden item stacks and Crowd.Plants wild berry bushes on the walkable,
+// dry cells outside the colony site, scanned row-major from (0, 0). The
+// stacks are forbidden on the first tick, so nobody hauls them; the plants
+// are never tended. A shortfall of free cells or a negative count is an
+// error, and Crowd{} is exactly Build. It is a test fixture: it is not
+// memoised and adds nothing to the cache files.
 package scenario

@@ -7,6 +7,7 @@ import (
 	"rimworld-go/internal/application/game/saveutil"
 	"slices"
 
+	"rimworld-go/internal/application/game/crowd"
 	"rimworld-go/internal/application/game/forage"
 	"rimworld-go/internal/application/game/herd"
 	"rimworld-go/internal/application/game/rage"
@@ -58,11 +59,13 @@ type wildlifeState struct {
 	herd *herd.Herd
 	rage *rage.Rage // the fight-or-flight brain (handling.go rageOf: built on first use, never saved)
 
-	// idx and food are the per-tick creature and food indexes
-	// (animal_index.go): derived, never saved.
-	idx  creatureIndex
-	food foodIndex
-	ids  []entity.EntityID // phaseAnimals' scratch copy of animalIDs
+	// idx and food are the creature (package crowd) and food indexes,
+	// rooms the room map idx's room lists last keyed (animal_index.go):
+	// derived, never saved.
+	idx   crowd.Index
+	food  foodIndex
+	rooms roomSeen
+	ids   []entity.EntityID // phaseAnimals' scratch copy of animalIDs
 }
 
 type burstStamp struct {
@@ -369,7 +372,7 @@ func (g *Game) afterLoadAnimals() {
 // saved detaches the persisted wildlife memory, omitting runtime hosts and
 // indexes (Gob has always ignored those unexported fields).
 func (w wildlifeState) saved(own bool) wildlifeState {
-	w.herd, w.rage, w.idx, w.food, w.ids = nil, nil, creatureIndex{}, foodIndex{}, nil
+	w.herd, w.rage, w.idx, w.food, w.rooms, w.ids = nil, nil, crowd.Index{}, foodIndex{}, roomSeen{}, nil
 	w.Bursts, w.CropRaids = saveutil.OwnSlice(own, w.Bursts), saveutil.OwnSlice(own, w.CropRaids)
 	w.Departs = saveutil.OwnElements(own, w.Departs, func(d departure) departure {
 		d.IDs, d.Last = slices.Clone(d.IDs), slices.Clone(d.Last)
