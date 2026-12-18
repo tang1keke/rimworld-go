@@ -150,7 +150,7 @@ Player population policies · 2026-12-14 · this commit
 ## FOOD-3-feeding-conservation-review
 Animal feeding conservation · 2026-12-14 · this commit
 - Changed: plant growth and carcass resources are debited on actual meals; stale, forbidden and rotten targets are revalidated. Ordinary omnivores eat harvested food, including milk and eggs, and do not graze.
-- Decisions: retain the legacy permille corpse yield at this stage; exact sub-permille debits are a separate saved-resource change. Existing feed thresholds, sharing radius and integer conversion are original tuning.
+- Decisions: retain the legacy permille corpse yield at this stage; exact sub-permille debits are a separate saved-resource change. Existing feed thresholds, sharing radius and integer conversion are original tuning. An egg feeds its layer's egg nutrition. A pen trough defaults to meat unless a penned animal grazes, so hay cannot fill a dog's trough; the trough sweep leaves forbidden stacks alone. Tame tree-eaters skip trees marked for cutting; a frost-stripped tree is food again once its leaves regrow.
 - Save: historical v21 carcass fixture loads; no new saved fields in this change.
 - Boxes: existing FOOD-3 and vanilla **Animal feeding**/**Grazing/foraging** regressions strengthened.
 - Open: exact carcass resource encoding and species metabolism are separate changes.

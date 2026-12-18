@@ -2916,11 +2916,11 @@ substantially larger colonies and maps with lower resource usage.
 ## 40.4 Spatial indexes
 
 -   [x] **Entities at cell** (NG-1: per-cell indexes for plants, buildings, frames and items)
--   [ ] **Pawns in chunk/region**
--   [ ] **Items by category/region**
+-   [x] **Pawns in chunk/region** (2026-11-30: crowd.Index (application/game/crowd/index.go) answers Within, Nearest, At and InRoom for all creatures, scan-equal in scan order, rebuilt lazily at most once a tick; socialPartner uses InRoom (social.go:141); TestCrowdMatchesScan, TestRoomListsMatchScan, TestIndexMatchesScan)
+-   [-] **Items by category/region** (2026-11-30: haul.Ground keeps per-category loose-stack lists (haul/kinds.go Category, NearCategory; TestCategoryMatchesScan, TestNearCategoryMatchesScan); left: hasEdible (tick.go:827) and haulCands (tick.go:1017) stay on their scans, because the cold benches lost (HasEdible/cold 18.3 ms vs scan 1.7 µs; HaulCands/cold 5.66 ms vs 1.63 ms), and no room or region query for items exists)
 -   [x] **Work opportunities** (NG-1: maintained candidate sets for frames, deconstruct and harvest/cut marks, refuel and feed targets)
 -   [x] **Storage destinations** (2026-11-20 audit: game/zones.go storageCell by priority on zone.Stores/haul.Ground; storage_index_test.go)
--   [-] **Hostiles** (threat scans are indexed)
+-   [-] **Hostiles** (threat scans are indexed; 2026-11-30: threatActive (incidents.go:136) answers from a by-bucket hostile set rebuilt when the animal registry's ThreatVer moves (crowd/foes.go:21, animal_index.go:161); TestThreatActiveMatchesScan, TestFoeCandidateSuperset; left: combat target search (AutoEngage, combat/engage.go:33) stays on the creature grid, since the foe set was slower (239 µs vs 77 µs))
 -   [x] **Haulables** (stacks not already in a matching stockpile)
 -   [x] **Medical patients** (2026-11-20 audit: application/game/patients.go sorted patients index (TestPatientsIndexMatchesScan, med_contract_test.go))
 -   [x] **Fires** (2026-11-20 audit: application/game/fire.go reindexFires keeps cell and chunk lookups (fireIndex))
@@ -2939,14 +2939,14 @@ substantially larger colonies and maps with lower resource usage.
 
 ## 40.6 Performance acceptance
 
--   [ ] **100-colonist benchmark**
--   [ ] **500-colonist benchmark**
--   [ ] **1,000-colonist benchmark**
--   [ ] **100k item/plant benchmark**
--   [ ] **1024×1024 map benchmark**
--   [ ] **Long-run heap stability**
+-   [x] **100-colonist benchmark** (2026-11-30: scenario/perf/colony_test.go, TestColony100Budget: 0.154 ms best tick vs 2 ms)
+-   [x] **500-colonist benchmark** (2026-11-30: scenario/perf/colony_test.go, TestColony500FrameBudget: frame p99 about 2.2-3.4 ms vs 16.67 ms)
+-   [-] **1,000-colonist benchmark** (2026-11-30: TestColony1000FrameBudget exists; spec 16.67 ms frame not met sustainably: window means grow about 3, 6, 10 ms and last-window p99 reaches 19-29 ms; asserted only by baseline guards, last-window mean <= 21 ms and last/first ratio <= 6; PERF-018, finding colony1000-tick-growth)
+-   [x] **100k item/plant benchmark** (2026-11-30: scenario/scale_accept_test.go, TestCrowd100kBudget, TestCrowdTickCostFlat)
+-   [x] **1024×1024 map benchmark** (2026-11-30: scenario/scale_accept_test.go, TestMap1024, TestMapScalingPerCell)
+-   [x] **Long-run heap stability** (2026-11-30: scenario/perf/heap_test.go, TestHeapStable; tolerance has about 4 MiB absolute slack, PERF-018)
 -   [x] **No goroutine-per-pawn/entity** (2026-11-20 audit: arch/gostmt_test.go TestNoGoStatementsInSim)
--   [ ] **No hidden full-world scans in hot phases**
+-   [x] **No hidden full-world scans in hot phases** (2026-11-30: game/scan_budget_test.go, TestNoFullScans with an allowlist: the two GAR-010/#534 entries and three recorded findings, PERF-018)
 
 ------------------------------------------------------------------------
 

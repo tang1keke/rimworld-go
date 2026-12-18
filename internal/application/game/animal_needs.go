@@ -441,7 +441,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 		_, nutrition := forage.BrowseBite(p, a.Tame)
 		switch {
 		case diet == animal.Dendrovore:
-			if forage.TreeFood(p) > 0 {
+			if forage.TreeFood(p, uint64(g.clock.Now())) > 0 {
 				tree.OfferNearest(animal.FeedTree, pid, p.X, p.Y, d)
 			}
 		case nutrition > 0 && p.Zone && plant.DefOf(p.Species).Crop:
@@ -511,7 +511,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 				b.Offer(animal.TierFeed, t, 0, d, meal(animal.StackNutrition(st)), forage.RankCarcass)
 			case !st.Rotten() && animal.FeedValue(diet, st.Kind) > 0:
 				t.Kind = animal.FeedItem
-				per := g.meal(a, now, animal.StackNutrition(st))
+				per := g.meal(a, now, animal.StackFeedValue(diet, st))
 				b.Offer(animal.FoodTier(st.Kind), t, 0, d, min(per*st.Qty, need), forage.RankItem)
 			}
 			return true
@@ -536,7 +536,7 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 			}
 			if diet == animal.Dendrovore {
 				t.Kind = animal.FeedTree
-				if food := forage.TreeFood(p); food > 0 {
+				if food := forage.TreeFood(p, now); food > 0 && !p.Cut {
 					b.Offer(animal.TierFeed, t, 0, weapon.Distance(pos.X, pos.Y, p.X, p.Y), meal(food), forage.RankPlant)
 				}
 			} else if _, food := forage.BrowseBite(p, true); food > 0 {
@@ -710,7 +710,7 @@ func (g *Game) feedThere(id entity.EntityID, a *animal.State, t animal.FeedTarge
 			}
 		}
 		if t.Kind == animal.FeedTree {
-			return diet == animal.Dendrovore && (!a.Tame || !p.Cut && !p.Designated) && forage.TreeFood(p) > 0
+			return diet == animal.Dendrovore && (!a.Tame || !p.Cut && !p.Designated) && forage.TreeFood(p, uint64(g.clock.Now())) > 0
 		}
 		_, food := forage.BrowseBite(p, a.Tame)
 		return diet.Plants() && food > 0
@@ -794,7 +794,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		return
 	case animal.FeedItem:
 		st, _ := g.stacks.Get(t.ID)
-		per := g.meal(a, now, animal.StackNutrition(st))
+		per := g.meal(a, now, animal.StackFeedValue(diet, st))
 		if per <= 0 {
 			return
 		}

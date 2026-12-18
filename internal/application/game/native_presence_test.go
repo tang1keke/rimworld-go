@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"rimworld-go/internal/application/game/combat"
+	"rimworld-go/internal/application/game/crowd"
 	"rimworld-go/internal/application/game/herd"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/weapon"
@@ -50,9 +51,9 @@ func TestNativePresenceMatchesOriginalSearch(t *testing.T) {
 		return found
 	}
 	oldNear := func(x, y, r int, who combat.Who, buf []combat.Seen) []combat.Seen {
-		g.creatures().grid.Each(x, y, r+1, func(e idxEntry) bool {
-			if p, ok := g.positions.Get(e.id); ok && e.kind&uint8(who) != 0 && weapon.Distance(x, y, p.X, p.Y) <= r {
-				buf = append(buf, combat.Seen{ID: e.id, X: p.X, Y: p.Y})
+		g.wl.idx.Grid(crowdHost{g}).Each(x, y, r+1, func(e crowd.Entry) bool {
+			if p, ok := g.positions.Get(e.ID); ok && e.Kind&uint8(who) != 0 && weapon.Distance(x, y, p.X, p.Y) <= r {
+				buf = append(buf, combat.Seen{ID: e.ID, X: p.X, Y: p.Y})
 			}
 			return true
 		})

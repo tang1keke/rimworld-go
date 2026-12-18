@@ -29,6 +29,7 @@ type Strikes struct {
 	blasts  *Blasts
 	drafts  *Drafts // DEF-4: fire at will and hold position
 	gear    *Gear   // CBT-3: the weapon's make, shield belts, records
+	foes    Foes    // 40.4: the foe-candidate index (rosterFoes when Roles.Foes is nil)
 	// seen is AutoEngage's reused Near buffer (engage.go).
 	seen []Seen
 }

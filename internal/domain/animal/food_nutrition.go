@@ -40,6 +40,15 @@ func StackNutrition(st item.Stack) int {
 	return st.Kind.Nutrition()
 }
 
+// StackFeedValue is one item of stack st as food for diet d; an egg feeds
+// what its layer's egg holds.
+func StackFeedValue(d Diet, st item.Stack) int {
+	if v := FeedValue(d, st.Kind); v <= 0 || st.Kind != item.Egg {
+		return v
+	}
+	return StackNutrition(st)
+}
+
 // EdibleCorpse reports a carcass a malnourished pawn may eat (wiki:
 // Malnutrition: anything, corpses too): an animal's, not rotten, never a
 // mechanoid's wreck. Human corpses stay uneaten (cannibals are FOOD-4's).
