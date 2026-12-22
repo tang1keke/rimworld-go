@@ -46,26 +46,26 @@ func TestQuadrupedLosingLegMovesSlower(t *testing.T) {
 	t.Parallel()
 	whole := State{Species: TimberWolf, Body: legsGone()}
 	lame := State{Species: TimberWolf, Body: legsGone(body.QLegFL)}
-	if whole.Moving() != 1000 || lame.Moving() != 750 {
-		t.Fatalf("moving: whole %d, on three legs %d", whole.Moving(), lame.Moving())
+	if StateMoving(whole) != 1000 || StateMoving(lame) != 750 {
+		t.Fatalf("moving: whole %d, on three legs %d", StateMoving(whole), StateMoving(lame))
 	}
 	st := DefOf(TimberWolf).StepTicks
-	if whole.Step() != st || lame.Step() != (st*4+2)/3 {
-		t.Fatalf("step: whole %d (want %d), lame %d (want %d)", whole.Step(), st, lame.Step(), (st*4+2)/3)
+	if StateStep(whole) != st || StateStep(lame) != (st*4+2)/3 {
+		t.Fatalf("step: whole %d (want %d), lame %d (want %d)", StateStep(whole), st, StateStep(lame), (st*4+2)/3)
 	}
 	lame.Mode = Flee
-	if f := DefOf(TimberWolf).FleeStep; lame.Step() <= f {
-		t.Fatalf("a lame wolf flees slower too: %d vs %d", lame.Step(), f)
+	if f := DefOf(TimberWolf).FleeStep; StateStep(lame) <= f {
+		t.Fatalf("a lame wolf flees slower too: %d vs %d", StateStep(lame), f)
 	}
 	if lame.DownsNow() {
 		t.Fatal("three legs still carry it")
 	}
 	gone := State{Species: TimberWolf, Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL, body.QLegHR)}
-	if gone.Moving() != 0 || !gone.DownsNow() {
-		t.Fatalf("no legs: moving %d, down %v", gone.Moving(), gone.DownsNow())
+	if StateMoving(gone) != 0 || !gone.DownsNow() {
+		t.Fatalf("no legs: moving %d, down %v", StateMoving(gone), gone.DownsNow())
 	}
-	if gone.Step() != (st*1000+DownMoving-1)/DownMoving {
-		t.Fatalf("the step slows no further than DownMoving: %d", gone.Step())
+	if StateStep(gone) != (st*1000+DownMoving-1)/DownMoving {
+		t.Fatalf("the step slows no further than DownMoving: %d", StateStep(gone))
 	}
 }
 
@@ -84,7 +84,7 @@ func TestAnimalMovingDownNoFlap(t *testing.T) {
 		if i%2 == 0 {
 			s.Body.Wounds = hurt
 		}
-		m := s.Moving()
+		m := StateMoving(s)
 		if (i%2 == 0) != (m < DownMoving) || m >= UpMoving {
 			t.Fatalf("step %d: moving %d", i, m)
 		}
@@ -92,7 +92,7 @@ func TestAnimalMovingDownNoFlap(t *testing.T) {
 		case s.DownsNow():
 			s.Downed = true
 			changes++
-		case s.StandsUp():
+		case StateStandsUp(s):
 			s.Downed = false
 			changes++
 		}
@@ -102,7 +102,7 @@ func TestAnimalMovingDownNoFlap(t *testing.T) {
 	}
 	// standing between the lines, it stays up
 	up := State{Species: TimberWolf, Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL)}
-	if m := up.Moving(); m < DownMoving || m >= UpMoving || up.DownsNow() {
+	if m := StateMoving(up); m < DownMoving || m >= UpMoving || up.DownsNow() {
 		t.Fatalf("between the lines (%d) a standing animal stays up", m)
 	}
 }

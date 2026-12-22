@@ -47,6 +47,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | ARCH-010-path-stage-pool | Animal repaths as a decide-then-apply path stage on an 8-lane pool (GAR-035, GAR-031) | 2026-11-08 | [ARCH.md](ARCH.md#arch-010-path-stage-pool) |
 | ARCH-019-core-animal-save-canonical | Grouped animal ownership and deterministic canonical saves | 2026-11-25 | [ARCH.md](ARCH.md#arch-019-core-animal-save-canonical) |
 | ARCH-020-core-native-path-stage | Native path planning and allocation reduction | 2026-11-25 | [ARCH.md](ARCH.md#arch-020-core-native-path-stage) |
+| ARCH-021-animal-state-record | Detached animal record carries four methods | 2026-12-22 | [ARCH.md](ARCH.md#arch-021-animal-state-record) |
 | ART-000-agent-pipeline-integration | Art spec wired into the agent pipeline | 2026-09-08 | [ART.md](ART.md#art-000-agent-pipeline-integration) |
 | ART-001-vendor-pack-renderer | CC0 vendor character pack in the renderer | 2026-09-08 | [ART.md](ART.md#art-001-vendor-pack-renderer) |
 | ART-002-presentation-animation-clock | Presentation animation clock | 2026-09-08 | [ART.md](ART.md#art-002-presentation-animation-clock) |

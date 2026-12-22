@@ -33,7 +33,7 @@ func step(c Animals, h *fakeHost, a *animal.State, now uint64) bool {
 		switch {
 		case a.DownsNow():
 			a.Downed, h.downed = true, true
-		case a.StandsUp():
+		case animal.StateStandsUp(*a):
 			a.Downed, h.stands = false, true
 		}
 	}
@@ -84,7 +84,7 @@ func TestInsectSlowsAndMachineFeelsNothing(t *testing.T) {
 	if body.ExposureSev(bug.Body, body.CondHypothermicSlowdown) != 1000 || body.ExposureSev(bug.Body, body.CondHypothermia) != 0 {
 		t.Error("the insect's cold is the slowdown")
 	}
-	if bug.Step() <= animal.DefOf(animal.HiveBeetle).StepTicks {
+	if animal.StateStep(*bug) <= animal.DefOf(animal.HiveBeetle).StepTicks {
 		t.Error("slowed: its step takes longer")
 	}
 	mech := &animal.State{Species: animal.Harrow}

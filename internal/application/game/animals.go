@@ -133,7 +133,7 @@ func (g *Game) phaseAnimals() {
 
 // thinkAnimal normalizes direct callers, then runs normal animal reflexes.
 func (g *Game) thinkAnimal(id entity.EntityID, a *animal.State, now uint64) {
-	a.Normalise(uint64(id)) // fixtures and direct invocations also normalize
+	animal.NormaliseState(a, uint64(id)) // fixtures and direct invocations also normalize
 	thinkAnimalReady(g, id, a, now)
 }
 
@@ -345,7 +345,7 @@ func (g *Game) moveAnimal(id entity.EntityID, m motionRec, now uint64) {
 			g.stepAnimal(id, ar, &a, &m, from, alt, now)
 			return
 		}
-		a.RetryAt = now + uint64(a.Step()) // stood still: pause a step before replanning
+		a.RetryAt = now + uint64(animal.StateStep(a)) // stood still: pause a step before replanning
 		g.animals.Assign(id, ar, a)
 		return
 	}
@@ -372,8 +372,8 @@ func (g *Game) stepAnimal(id entity.EntityID, live *animal.Live, a *animal.State
 	g.stainStep(id, from) // stains.go: a bleeding animal drips
 	// the gait is chosen as the step starts and stays with it (PLAY-022:
 	// a mode change mid-step never changes this step's ticks or label)
-	a.StepGait = a.GaitAt(now)
-	m.stepped(now, g.weatherSlow(to.X, to.Y, a.StepCostAt(a.StepGait, isDiagonal(from, to))))
+	a.StepGait = animal.StateGaitAt(*a, now)
+	m.stepped(now, g.weatherSlow(to.X, to.Y, animal.StateStepCostAt(*a, a.StepGait, isDiagonal(from, to))))
 	g.motion.Set(id, *m)
 	g.animals.Assign(id, live, *a)
 	if t := g.combat.Traps; t.Victim(*a) && t.At(to.X, to.Y) != 0 { // one object lookup: no building scan

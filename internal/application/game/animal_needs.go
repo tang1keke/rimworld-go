@@ -103,7 +103,7 @@ func sleeping(a animal.State) bool { return a.Mode == animal.Rest && a.PathI >= 
 // refills asleep, food then drains at half speed) and starves an animal
 // with no food left; false when the animal starved to death.
 func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
-	a.Normalise(uint64(id))
+	animal.NormaliseState(a, uint64(id))
 	if (now+uint64(id))%animal.DecideEvery == 0 { // TEMP-3: exposure on its decision tick (game/bodytemp; heat.go chillHost)
 		switch (bodytemp.Animals{H: chillHost{g}, L: g.exposure}).Step(id, a, now) {
 		case bodytemp.Died:

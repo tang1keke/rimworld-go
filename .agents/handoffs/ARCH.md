@@ -122,3 +122,10 @@ Native path planning and allocation reduction · 2026-11-25 · this commit
 - HUD: no new UI; existing position/jobs reflect the same native outcomes.
 - Boxes: GAME_ARCHITECTURE_GAP GAR-035 partial (ordinary job-start searches remain serial); no new spec-backlog issue closure claimed.
 - Open: GAR-035 job-start search stage; no duplicate worker or separate scheduler introduced.
+
+## ARCH-021-animal-state-record
+Detached animal record carries four methods · 2026-12-22 · this commit
+- Changed: eleven `animal.State` methods (moving, blood loss, standing up, hunger, steps, gaits, normalising) are package functions `State*` and `NormaliseState`; `Enraged`, `HP`, `Dead` and `DownsNow` stay methods. No behaviour, save or HUD change.
+- Decisions: `State` is the detached record beside `Live`, so it counts as a data record under SOLID_GO.md §8 (fewer than 5 methods). The four kept methods have the most call sites.
+- Limits: budget line `fields animal.State 60` deleted; a fifth method on `State` brings the field limit back.
+- Boxes: none: structural change only.

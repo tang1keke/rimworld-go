@@ -529,7 +529,9 @@ type FeedTarget struct {
 	X, Y int
 }
 
-// State is one living animal.
+// State is one living animal as a detached record. Only its vital checks
+// (Enraged, HP, Dead, DownsNow) are methods; other rules on a record are
+// the State* functions, and an active animal's are on Live.
 type State struct {
 	Species  Species
 	Injury   int
@@ -685,17 +687,17 @@ const (
 	UpConsciousness   = 350
 )
 
-// bloodLoss is the animal's blood loss, permille (0 without a body).
-func (s State) bloodLoss() int32 {
+// stateBloodLoss is the animal's blood loss, permille (0 without a body).
+func stateBloodLoss(s State) int32 {
 	if s.Body == nil {
 		return 0
 	}
 	return s.Body.BloodLoss
 }
 
-// Moving is the animal's moving capacity, permille (1000 without a body):
-// its legs, spine, pain and blood (body.Capacity).
-func (s State) Moving() int32 {
+// StateMoving is the animal's moving capacity, permille (1000 without a
+// body): its legs, spine, pain and blood (body.Capacity).
+func StateMoving(s State) int32 {
 	if s.Body == nil {
 		return 1000
 	}
@@ -708,51 +710,51 @@ func (s State) DownsNow() bool {
 	if s.Downed || s.Dead() || IsMech(s.Species) { // a machine fights on until it breaks (DEF-4)
 		return false
 	}
-	return s.Injury*100 >= DefOf(s.Species).MaxHP*DownInjuryPct || s.bloodLoss() >= DownBloodLoss || s.Moving() < DownMoving ||
+	return s.Injury*100 >= DefOf(s.Species).MaxHP*DownInjuryPct || stateBloodLoss(s) >= DownBloodLoss || StateMoving(s) < DownMoving ||
 		s.Body != nil && s.Body.Capacity(body.Consciousness) < DownConsciousness
 }
 
-// StandsUp reports a downed animal well enough to stand again.
-func (s State) StandsUp() bool {
-	return s.Downed && s.Injury*100 <= DefOf(s.Species).MaxHP*UpInjuryPct && s.bloodLoss() < UpBloodLoss && s.Moving() >= UpMoving &&
+// StateStandsUp reports a downed animal well enough to stand again.
+func StateStandsUp(s State) bool {
+	return s.Downed && s.Injury*100 <= DefOf(s.Species).MaxHP*UpInjuryPct && stateBloodLoss(s) < UpBloodLoss && StateMoving(s) >= UpMoving &&
 		(s.Body == nil || s.Body.Capacity(body.Consciousness) >= UpConsciousness)
 }
 
-// Hungry reports whether a predator wants to hunt: its food is below
+// StateHungry reports whether a predator wants to hunt: its food is below
 // FeedStart (or, in a save from before needs, it went HungerTicks without
 // a meal).
-func (s State) Hungry() bool {
+func StateHungry(s State) bool {
 	d := DefOf(s.Species)
 	return d.Predator && (s.Hunger >= d.HungerTicks || s.HasSex && s.Food < FeedStart)
 }
 
-// Step is the ticks per tile for the current mode, slowed by a hurt body
-// (MED-13: at its Moving capacity, never below DownMoving, where it goes
-// down): a quadruped on three legs takes a third longer.
-func (s State) Step() int {
+// StateStep is the ticks per tile for the current mode, slowed by a hurt
+// body (MED-13: at its moving capacity, never below DownMoving, where it
+// goes down): a quadruped on three legs takes a third longer.
+func StateStep(s State) int {
 	d := DefOf(s.Species)
 	st := d.StepTicks
 	if s.Mode == Flee && d.FleeStep > 0 {
 		st = d.FleeStep
 	}
-	return s.slowedByBody(st)
+	return stateSlowedByBody(s, st)
 }
 
-// slowedByBody is st ticks a tile, slowed by a hurt body (MED-13).
-func (s State) slowedByBody(st int) int {
+// stateSlowedByBody is st ticks a tile, slowed by a hurt body (MED-13).
+func stateSlowedByBody(s State, st int) int {
 	if s.Body != nil {
-		if m := s.Moving(); m < 1000 {
+		if m := StateMoving(s); m < 1000 {
 			st = (st*1000 + int(max(m, DownMoving)) - 1) / int(max(m, DownMoving))
 		}
 	}
 	return st
 }
 
-// StepCost is the ticks for one step in the current mode: Step()
-// straight, Step() * 1.414 (rounded) diagonally, so diagonals are no
-// faster than straights.
-func (s State) StepCost(diagonal bool) int {
-	st := s.Step()
+// StateStepCost is the ticks for one step in the current mode: StateStep
+// straight, times 1.414 (rounded) diagonally, so diagonals are no faster
+// than straights.
+func StateStepCost(s State, diagonal bool) int {
+	st := StateStep(s)
 	if diagonal {
 		return (st*1414 + 500) / 1000
 	}

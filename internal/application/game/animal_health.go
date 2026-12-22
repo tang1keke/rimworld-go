@@ -170,7 +170,7 @@ func (g *Game) checkAnimalDowned(id entity.EntityID, a *animal.State, now uint64
 	case a.DownsNow():
 		g.downAnimal(id, a, now)
 		return true
-	case a.StandsUp():
+	case animal.StateStandsUp(*a):
 		a.Downed, a.DownedTick = false, 0
 		g.care.Rest.RecoveredAnimal(id)
 		a.Mode, a.Path, a.PathI = animal.Wander, nil, 0

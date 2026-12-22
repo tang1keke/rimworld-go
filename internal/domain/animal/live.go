@@ -262,7 +262,7 @@ func (a *Live) StepCostAt(g Gait, diagonal bool) int {
 
 func (a *Live) Normalise(id uint64) {
 	state := a.State()
-	state.Normalise(id)
+	NormaliseState(&state, id)
 	s := SnapshotFromState(state)
 	*a.Identity, *a.Vitals = s.Identity, s.Vitals
 }

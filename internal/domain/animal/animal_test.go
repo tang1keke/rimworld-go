@@ -19,15 +19,15 @@ func TestSpeciesRules(t *testing.T) {
 	if !s.Dead() || s.HP() != 0 {
 		t.Fatal("dead at zero hp")
 	}
-	if s.Hungry() {
+	if StateHungry(s) {
 		t.Fatal("grazers never hunt")
 	}
 	w := State{Species: Ridgewolf, Hunger: DefOf(Ridgewolf).HungerTicks}
-	if !w.Hungry() {
+	if !StateHungry(w) {
 		t.Fatal("wolf hungry after HungerTicks")
 	}
 	s.Mode = Flee
-	if s.Step() >= DefOf(Dustbuck).StepTicks {
+	if StateStep(s) >= DefOf(Dustbuck).StepTicks {
 		t.Fatal("fleeing dustbucks run faster")
 	}
 	if sp, ok := ParseSpecies("ridgewolf"); !ok || sp != Ridgewolf {
@@ -59,10 +59,10 @@ func TestStepCostScalesDiagonals(t *testing.T) {
 		{State{Species: Dustbuck, Mode: Flee}, 10, 14}, // round(10 * 1.414)
 	}
 	for _, c := range cases {
-		if got := c.s.StepCost(false); got != c.straight {
+		if got := StateStepCost(c.s, false); got != c.straight {
 			t.Errorf("%v straight: %d, want %d", c.s.Species, got, c.straight)
 		}
-		if got := c.s.StepCost(true); got != c.diagonally {
+		if got := StateStepCost(c.s, true); got != c.diagonally {
 			t.Errorf("%v diagonal: %d, want %d", c.s.Species, got, c.diagonally)
 		}
 	}
@@ -98,15 +98,15 @@ func TestDownedThresholds(t *testing.T) {
 		t.Fatal("at 70% injury it goes down")
 	}
 	s.Downed = true
-	if s.DownsNow() || s.StandsUp() {
+	if s.DownsNow() || StateStandsUp(s) {
 		t.Fatal("down already; too hurt to stand")
 	}
 	s.Injury = hp * UpInjuryPct / 100
-	if !s.StandsUp() {
+	if !StateStandsUp(s) {
 		t.Fatal("at 50% injury it stands")
 	}
 	s.Body = &body.Body{BloodLoss: UpBloodLoss}
-	if s.StandsUp() {
+	if StateStandsUp(s) {
 		t.Fatal("moderate blood loss keeps it down")
 	}
 	s = State{Species: Dustbuck, Body: &body.Body{BloodLoss: DownBloodLoss}}
