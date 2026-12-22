@@ -53,14 +53,18 @@ func TestLegacyCarcassAndPartialMealRoundTrip(t *testing.T) {
 	a.Food = animal.Full - 1000
 	g.eat(id, &a, animal.FeedTarget{Kind: animal.FeedCarcass, ID: c, X: 12, Y: 10}, uint64(g.Tick()))
 	st, ok := g.stacks.Get(c)
-	if !ok || a.Food != animal.Full || st.Yield == 0 || animal.StackNutrition(st) >= before || st.Yield >= old.Yield {
+	if !ok || a.Food != animal.Full || st.Yield != old.Yield || animal.StackNutrition(st) >= before {
 		t.Fatalf("partial meal: food %d body %+v", a.Food, st)
 	}
-	spent := before - animal.StackNutrition(st)
-	days := animal.AgeDays(a.Born, uint64(g.Tick()), a.Species, g.clock.Calendar())
-	quantum := animal.CarcassFood(animal.Cow)/1000 + 1
-	if animal.MealAt(a.Species, days, spent) < 1000 || animal.MealAt(a.Species, days, max(0, spent-quantum)) >= 1000 {
-		t.Fatalf("nutrition debit %d exceeds one yield quantum beyond the meal", spent)
+	// wiki: Husky, Saturation (FOOD-3): a full adult bar is 0.86
+	// nutrition, so a tenth of it is exactly 860 units.
+	if spent := before - animal.StackNutrition(st); spent != 860 {
+		t.Fatalf("nutrition debit %d, want 860", spent)
+	}
+	wasMeat, wasLeather := animal.Butcher(old)
+	meat, leather := animal.Butcher(st)
+	if meat.Qty >= wasMeat.Qty || leather > wasLeather {
+		t.Fatalf("butcher output after the meal: %d/%d, before %d/%d", meat.Qty, leather, wasMeat.Qty, wasLeather)
 	}
 	var buf bytes.Buffer
 	if err := g.Save(&buf, "partial carcass"); err != nil {
@@ -71,7 +75,7 @@ func TestLegacyCarcassAndPartialMealRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, after := alCarcass(t, h, animal.Cow, 12, 10)
-	if animal.StackNutrition(after) != animal.StackNutrition(st) || after.Yield != st.Yield {
+	if animal.StackNutrition(after) != animal.StackNutrition(st) || after.Yield != st.Yield || after.Eaten != st.Eaten {
 		t.Fatalf("reload changed body %+v -> %+v", st, after)
 	}
 }
@@ -89,7 +93,7 @@ func TestPackMealConservesCarcassNutrition(t *testing.T) {
 	g.eat(first, &a, a.Feed, uint64(g.Tick()))
 	afterB := animalOf(g, second)
 	st, ok := g.stacks.Get(c)
-	if !ok || a.Food != animal.Full || afterB.Food != animal.Full || st.Yield == 0 || animal.StackNutrition(st) >= available {
+	if !ok || a.Food != animal.Full || afterB.Food != animal.Full || st.Yield != old.Yield || animal.StackNutrition(st) >= available {
 		t.Fatalf("shared meal: %d %d, body %+v", a.Food, afterB.Food, st)
 	}
 	debit := func(s animal.State, gain int) int {
@@ -103,7 +107,7 @@ func TestPackMealConservesCarcassNutrition(t *testing.T) {
 	}
 	// Independently find each minimum sufficient integer meal; all remaining raw nutrition must be physical.
 	want := debit(a, animal.Full-2000) + debit(b, afterB.Food-b.Food)
-	if spent := available - animal.StackNutrition(st); spent < want || spent-want > animal.CarcassFood(animal.Cow)/1000+1 {
+	if spent := available - animal.StackNutrition(st); spent != want {
 		t.Fatalf("shared debit %d does not conserve both meals", spent)
 	}
 }
@@ -125,5 +129,19 @@ func TestTameCarcassChoiceUsesRemainingNutrition(t *testing.T) {
 	chosen := firstFeed(g, dog, 2*animal.DecideEvery)
 	if chosen.Feed.Kind != animal.FeedCarcass || chosen.Feed.ID != whole {
 		t.Fatalf("equal-distance carcasses must prefer more remaining food: %+v", chosen.Feed)
+	}
+}
+
+// Taking one body off a stack for a bench keeps what was eaten of it.
+func TestCarriedCarcassKeepsEaten(t *testing.T) {
+	t.Parallel()
+	g := feedField(30, 20)
+	id := g.dropCorpse(animal.Cow, 12, 10)
+	st, _ := g.stacks.Get(id)
+	st.Qty, st.Eaten = 2, 5000
+	g.putStack(id, st)
+	st, _ = g.stacks.Get(craftStock{g}.Carry(7, id, 1))
+	if st.Qty != 1 || st.Eaten != 5000 {
+		t.Fatalf("carried %+v", st)
 	}
 }

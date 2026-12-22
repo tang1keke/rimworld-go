@@ -191,3 +191,14 @@ Tame animals choose carcasses by remaining nutrition · 2026-12-16 · PR #598
 - Proof: the tame carnivore regression presents two equally distant carcasses, with the lower-ID carcass nearly depleted, and checks that the animal starts feeding from the fuller one.
 - Boxes: FOOD-3 partial carcass meal conservation remains complete, with food choice consistent with stored yield.
 - Open: none within the remaining-nutrition score.
+
+## FOOD-3-carcass-group
+Partly eaten carcasses keep their exact nutrition · 2026-12-22 · this commit
+- Changed: a meal takes exactly its nutrition from a carcass instead of rounding what is left down to a permille of the body; butchery gives the uneaten share, rounded to nearest. This closes the open sub-permille note of FOOD-3-carcass-meal-conservation.
+- Decisions: `item.Carcass` groups the two facts of one body: `Yield`, as it died, which a meal no longer changes, and `Eaten`, the nutrition eaten since; `animal.CarcassLeft` derives the rest. Hauling, benches and trade copy the group, and bodies load together only when it is equal.
+- Decisions: `Carcass` is embedded by value, so an older stack's yield loads into it by name (`TestStackKeepsFlatSavesReadable`). `Stack` hashes in its old field order (`item/hash.go`); no hash or golden moved. `statehash.FlatFields` now serves both `Stack` and `animal.State`.
+- Decisions: `statehash.Of` skips a later-added field at zero, as the state hash does. Stack IDs and trade and caravan-split quotes come from `Of` and wait in saved commands, so `Eaten` must not move those of an uneaten stack (`TestPhysicalStackIDsStay`).
+- Save: `SaveVersion` 23, no migration step. An older build would miss the grouped yield and take a calf's carcass for a grown cow's, so it must refuse. `save_schema.txt` lists the grouped paths.
+- HUD: no new view; hunger, food and butchering counts show the remainder.
+- Limits: `item.Stack` stays at 25 fields.
+- Boxes: none: **Animal feeding** and **Grazing/foraging** stay [x].

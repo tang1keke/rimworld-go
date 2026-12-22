@@ -45,7 +45,8 @@ const flatAnimalFields = 60
 func filledAnimal(base int) animal.State {
 	var a animal.State
 	v := reflect.ValueOf(&a).Elem()
-	fields := slices.Clone(a.HashFields()[:flatAnimalFields])
+	kept, _ := a.HashFields()
+	fields := slices.Clone(kept[:flatAnimalFields])
 	slices.SortFunc(fields, func(a, b reflect.StructField) int { return cmp.Compare(a.Name, b.Name) })
 	for i, field := range fields {
 		f, n := v.FieldByIndex(field.Index), base+i+1

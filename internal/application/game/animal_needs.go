@@ -849,7 +849,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 			g.animals.Set(o, m)
 		})
 	}
-	part, survives := forage.PartialCarcass(st, before, left)
+	part, survives := animal.EatCarcass(st, before-left)
 	if !survives {
 		g.takeItems(t.ID, st, 1)
 		return

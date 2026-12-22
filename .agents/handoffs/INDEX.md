@@ -204,6 +204,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | FOOD-3-animals-butchering | Animals, butchering and hunting at RimWorld fidelity | 2026-10-30 | [FOOD.md](FOOD.md#food-3-animals-butchering) |
 | FOOD-3-auto-slaughter-policy-review | Reviewable herd policy and live culling preview | 2026-12-14 | [FOOD.md](FOOD.md#food-3-auto-slaughter-policy-review) |
 | FOOD-3-browse-growth-conservation | Plant browse growth conservation | 2026-12-14 | [FOOD.md](FOOD.md#food-3-browse-growth-conservation) |
+| FOOD-3-carcass-group | Partly eaten carcasses keep their exact nutrition | 2026-12-22 | [FOOD.md](FOOD.md#food-3-carcass-group) |
 | FOOD-3-carcass-meal-conservation | Partial carcass meals | 2026-12-14 | [FOOD.md](FOOD.md#food-3-carcass-meal-conservation) |
 | FOOD-3-carcass-offer-remaining-nutrition | Tame animals choose carcasses by remaining nutrition | 2026-12-16 | [FOOD.md](FOOD.md#food-3-carcass-offer-remaining-nutrition) |
 | FOOD-3-detailed-auto-slaughter-editor | Detailed animal population editor | 2026-12-14 | [FOOD.md](FOOD.md#food-3-detailed-auto-slaughter-editor) |

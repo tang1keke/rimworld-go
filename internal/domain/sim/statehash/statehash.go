@@ -30,12 +30,34 @@ func Of(v any) uint64 {
 	return Bytes(e.buf)
 }
 
-// Flat is a struct that hashes as one flat struct of these fields, in
-// this order, instead of its own: a type that groups fields it once held
-// directly keeps its hash.
-type Flat interface{ HashFields() []reflect.StructField }
+// Flat is a struct that hashes as one flat struct instead of its own: a
+// type that groups fields it once held directly keeps its hash. kept are
+// the fields it had when its hash was frozen, in that order. added came
+// later and hash only when non-zero, in Of too: saved commands hold IDs
+// and quotes made with Of, so a new field must not move them.
+type Flat interface {
+	HashFields() (kept, added []reflect.StructField)
+}
 
 var flatType = reflect.TypeFor[Flat]()
+
+// FlatFields is T's fields for Flat, the ones in the structs it embeds by
+// value among them: kept are those named in order, added the rest.
+func FlatFields[T any](order []string) (kept, added []reflect.StructField) {
+	for _, f := range reflect.VisibleFields(reflect.TypeFor[T]()) {
+		switch {
+		case f.Anonymous || !f.IsExported():
+		case slices.Contains(order, f.Name):
+			kept = append(kept, f)
+		default:
+			added = append(added, f)
+		}
+	}
+	slices.SortFunc(kept, func(a, b reflect.StructField) int {
+		return slices.Index(order, a.Name) - slices.Index(order, b.Name)
+	})
+	return kept, added
+}
 
 // encoder appends a canonical encoding to buf. sparse (OfFields) encodes
 // structs as their non-zero exported fields by name and arrays without
@@ -112,8 +134,12 @@ func (e *encoder) value(v reflect.Value) {
 	case reflect.Struct:
 		t := v.Type()
 		if t.Implements(flatType) {
-			for _, f := range v.Interface().(Flat).HashFields() {
+			kept, added := v.Interface().(Flat).HashFields()
+			for _, f := range kept {
 				e.field(f.Name, v.FieldByIndex(f.Index))
+			}
+			for _, f := range added {
+				e.named(f.Name, v.FieldByIndex(f.Index))
 			}
 		} else {
 			for i := 0; i < v.NumField(); i++ {
@@ -132,12 +158,19 @@ func (e *encoder) value(v reflect.Value) {
 // field encodes a struct field; sparse skips a zero one and names the rest.
 func (e *encoder) field(name string, v reflect.Value) {
 	if e.sparse {
-		if isZero(v) {
-			return
-		}
-		e.tag(2)
-		e.value(reflect.ValueOf(name))
+		e.named(name, v)
+		return
 	}
+	e.value(v)
+}
+
+// named encodes a non-zero field with its name.
+func (e *encoder) named(name string, v reflect.Value) {
+	if isZero(v) {
+		return
+	}
+	e.tag(2)
+	e.value(reflect.ValueOf(name))
 	e.value(v)
 }
 

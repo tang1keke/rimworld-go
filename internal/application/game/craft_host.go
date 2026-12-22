@@ -174,7 +174,7 @@ func (h craftStock) Carry(carrier, stack entity.EntityID, take int) entity.Entit
 	nid := g.entities.Next()
 	g.itemIDs = append(g.itemIDs, nid)
 	g.putStack(nid, item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Carrier: carrier, Rot: st.Rot, Dried: st.Dried,
-		Of: st.Of, DiedAt: st.DiedAt, Animal: st.Animal, Quality: st.Quality, Wear: st.Wear, Stuff: st.Stuff, Yield: st.Yield,
+		Of: st.Of, DiedAt: st.DiedAt, Animal: st.Animal, Quality: st.Quality, Wear: st.Wear, Stuff: st.Stuff, Carcass: st.Carcass,
 		Poison: st.Poison, Ingredients: st.Ingredients, IngredientSpecies: st.IngredientSpecies}) // FOOD-4
 	return nid
 }

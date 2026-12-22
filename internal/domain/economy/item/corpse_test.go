@@ -60,3 +60,12 @@ func TestLegacyCorpsesConvert(t *testing.T) {
 		}
 	}
 }
+
+func TestDifferentlyEatenCorpsesDoNotMerge(t *testing.T) {
+	a := Stack{Kind: CorpseAnimal, Qty: 1, Animal: 3, Carcass: Carcass{Eaten: 70001}}
+	b := a
+	b.Eaten--
+	if SameLoad(a, b) || CanMerge(a, b) || !SameLoad(a, a) {
+		t.Fatal("corpses load together only when equally eaten")
+	}
+}
