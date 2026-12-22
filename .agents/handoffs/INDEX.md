@@ -218,6 +218,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | GEAR-1-gear-facts | Gear tab summary numbers; armour slows the wearer | 2026-11-06 | [GEAR.md](GEAR.md#gear-1-gear-facts) |
 | GEAR-2-gear-tab | The Gear tab as a full equipment screen | 2026-11-06 | [GEAR.md](GEAR.md#gear-2-gear-tab) |
 | GEAR-2-infocard | The read-only Info window | 2026-11-06 | [GEAR.md](GEAR.md#gear-2-infocard) |
+| GEAR-3-apparel-upgrade | Worn garments upgraded within a kind | 2026-12-20 | [GEAR.md](GEAR.md#gear-3-apparel-upgrade) |
 | GEAR-3-outfits-sim | Apparel policies, simulation side | 2026-11-06 | [GEAR.md](GEAR.md#gear-3-outfits-sim) |
 | GEAR-3-outfits-ui | Apparel policies, Assign window | 2026-11-06 | [GEAR.md](GEAR.md#gear-3-outfits-ui) |
 | HAUL-001-batched-delivery | Batched construction delivery | 2026-10-21 | [STORAGE.md](STORAGE.md#haul-001-batched-delivery) |
