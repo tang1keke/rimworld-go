@@ -135,7 +135,7 @@ func (t *Taming) feed(id entity.EntityID, j job.Record) {
 
 // eat feeds stack st to animal a using its current growth stage.
 func eat(h Host, a *animal.State, st item.Stack) {
-	v := animal.MealAt(a.Species, ageDays(h, *a, h.Now()), animal.StackFeedValue(animal.EcologyOf(a.Species).Diet, st)*st.Qty)
+	v := animal.MealAt(a.Species, growthDays(h, *a, h.Now()), animal.StackFeedValue(animal.EcologyOf(a.Species).Diet, st)*st.Qty)
 	a.Food = min(a.Food+v, animal.Full)
 	if a.Food > 0 {
 		a.Starving = 0

@@ -434,3 +434,21 @@ func TestHandFeedingCountsWhatTheStackFeeds(t *testing.T) {
 		}
 	}
 }
+
+// Hand feeding counts and credits a meal by growth, not age.
+func TestHandFeedingReadsGrowth(t *testing.T) {
+	const days = clock.TicksPerDay
+	h := &fakeHost{now: 100 * days}
+	young := animal.State{Identity: animal.Identity{Species: animal.Goat, Born: animal.BornAt(h.now, 2*days)}}
+	delayed := animal.State{Identity: animal.Identity{Species: animal.Goat, Born: animal.BornAt(h.now, 50*days), GrowthLost: 4 * 48 * days}}
+	hay := item.Stack{Kind: item.Hay, Qty: 20}
+	if d, y := portions(h, delayed, hay), portions(h, young, hay); d != y {
+		t.Errorf("portions: %d for the delayed animal, %d for the young one", d, y)
+	}
+	hay.Qty = 1
+	eat(h, &delayed, hay)
+	eat(h, &young, hay)
+	if delayed.Food != young.Food || young.Food == 0 {
+		t.Errorf("meal: %d for the delayed animal, %d for the young one", delayed.Food, young.Food)
+	}
+}

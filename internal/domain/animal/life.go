@@ -79,21 +79,54 @@ func Produces(s Species, female, adult bool) bool {
 	return p != NoProduct && adult && (p != Milk || female)
 }
 
-// ProductPerDay is the permille a producing animal's product fills per
-// day at food f: 1000/ProductDays when fed, half when hungry, a quarter
-// when ravenously hungry (below half of ProductFedFood), nothing when
-// malnourished (wiki: Saturation: 100 / 50 / 25 / 0 %).
-func ProductPerDay(s Species, f int) int {
-	d := LifeOf(s).ProductDays
+// FedQuarters is how fast an animal at food f grows, gestates and fills
+// its product, in quarters of the full rate. wiki: Animals (growth),
+// Saturation (products): hungry half, ravenously hungry (below half of
+// ProductFedFood) a quarter, starving nothing.
+func FedQuarters(f int) int {
 	switch {
-	case d <= 0 || f <= 0:
+	case f <= 0:
 		return 0
 	case f < ProductFedFood/2:
-		return ProductFull / d / 4
+		return 1
 	case f < ProductFedFood:
-		return ProductFull / d / 2
+		return 2
 	}
-	return ProductFull / d
+	return 4
+}
+
+// GrowthDays is the animal's age for its life stage and size: its age in
+// days (AgeDays) less the growth hunger cost it.
+func (i Identity) GrowthDays(now uint64, policy ...clock.CalendarPolicy) int {
+	age := int64(now - i.Born)
+	if i.Born == 0 || age <= 0 {
+		return AgeDays(i.Born, now, i.Species, policy...)
+	}
+	lost := min((i.GrowthLost+3)/4, uint64(age)) // a part of a tick counts whole
+	return AgeDays(i.Born, now-lost, i.Species, policy...)
+}
+
+// Grown reports a grown animal.
+func (i Identity) Grown(now uint64, policy ...clock.CalendarPolicy) bool {
+	return Adult(i.Species, i.GrowthDays(now, policy...))
+}
+
+// LoseGrowth records the growth a young animal at food f misses this tick.
+// An adult of unknown age (Born 0) is grown, so it misses none.
+func (i *Identity) LoseGrowth(f int, now uint64, policy ...clock.CalendarPolicy) {
+	if q := FedQuarters(f); q < 4 && int64(now-i.Born) > 0 && !i.Grown(now, policy...) {
+		i.GrowthLost += uint64(4 - q)
+	}
+}
+
+// ProductPerDay is the permille a producing animal's product fills per
+// day at food f: 1000/ProductDays when fed, less when hungry (FedQuarters).
+func ProductPerDay(s Species, f int) int {
+	d := LifeOf(s).ProductDays
+	if d <= 0 {
+		return 0
+	}
+	return ProductFull / d * FedQuarters(f) / 4
 }
 
 // MatedEggsOf is the egg count one mating is good for.

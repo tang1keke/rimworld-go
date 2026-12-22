@@ -210,6 +210,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | FOOD-3-detailed-cap-map-binding | Detailed animal population policies stay on their opening map | 2026-12-16 | [FOOD.md](FOOD.md#food-3-detailed-cap-map-binding) |
 | FOOD-3-feeding-conservation-review | Animal feeding conservation | 2026-12-14 | [FOOD.md](FOOD.md#food-3-feeding-conservation-review) |
 | FOOD-3-five-cap-auto-slaughter | Animal population caps and legacy save admission | 2026-12-14 | [FOOD.md](FOOD.md#food-3-five-cap-auto-slaughter) |
+| FOOD-3-hunger-slows-growth | Hungry young animals grow slower | 2026-12-22 | [FOOD.md](FOOD.md#food-3-hunger-slows-growth) |
 | FOOD-3-population-policy-checklist | Player population policies | 2026-12-14 | [FOOD.md](FOOD.md#food-3-population-policy-checklist) |
 | FOOD-4-cooking-eating | Cooking, preservation and eating | 2026-10-31 | [FOOD.md](FOOD.md#food-4-cooking-eating) |
 | FOOD-5-food-ui | Food UI | 2026-10-31 | [FOOD.md](FOOD.md#food-5-food-ui) |
