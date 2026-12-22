@@ -543,3 +543,34 @@ func TestDressUpgradesToBetterQualitySameKind(t *testing.T) {
 		return false
 	}, id)
 }
+
+// A quality upgrade waits out the slot's cooldown even for a freezing
+// colonist: only dressing for the weather may cut it short.
+func TestDressUpgradeWaitsForCooldownWhenFreezing(t *testing.T) {
+	t.Parallel()
+	g, id := dressGame(t, 24, 10, -600) // below the parka's band
+	spawn := func(x int, l quality.Level) entity.EntityID {
+		sid, _ := g.SpawnStack(item.Parka, 1, x, 2)
+		st, _ := g.stacks.Get(sid)
+		st.Quality = quality.Stored(l)
+		g.putStack(sid, st)
+		return sid
+	}
+	poor := spawn(4, quality.Poor)
+	st, _ := g.stacks.Get(poor)
+	outfitOf(g).Wear(id, poor, st, false)
+	good := spawn(6, quality.Good)
+	if !outfitOf(g).Cooling(id, item.Body) {
+		t.Fatal("setup: the body slot should be cooling")
+	}
+	if g.dressCheck(id) {
+		t.Fatal("set off for a better parka during the slot's cooldown")
+	}
+	g.clock.Advance(dressCool + 1)
+	if !g.dressCheck(id) {
+		t.Fatal("no upgrade after the cooldown")
+	}
+	if j, _ := g.jobs.Get(id); j.Kind != job.Equip || j.Target != good {
+		t.Fatalf("now %v of %v: want to fetch the good parka", j.Kind, j.Target)
+	}
+}

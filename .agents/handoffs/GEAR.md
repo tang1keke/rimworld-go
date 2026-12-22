@@ -64,5 +64,5 @@ Apparel policies, Assign window · 2026-11-06 · 7ce3e33d4
 Worn garments upgraded within a kind · 2026-12-20 · this commit
 - Changed (PLAY-017, OUT-005): a colonist whose outfit already fits the weather trades a worn piece for the nearest free, allowed, reachable garment of the same kind that grades at least one quality level better, or much better in condition (wiki: Apparel policies). `Dresser.Check` falls back to `Dresser.Upgrade` when the weather plan finds nothing to change. Forced slots and slots in `Cool` keep their piece.
 - Decisions: grade = quality level × 100 + HP %, unrolled quality as Normal; margin 60 (our tuning). The stock scan is skipped when the apparel index holds no kind the colonist wears.
-- Tests: `TestDressUpgradesToBetterQualitySameKind`: an equal piece is ignored, the better one goes on, no further swap for 3000 ticks.
+- Tests: `TestDressUpgradesToBetterQualitySameKind`: an equal piece is ignored, the better one goes on, no further swap for 3000 ticks. `TestDressUpgradeWaitsForCooldownWhenFreezing`: urgent exposure does not cut the cooldown short for an upgrade.
 - Boxes: checklist **Apparel policy** stays [x], text adds the same-kind upgrade.

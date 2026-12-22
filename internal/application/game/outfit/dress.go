@@ -343,6 +343,9 @@ func (d Dresser) Upgrade(id entity.EntityID) bool {
 		if locked[s] || worn.Kind != sp.Kind || grade(sp.Quality, sp.HP(), sp.MaxHP()) < grade(worn.Quality, worn.HP(), worn.MaxHP())+upgradeMargin {
 			continue
 		}
+		if d.Cooling(id, s) { // locked frees it for a freezing or sweltering colonist
+			continue
+		}
 		dist := pathing.Dist(px, py, sp.X, sp.Y)
 		if pick != 0 && pickWalk <= dist {
 			continue
