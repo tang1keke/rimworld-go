@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"rimworld-go/internal/domain/animal"
+	"rimworld-go/internal/domain/economy/item"
 )
 
 func TestRottenCarcassCannotFeed(t *testing.T) {
@@ -143,5 +144,38 @@ func TestCarriedCarcassKeepsEaten(t *testing.T) {
 	st, _ = g.stacks.Get(craftStock{g}.Carry(7, id, 1))
 	if st.Qty != 1 || st.Eaten != 5000 {
 		t.Fatalf("carried %+v", st)
+	}
+}
+
+// TestCarcassScrapsAreLeftAlone: a meal can leave less than one unit of an
+// animal's food bar on a carcass. It is no food for that animal, which
+// would otherwise eat at it for nothing until it rots.
+func TestCarcassScrapsAreLeftAlone(t *testing.T) {
+	t.Parallel()
+	for _, tame := range []bool{false, true} {
+		g := feedField(30, 20)
+		id, err := g.SpawnAnimal("grizzly_bear", 11, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		setAnimal(g, id, func(a *animal.State) { a.Tame, a.Food = tame, 2000 })
+		near, far := g.dropCorpse(animal.Cow, 12, 10), g.dropCorpse(animal.Hare, 16, 10)
+		scraps, _ := g.stacks.Get(near)
+		scraps.Eaten = uint32(animal.StackNutrition(scraps) - 1)
+		g.putStack(near, scraps)
+		a := animalOf(g, id)
+		if n := animal.StackNutrition(scraps); n != 1 || g.meal(&a, uint64(g.Tick()), n) != 0 {
+			t.Fatalf("tame %v: %d nutrition left feeds the animal", tame, n)
+		}
+		if g.feedThere(id, &a, animal.FeedTarget{Kind: animal.FeedCarcass, ID: near, X: 12, Y: 10}) {
+			t.Errorf("tame %v: the scraps count as food", tame)
+		}
+		if got := firstFeed(g, id, 2*animal.DecideEvery); got.Feed.ID != far {
+			t.Errorf("tame %v: feeds on %+v, want the hare %d", tame, got.Feed, far)
+		}
+		g.takeItems(far, item.Stack{Kind: item.CorpseAnimal, Qty: 1}, 1)
+		if got := firstFeed(g, id, 2*animal.DecideEvery); got.Feed.ID == near {
+			t.Errorf("tame %v: picks the scraps when nothing else is there", tame)
+		}
 	}
 }

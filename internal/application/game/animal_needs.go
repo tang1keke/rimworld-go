@@ -390,7 +390,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 	const r = animal.FeedRadius
 	reach := g.fenceReachable(a, pos) // fences.go: nothing behind a fence
 	ok := func(x, y int) bool { return (allow == nil || allow(x, y)) && (reach == nil || reach(x, y)) }
-	fx := g.food()
+	fx, now := g.food(), uint64(g.clock.Now())
 	if diet.Meat() || diet.Plants() && !a.Tame {
 		var carcass, raw forage.Best
 		fx.items.Each(pos.X, pos.Y, r, func(iid entity.EntityID) bool {
@@ -406,7 +406,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 				return true // a wild feeder's carcass stays on the menu: a pack eats one kill together
 			}
 			switch {
-			case animal.EdibleCorpse(st) && diet.Meat() && animal.Species(st.Animal) != a.Species:
+			case g.carcassMeal(a, diet, st, now) > 0:
 				carcass.OfferNearest(animal.FeedCarcass, iid, st.X, st.Y, d)
 			case !a.Tame && !st.Rotten() && !animal.Prepared(st.Kind) && animal.FeedValue(diet, st.Kind) > 0:
 				raw.OfferNearest(animal.FeedItem, iid, st.X, st.Y, d)
@@ -441,7 +441,7 @@ func (g *Game) findFeed(a *animal.State, pos Position, diet animal.Diet, allow f
 		_, nutrition := forage.BrowseBite(p, a.Tame)
 		switch {
 		case diet == animal.Dendrovore:
-			if forage.TreeFood(p, uint64(g.clock.Now())) > 0 {
+			if forage.TreeFood(p, now) > 0 {
 				tree.OfferNearest(animal.FeedTree, pid, p.X, p.Y, d)
 			}
 		case nutrition > 0 && p.Zone && plant.DefOf(p.Species).Crop:
@@ -506,9 +506,9 @@ func (g *Game) findTameFeed(id entity.EntityID, a *animal.State, pos Position, d
 			}
 			d, t := weapon.Distance(pos.X, pos.Y, st.X, st.Y), animal.FeedTarget{ID: iid, X: st.X, Y: st.Y}
 			switch {
-			case animal.EdibleCorpse(st) && diet.Meat() && animal.Species(st.Animal) != a.Species:
+			case g.carcassMeal(a, diet, st, now) > 0:
 				t.Kind = animal.FeedCarcass
-				b.Offer(animal.TierFeed, t, 0, d, meal(animal.StackNutrition(st)), forage.RankCarcass)
+				b.Offer(animal.TierFeed, t, 0, d, min(g.carcassMeal(a, diet, st, now), need), forage.RankCarcass)
 			case !st.Rotten() && animal.FeedValue(diet, st.Kind) > 0:
 				t.Kind = animal.FeedItem
 				per := g.meal(a, now, animal.StackFeedValue(diet, st))
@@ -727,7 +727,7 @@ func (g *Game) feedThere(id entity.EntityID, a *animal.State, t animal.FeedTarge
 			return false
 		}
 		if t.Kind == animal.FeedCarcass {
-			return diet.Meat() && animal.EdibleCorpse(st) && animal.Species(st.Animal) != a.Species
+			return g.carcassMeal(a, diet, st, uint64(g.clock.Now())) > 0
 		}
 		return animal.FeedValue(diet, st.Kind) > 0 && (a.Tame || !animal.Prepared(st.Kind))
 	case animal.FeedTrough:
@@ -817,6 +817,15 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		g.wl.Forage.Ate(id)
 	}
 	a.Food = min(animal.Full, a.Food+g.meal(a, now, gain))
+}
+
+// carcassMeal is what corpse st puts on a's food bar: 0 when a does not eat
+// it, or when too little is left on it to feed a at all.
+func (g *Game) carcassMeal(a *animal.State, diet animal.Diet, st item.Stack, now uint64) int {
+	if !diet.Meat() || !animal.EdibleCorpse(st) || animal.Species(st.Animal) == a.Species {
+		return 0
+	}
+	return g.meal(a, now, animal.StackNutrition(st))
 }
 
 // eatCarcass spends one body's nutrition, sharing only eligible nearby wild feeders.
