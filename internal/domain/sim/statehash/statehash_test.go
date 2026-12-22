@@ -3,7 +3,11 @@
 
 package statehash
 
-import "testing"
+import (
+	"reflect"
+	"sync"
+	"testing"
+)
 
 type inner struct {
 	A int
@@ -54,6 +58,50 @@ func TestOfDistinguishesState(t *testing.T) {
 	}
 	if Of(state{S: []inner{{1, 9}}}) != h {
 		t.Error("unexported field changed the hash")
+	}
+}
+
+// grouped hashes as the flat struct{ B, A int }.
+type grouped struct {
+	G struct{ A int }
+	B int
+}
+
+func (grouped) HashFields() []reflect.StructField {
+	t := reflect.TypeFor[grouped]()
+	a, _ := t.FieldByName("G")
+	a = a.Type.Field(0)
+	a.Index = []int{0, 0}
+	b, _ := t.FieldByName("B")
+	return []reflect.StructField{b, a}
+}
+
+// TestConcurrentFirstHash: hashes that meet a type for the first time
+// together agree, for a plain struct, a Flat one and a map of them.
+func TestConcurrentFirstHash(t *testing.T) {
+	type plain struct{ B, A int }
+	g := grouped{B: 2}
+	g.G.A = 1
+	const n = 16
+	var got [n][2]uint64
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for i := range n {
+		wg.Go(func() {
+			<-start
+			if i%2 == 0 {
+				got[i] = [2]uint64{Of(map[int]grouped{1: g, 2: {}}), OfFields(map[string]any{"X": []grouped{g, {}}})}
+			} else {
+				got[i] = [2]uint64{Of(map[int]plain{1: {2, 1}, 2: {}}), OfFields(map[string]any{"X": []plain{{2, 1}, {}}})}
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	for i, h := range got {
+		if h != got[0] {
+			t.Errorf("hash %d is %x, want %x", i, h, got[0])
+		}
 	}
 }
 

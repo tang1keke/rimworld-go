@@ -10,6 +10,7 @@ import (
 	"math"
 	"reflect"
 	"slices"
+	"sync"
 )
 
 // Bytes is the FNV-64a hash of b.
@@ -32,7 +33,8 @@ func Of(v any) uint64 {
 
 // Flat is a struct that hashes as one flat struct of these fields, in
 // this order, instead of its own: a type that groups fields it once held
-// directly keeps its hash.
+// directly keeps its hash. HashFields must depend on the type only, never
+// on the value: its result is kept for the life of the process.
 type Flat interface{ HashFields() []reflect.StructField }
 
 var flatType = reflect.TypeFor[Flat]()
@@ -46,9 +48,46 @@ type encoder struct {
 	sparse bool
 }
 
+// planField is a field a struct type hashes.
+type planField struct {
+	name  string
+	index []int
+}
+
+// plans caches plan's result per type; a stored plan never changes.
+var plans sync.Map // reflect.Type -> []planField
+
+// plan is the fields v's type hashes, in order.
+func plan(v reflect.Value) []planField {
+	t := v.Type()
+	if p, ok := plans.Load(t); ok {
+		return p.([]planField)
+	}
+	var p []planField
+	if t.Implements(flatType) {
+		for _, f := range v.Interface().(Flat).HashFields() {
+			p = append(p, planField{f.Name, f.Index})
+		}
+	} else {
+		p = make([]planField, 0, t.NumField())
+		for i := range t.NumField() {
+			if f := t.Field(i); f.IsExported() {
+				p = append(p, planField{f.Name, f.Index})
+			}
+		}
+	}
+	plans.Store(t, p)
+	return p
+}
+
 func (e *encoder) u64(x uint64) { e.buf = binary.LittleEndian.AppendUint64(e.buf, x) }
 
 func (e *encoder) tag(b byte) { e.buf = append(e.buf, b) }
+
+func (e *encoder) str(s string) {
+	e.u64(uint64(len(s)))
+	e.buf = append(e.buf, s...)
+}
 
 func (e *encoder) value(v reflect.Value) {
 	if !v.IsValid() {
@@ -73,8 +112,7 @@ func (e *encoder) value(v reflect.Value) {
 		e.u64(math.Float64bits(real(c)))
 		e.u64(math.Float64bits(imag(c)))
 	case reflect.String:
-		e.u64(uint64(v.Len()))
-		e.buf = append(e.buf, v.String()...)
+		e.str(v.String())
 	case reflect.Array:
 		n := v.Len()
 		if e.sparse {
@@ -110,35 +148,22 @@ func (e *encoder) value(v reflect.Value) {
 		e.tag(1)
 		e.value(v.Elem())
 	case reflect.Struct:
-		t := v.Type()
-		if t.Implements(flatType) {
-			for _, f := range v.Interface().(Flat).HashFields() {
-				e.field(f.Name, v.FieldByIndex(f.Index))
-			}
-		} else {
-			for i := 0; i < v.NumField(); i++ {
-				if t.Field(i).IsExported() {
-					e.field(t.Field(i).Name, v.Field(i))
+		for _, f := range plan(v) {
+			fv := v.FieldByIndex(f.index)
+			if e.sparse { // skip a zero field and name the rest
+				if isZero(fv) {
+					continue
 				}
+				e.tag(2)
+				e.str(f.name)
 			}
+			e.value(fv)
 		}
 		if e.sparse {
 			e.tag(3)
 		}
 	default: // func, chan, unsafe pointer: not state
 	}
-}
-
-// field encodes a struct field; sparse skips a zero one and names the rest.
-func (e *encoder) field(name string, v reflect.Value) {
-	if e.sparse {
-		if isZero(v) {
-			return
-		}
-		e.tag(2)
-		e.value(reflect.ValueOf(name))
-	}
-	e.value(v)
 }
 
 func (e *encoder) mapValue(v reflect.Value) {
