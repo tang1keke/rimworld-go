@@ -200,6 +200,6 @@ Partly eaten carcasses keep their exact nutrition · 2026-12-22 · this commit
 - Decisions: a carcass whose rest is too little to raise an animal's food bar is no food for that animal (`TestCarcassScrapsAreLeftAlone`); the rest stays on the body.
 - Decisions: for a `statehash.Flat` type (`Stack`, `animal.State`), `statehash.Of` skips a later-added field at zero; it still hashes the zero fields of any other struct. Stack IDs and trade and caravan-split quotes come from `Of` and wait in saved commands, so `Eaten` must not move those of an uneaten stack (`TestPhysicalStackIDsStay`).
 - Save: `SaveVersion` 23, no migration step. An older build would miss the grouped yield and take a calf's carcass for a grown cow's, so it must refuse. `save_schema.txt` lists the grouped paths.
-- HUD: no new view. The animal's hunger and the butchered products reflect a meal; no view shows what is left on a carcass.
+- HUD: no new view. The animal's hunger and the butchered products reflect a meal; no view shows what is left on a carcass, as before: this change only makes the existing debit exact, and adds nothing for the player to act on.
 - Limits: `item.Stack` stays at 25 fields.
 - Boxes: none: **Animal feeding** and **Grazing/foraging** stay [x].
