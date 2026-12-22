@@ -23,7 +23,7 @@ type Lot struct {
 func CarryStack(s item.Stack, qty int) item.Stack {
 	return item.Stack{
 		Kind: s.Kind, Qty: qty, Rot: s.Rot, Dried: s.Dried, Of: s.Of,
-		DiedAt: s.DiedAt, Animal: s.Animal, Yield: s.Yield, Hatch: s.Hatch,
+		DiedAt: s.DiedAt, Animal: s.Animal, Carcass: s.Carcass, Hatch: s.Hatch,
 		Tame: s.Tame, Poison: s.Poison, Quality: s.Quality, Wear: s.Wear,
 		Stuff: s.Stuff, Ingredients: s.Ingredients, IngredientSpecies: s.IngredientSpecies,
 		Building: s.Building, MaterialBasis: s.MaterialBasis, Book: s.Book,

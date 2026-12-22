@@ -31,13 +31,36 @@ func Of(v any) uint64 {
 	return Bytes(e.buf)
 }
 
-// Flat is a struct that hashes as one flat struct of these fields, in
-// this order, instead of its own: a type that groups fields it once held
-// directly keeps its hash. HashFields must depend on the type only, never
-// on the value: its result is kept for the life of the process.
-type Flat interface{ HashFields() []reflect.StructField }
+// Flat is a struct that hashes as one flat struct instead of its own: a
+// type that groups fields it once held directly keeps its hash. kept are
+// the fields it had when its hash was frozen, in that order. added came
+// later and hash only when non-zero, in Of too: saved commands hold IDs
+// and quotes made with Of, so a new field must not move them. HashFields
+// must depend on the type only, never on the value: its result is kept for
+// the life of the process.
+type Flat interface {
+	HashFields() (kept, added []reflect.StructField)
+}
 
 var flatType = reflect.TypeFor[Flat]()
+
+// FlatFields is T's fields for Flat, the ones in the structs it embeds by
+// value among them: kept are those named in order, added the rest.
+func FlatFields[T any](order []string) (kept, added []reflect.StructField) {
+	for _, f := range reflect.VisibleFields(reflect.TypeFor[T]()) {
+		switch {
+		case f.Anonymous || !f.IsExported():
+		case slices.Contains(order, f.Name):
+			kept = append(kept, f)
+		default:
+			added = append(added, f)
+		}
+	}
+	slices.SortFunc(kept, func(a, b reflect.StructField) int {
+		return slices.Index(order, a.Name) - slices.Index(order, b.Name)
+	})
+	return kept, added
+}
 
 // encoder appends a canonical encoding to buf. sparse (OfFields) encodes
 // structs as their non-zero exported fields by name and arrays without
@@ -52,6 +75,7 @@ type encoder struct {
 type planField struct {
 	name  string
 	index []int
+	added bool // Flat's added: hashed by name, and only when non-zero
 }
 
 // plans caches plan's result per type; a stored plan never changes.
@@ -65,14 +89,18 @@ func plan(v reflect.Value) []planField {
 	}
 	var p []planField
 	if t.Implements(flatType) {
-		for _, f := range v.Interface().(Flat).HashFields() {
-			p = append(p, planField{f.Name, f.Index})
+		kept, added := v.Interface().(Flat).HashFields()
+		for _, f := range kept {
+			p = append(p, planField{name: f.Name, index: f.Index})
+		}
+		for _, f := range added {
+			p = append(p, planField{name: f.Name, index: f.Index, added: true})
 		}
 	} else {
 		p = make([]planField, 0, t.NumField())
 		for i := range t.NumField() {
 			if f := t.Field(i); f.IsExported() {
-				p = append(p, planField{f.Name, f.Index})
+				p = append(p, planField{name: f.Name, index: f.Index})
 			}
 		}
 	}
@@ -150,7 +178,7 @@ func (e *encoder) value(v reflect.Value) {
 	case reflect.Struct:
 		for _, f := range plan(v) {
 			fv := v.FieldByIndex(f.index)
-			if e.sparse { // skip a zero field and name the rest
+			if e.sparse || f.added { // skip a zero field and name the rest
 				if isZero(fv) {
 					continue
 				}

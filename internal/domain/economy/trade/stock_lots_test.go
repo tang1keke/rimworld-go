@@ -72,3 +72,46 @@ func TestPaidTraderLotsGenericAndSelectedPartialRemainConserved(t *testing.T) {
 		t.Fatalf("mixed stock restored wrong attributes: %+v", got)
 	}
 }
+
+func TestTradedCarcassKeepsEaten(t *testing.T) {
+	st := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: 3, Carcass: item.Carcass{Eaten: 70001}}
+	got := CarryStack(st, 1)
+	if got != st || !Detailed(got) {
+		t.Fatalf("carcass changed: %+v", got)
+	}
+	line := Line{Kind: st.Kind, Qty: 1, Lots: []Lot{{ID: 1, Stack: got}}}
+	if parts := DropStacks(item.Book{}, line); len(parts) != 1 || parts[0] != st {
+		t.Fatalf("traded carcass changed: %+v", parts)
+	}
+}
+
+// TestPhysicalStackIDsStay: a saved trade command names stacks by these IDs,
+// and a sale by kind takes stacks in their order. The IDs are from before
+// item.Carcass had Eaten.
+func TestPhysicalStackIDsStay(t *testing.T) {
+	corpse := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Of: 9, DiedAt: 500, Animal: 3, Carcass: item.Carcass{Yield: 500}}
+	id := func(s item.Stack) uint64 {
+		got, ok := PhysicalStacks([]item.Stack{s}, false)
+		if !ok || len(got) != 1 {
+			t.Fatalf("%+v gives %+v", s, got)
+		}
+		return got[0].ID
+	}
+	for _, c := range []struct {
+		stack item.Stack
+		want  uint64
+	}{
+		{item.Stack{Kind: item.Steel, Qty: 30}, 0x29ba2bf4dff77aa2},
+		{item.Stack{Kind: item.Parka, Qty: 1, Quality: 4, Wear: 20, Stuff: item.Cloth}, 0x75739b57e2c816e9},
+		{corpse, 0x21c30a5aec72dd40},
+	} {
+		if got := id(c.stack); got != c.want {
+			t.Errorf("%+v has ID %#x, want %#x", c.stack, got, c.want)
+		}
+	}
+	eaten := corpse
+	eaten.Eaten = 860
+	if id(eaten) == id(corpse) {
+		t.Error("an eaten carcass has the ID of a whole one")
+	}
+}

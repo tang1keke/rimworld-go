@@ -30,14 +30,29 @@ func StackNutrition(st item.Stack) int {
 		if !EdibleCorpse(st) {
 			return 0
 		}
-		// original tuning: the saved butcher yield is a finite food resource.
-		nutrition := CarcassFood(Species(st.Animal))
-		if st.Yield > 0 {
-			nutrition = nutrition * int(st.Yield) / 1000 // original tuning: legacy yield is permille
-		}
-		return nutrition
+		left, _ := CarcassLeft(st)
+		return left
 	}
 	return st.Kind.Nutrition()
+}
+
+// CarcassLeft is the nutrition left in one body of animal corpse st, and
+// what it held untouched: a whole adult's (CarcassFood) at its yield.
+func CarcassLeft(st item.Stack) (left, whole int) {
+	whole = CarcassFood(Species(st.Animal))
+	if st.Yield > 0 {
+		whole = whole * int(st.Yield) / 1000 // permille
+	}
+	return max(0, whole-int(st.Eaten)), whole
+}
+
+// EatCarcass is one body of st after a meal of nutrition used; false when
+// nothing is left of it.
+func EatCarcass(st item.Stack, used int) (item.Stack, bool) {
+	st.Qty = 1
+	st.Eaten += uint32(used)
+	left, _ := CarcassLeft(st)
+	return st, left > 0
 }
 
 // StackFeedValue is one item of stack st as food for diet d; an egg feeds

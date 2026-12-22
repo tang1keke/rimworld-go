@@ -358,13 +358,17 @@ func HatchTicks(s Species) int {
 // efficiency (wiki: Meat amount, Leather amount, Butcher table): its meat
 // as a stack (kind, count, species tag) and its leather. A human body
 // gives HumanMeatYield human meat and no leather (no human leather kind
-// yet); a hive insect insect meat; any other animal its species' meat.
+// yet); a hive insect insect meat; any other animal its species' meat. A
+// partly eaten body gives the share still there.
 func Butcher(st item.Stack) (meat item.Stack, leather int) {
 	if st.Kind == item.CorpseHuman {
 		return item.Stack{Kind: item.HumanMeat, Qty: HumanMeatYield}, 0
 	}
 	s := Species(st.Animal)
 	m, l := CorpseYield(s, int(st.Yield))
+	if left, whole := CarcassLeft(st); st.Eaten > 0 && whole > 0 { // the uneaten share, rounded to nearest
+		m, l = (2*m*left+whole)/(2*whole), (2*l*left+whole)/(2*whole)
+	}
 	meat = item.Stack{Kind: MeatOf(s), Qty: m}
 	if meat.Kind == item.Meat {
 		meat.Animal = MeatTag(s)
