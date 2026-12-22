@@ -92,6 +92,7 @@ saveState.AnimalRecords[].State.Handling.Trained[] uint8
 saveState.AnimalRecords[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.AnimalRecords[].State.Identity.Born uint64
 saveState.AnimalRecords[].State.Identity.Female bool
+saveState.AnimalRecords[].State.Identity.GrowthLost uint64
 saveState.AnimalRecords[].State.Identity.HasSex bool
 saveState.AnimalRecords[].State.Identity.Herd uint32
 saveState.AnimalRecords[].State.Identity.Name string
@@ -216,6 +217,7 @@ saveState.Animals[].V.Handling.Trained[] uint8
 saveState.Animals[].V.Identity rimworld-go/internal/domain/animal.Identity
 saveState.Animals[].V.Identity.Born uint64
 saveState.Animals[].V.Identity.Female bool
+saveState.Animals[].V.Identity.GrowthLost uint64
 saveState.Animals[].V.Identity.HasSex bool
 saveState.Animals[].V.Identity.Herd uint32
 saveState.Animals[].V.Identity.Name string
@@ -3281,6 +3283,7 @@ saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Trained[] uint8
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Born uint64
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Female bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.GrowthLost uint64
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.HasSex bool
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Herd uint32
 saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Name string
@@ -3450,6 +3453,7 @@ saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Trained[] uint8
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Born uint64
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Female bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.GrowthLost uint64
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity.HasSex bool
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Herd uint32
 saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Name string
@@ -3626,6 +3630,7 @@ saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Trained[] uint8
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Born uint64
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Female bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.GrowthLost uint64
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.HasSex bool
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Herd uint32
 saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Name string
@@ -3798,6 +3803,7 @@ saveState.World.AX9.Roped[].Beast.State.Handling.Trained[] uint8
 saveState.World.AX9.Roped[].Beast.State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.World.AX9.Roped[].Beast.State.Identity.Born uint64
 saveState.World.AX9.Roped[].Beast.State.Identity.Female bool
+saveState.World.AX9.Roped[].Beast.State.Identity.GrowthLost uint64
 saveState.World.AX9.Roped[].Beast.State.Identity.HasSex bool
 saveState.World.AX9.Roped[].Beast.State.Identity.Herd uint32
 saveState.World.AX9.Roped[].Beast.State.Identity.Name string
@@ -4283,6 +4289,7 @@ saveState.World.Stashed[].Beast.Handling.Trained[] uint8
 saveState.World.Stashed[].Beast.Identity rimworld-go/internal/domain/animal.Identity
 saveState.World.Stashed[].Beast.Identity.Born uint64
 saveState.World.Stashed[].Beast.Identity.Female bool
+saveState.World.Stashed[].Beast.Identity.GrowthLost uint64
 saveState.World.Stashed[].Beast.Identity.HasSex bool
 saveState.World.Stashed[].Beast.Identity.Herd uint32
 saveState.World.Stashed[].Beast.Identity.Name string
@@ -4478,6 +4485,7 @@ saveState.WorldAnimalRecords[].State.Handling.Trained[] uint8
 saveState.WorldAnimalRecords[].State.Identity rimworld-go/internal/domain/animal.Identity
 saveState.WorldAnimalRecords[].State.Identity.Born uint64
 saveState.WorldAnimalRecords[].State.Identity.Female bool
+saveState.WorldAnimalRecords[].State.Identity.GrowthLost uint64
 saveState.WorldAnimalRecords[].State.Identity.HasSex bool
 saveState.WorldAnimalRecords[].State.Identity.Herd uint32
 saveState.WorldAnimalRecords[].State.Identity.Name string

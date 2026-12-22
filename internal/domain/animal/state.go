@@ -39,6 +39,10 @@ type Identity struct {
 	HasSex  bool
 	Born    uint64 // tick (0: an adult from an older save)
 	Herd    uint32 // spawn group: herds bed down and leave together
+	// GrowthLost (FOOD-3) is the growth hunger cost it while young, in
+	// quarter ticks (LoseGrowth); GrowthDays reads it with Born. Zero in
+	// older saves.
+	GrowthLost uint64
 }
 
 // Vitals are the needs and hit points (SIM-024; zero in saves from before

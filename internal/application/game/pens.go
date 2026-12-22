@@ -460,7 +460,7 @@ func (g *Game) penFood(m entity.EntityID, c *penCache, herd []entity.EntityID) (
 	}
 	for _, id := range herd {
 		if a := g.animals.Ref(id); a != nil {
-			demand += animal.DailyNutrition(a.Species, animal.AgeDays(a.Born, uint64(g.clock.Now()), a.Species, g.clock.Calendar()))
+			demand += animal.DailyNutrition(a.Species, a.GrowthDays(uint64(g.clock.Now()), g.clock.Calendar()))
 		}
 	}
 	for _, bid := range g.penTroughs(m, c) {

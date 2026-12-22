@@ -76,7 +76,7 @@ func (f *Feed) failed(aid entity.EntityID, now uint64) {
 // portions is the fewest items of stack st that lift animal a to FeedStop,
 // counted the way eat credits a carried stack (one MealAt for all of it).
 func portions(h Host, a animal.State, st item.Stack) int {
-	days, v := ageDays(h, a, h.Now()), animal.StackFeedValue(animal.EcologyOf(a.Species).Diet, st)
+	days, v := growthDays(h, a, h.Now()), animal.StackFeedValue(animal.EcologyOf(a.Species).Diet, st)
 	if animal.MealAt(a.Species, days, v) <= 0 {
 		return 1
 	}
