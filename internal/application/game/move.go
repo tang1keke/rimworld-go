@@ -233,9 +233,7 @@ func (g *Game) completeMove(id entity.EntityID, fr construction.Frame) {
 		for _, c := range cells {
 			g.grid.SetWalkable(c[0], c[1], false)
 		}
-		for _, c := range cells {
-			g.ejectPawns(c[0], c[1])
-		}
+		g.ejectCreatures(cells)
 	}
 	g.markRoomsDirty()
 	g.structVer++ // SIM-029: link/autotile caches

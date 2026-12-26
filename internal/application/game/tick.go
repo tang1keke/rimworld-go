@@ -1552,9 +1552,7 @@ func (g *Game) completeFrame(id entity.EntityID, fr construction.Frame) {
 		for _, c := range cells {
 			g.grid.SetWalkable(c[0], c[1], false)
 		}
-		for _, c := range cells {
-			g.ejectPawns(c[0], c[1])
-		}
+		g.ejectCreatures(cells)
 	}
 }
 
@@ -1685,17 +1683,7 @@ func (g *Game) movePawn(id entity.EntityID, m motionRec, now uint64) bool {
 		if !ready {
 			path, ok = g.pathTo(id, tx, ty)
 		}
-		if !ok {
-			j.State = job.Fail
-			j.Fail = job.Unreachable
-			g.jobs.Set(id, j)
-			return false
-		}
-		j.Path, j.PathI = path, 0
-		g.jobs.Set(id, j)
-		if len(path) == 0 {
-			g.arrive(id, j)
-		}
+		g.jobs.Set(id, pathstage.Rewalk(j, path, ok))
 		return false
 	}
 	if g.combat.Doors.Wait(next.X, next.Y, now) > 0 {
@@ -1708,11 +1696,7 @@ func (g *Game) movePawn(id entity.EntityID, m motionRec, now uint64) bool {
 	case stepGo:
 		j.PathI++
 		if j.PathI >= len(j.Path) {
-			if j.Kind == job.Move {
-				j.State = job.Complete
-			} else {
-				j.State = job.Do
-			}
+			j = pathstage.Arrived(j)
 		}
 		g.jobs.Set(id, j)
 		g.stepPawn(id, &m, j.Carry, from, to, now)
@@ -1720,23 +1704,14 @@ func (g *Game) movePawn(id entity.EntityID, m motionRec, now uint64) bool {
 	case stepSidestep:
 		g.stepPawn(id, &m, j.Carry, from, alt, now)
 		path, ok := g.pathTo(id, tx, ty)
-		if !ok {
-			j.State, j.Fail = job.Fail, job.Unreachable
-			g.jobs.Set(id, j)
-			return true
-		}
-		j.Path, j.PathI = path, 0
-		g.jobs.Set(id, j)
-		if len(path) == 0 {
-			g.arrive(id, j)
-		}
+		g.jobs.Set(id, pathstage.Rewalk(j, path, ok))
 		return true
 	case stepArriveNear:
 		moved := alt != from
 		if moved {
 			g.stepPawn(id, &m, j.Carry, from, alt, now)
 		}
-		g.arrive(id, j)
+		g.jobs.Set(id, pathstage.Arrived(j))
 		return moved
 	}
 	// stepWait or stepRepath: stay put and try again next tick
@@ -1744,11 +1719,7 @@ func (g *Game) movePawn(id entity.EntityID, m motionRec, now uint64) bool {
 	m.BlockedBy, _ = g.occupantAt(to.X, to.Y)
 	if v == stepRepath {
 		if path, ok := g.pathAround(id, tx, ty); ok {
-			j.Path, j.PathI = path, 0
-			g.jobs.Set(id, j)
-			if len(path) == 0 {
-				g.arrive(id, j)
-			}
+			g.jobs.Set(id, pathstage.Rewalk(j, path, ok))
 		}
 	}
 	if m.BlockedTicks > g.blockedLimit(id, m.BlockedBy, v) {
@@ -1776,15 +1747,6 @@ func (g *Game) stepPawn(id entity.EntityID, m *motionRec, carry entity.EntityID,
 			g.putStack(carry, st)
 		}
 	}
-}
-
-func (g *Game) arrive(id entity.EntityID, j job.Record) {
-	if j.Kind == job.Move {
-		j.State = job.Complete
-	} else {
-		j.State = job.Do
-	}
-	g.jobs.Set(id, j)
 }
 
 // itemAt is the first stack lying loose on (x, y), in item-list order

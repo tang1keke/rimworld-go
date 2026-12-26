@@ -173,6 +173,9 @@ func (g *Game) placeGenerated(b construction.Building) entity.EntityID {
 	}
 	g.markRoomsDirty()
 	g.structVer++
+	if def.BlocksMove {
+		g.ejectCreatures(cells) // a sculpture is set down in a lived-in colony
+	}
 	return id
 }
 

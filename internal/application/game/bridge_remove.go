@@ -112,14 +112,14 @@ func (g *Game) foundationGone(b construction.Building) {
 	for _, c := range cells {
 		g.grid.SetWalkable(c[0], c[1], g.cellWalkable(c[0], c[1]))
 	}
-	for _, ids := range [][]entity.EntityID{g.pawnIDs, g.animalIDs} {
+	for _, ids := range [][]entity.EntityID{g.pawnIDs, g.raiderIDs, g.animalIDs} {
 		for _, id := range ids {
 			pos, ok := g.positions.Get(id)
 			if !ok || !covers(cells, pos.X, pos.Y) || g.grid.Walkable(pos.X, pos.Y) {
 				continue
 			}
 			if x, y, ok := g.combat.Tiles.WalkableNear(pos.X, pos.Y, relocateR); ok {
-				g.positions.Set(id, Position{X: x, Y: y})
+				displace(g, id, Position{X: x, Y: y})
 			}
 		}
 	}

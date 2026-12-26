@@ -206,9 +206,7 @@ func (g *Game) layInGrave(bid, cid entity.EntityID) {
 	for _, c := range cells {
 		g.grid.SetWalkable(c[0], c[1], g.cellWalkable(c[0], c[1])) // bridge.go: a filled grave blocks
 	}
-	for _, c := range cells {
-		g.ejectPawns(c[0], c[1])
-	}
+	g.ejectCreatures(cells)
 	g.message(b.X, b.Y, "%s was laid to rest", rec.Name)
 	if rec.Occupant != 0 {
 		g.comfort()

@@ -5,10 +5,13 @@ package game
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 
 	"rimworld-go/internal/application/game/axview"
+	"rimworld-go/internal/application/game/pathstage"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
@@ -774,21 +777,44 @@ func (g *Game) placeFrameStuff(kind construction.Kind, stuff item.Kind, f constr
 	}
 }
 
-// ejectPawns moves anyone standing on a tile that just became blocked to
-// the first walkable neighbour (fixed order, so deterministic).
-func (g *Game) ejectPawns(x, y int) {
-	for _, id := range g.pawnIDs {
-		pos, _ := g.positions.Get(id)
-		if pos.X != x || pos.Y != y {
-			continue
-		}
-		for _, d := range [][2]int{{0, 1}, {1, 0}, {0, -1}, {-1, 0}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}} {
-			nx, ny := x+d[0], y+d[1]
-			if g.grid.Walkable(nx, ny) {
-				g.positions.Set(id, Position{X: nx, Y: ny})
-				break
+// ejectCreatures moves every creature standing on cells, a footprint that
+// just became blocked, out of it (pathstage.StepOut). Animals and raiders
+// keep to ground they can walk, so livestock stay in their pen while it has
+// room; a carried animal goes where its carrier goes.
+func (g *Game) ejectCreatures(cells [][2]int) {
+	for _, c := range cells {
+		g.within(c[0], c[1], 0, ckAll, func(id entity.EntityID, p Position) {
+			var q pathing.Query = g.grid
+			if a := g.animals.Ref(id); a != nil && g.care.Carry.Carrier(id) == 0 {
+				q = g.animalPathQuery(g.gatesOpen(id, a.SnapshotRef()), false)
+			} else if g.isRaider(id) {
+				q = g.hostileMap()
 			}
-		}
+			x, y, ok := pathstage.StepOut(q, p.X, p.Y, cells)
+			if !ok { // fenced in on every side: onto the fence rather than into the wall
+				x, y, ok = pathstage.StepOut(g.grid, p.X, p.Y, cells)
+			}
+			if ok {
+				displace(g, id, Position{X: x, Y: y})
+			}
+		})
+	}
+}
+
+// displace puts creature id on to, off ground that is gone. Its old path
+// does not start there: an animal drops it, a raider or visitor walks on
+// from to. Known: a colonist pushed out in mid-walk keeps its path (SIM-176).
+// The creature index allows for one step a tick, not for this on top of it.
+func displace(g *Game, id entity.EntityID, to Position) {
+	g.positions.Set(id, to)
+	g.invalidateCreatures()
+	if a, ok := g.animals.Get(id); ok {
+		a.Path, a.PathI = nil, 0
+		g.animals.Set(id, a)
+	} else if j, _ := g.jobs.Get(id); j.State == job.Goto && j.PathI < len(j.Path) && !slices.Contains(g.pawnIDs, id) {
+		tx, ty := walkTarget(j)
+		path, ok := g.pathTo(id, tx, ty)
+		g.jobs.Set(id, pathstage.Rewalk(j, path, ok))
 	}
 }
 
