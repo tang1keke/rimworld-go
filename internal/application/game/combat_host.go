@@ -374,14 +374,8 @@ func (h combatSupply) PickUp(id, stack entity.EntityID, qty int) (entity.EntityI
 	if !ok || st.Carrier != 0 {
 		return 0, 0, 0, false
 	}
-	carry, take := stack, min(st.Qty, max(1, qty))
-	if st.Qty > take {
-		carry = splitOff(g, id, stack, st, take) // haul_claim.go
-	} else {
-		st.Carrier = id
-		g.putStack(stack, st)
-	}
-	return carry, st.Kind, take, true
+	take := min(st.Qty, max(1, qty))
+	return pickUp(g, id, stack, st, take), st.Kind, take, true // haul_claim.go
 }
 func (h combatSupply) Spend(carry entity.EntityID) { h.g.deleteItem(carry) }
 

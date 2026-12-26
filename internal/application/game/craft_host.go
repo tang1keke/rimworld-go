@@ -162,14 +162,8 @@ func (h craftStock) SourceName(src uint64) string {
 	return ""
 }
 func (h craftStock) Carry(carrier, stack entity.EntityID, take int) entity.EntityID {
-	g := h.g
-	st, _ := g.stacks.Get(stack)
-	if st.Qty <= take {
-		st.Carrier = carrier
-		g.putStack(stack, st)
-		return stack
-	}
-	return splitOff(g, carrier, stack, st, take) // haul_claim.go
+	st, _ := h.g.stacks.Get(stack)
+	return pickUp(h.g, carrier, stack, st, take) // haul_claim.go
 }
 
 type craftOutput struct{ g *Game }

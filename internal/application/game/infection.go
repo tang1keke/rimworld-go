@@ -107,15 +107,10 @@ func (g *Game) pickUpItem(id entity.EntityID, j *job.Record, accept func(item.Ki
 	if !ok || st.Carrier != 0 || !accept(st.Kind) {
 		j.Dest = 0 // gone: tend without it
 	} else {
-		carry := j.Dest
 		if st.Qty > 1 {
 			g.reserve.ReleaseEntity(id, j.Dest) // RES-1: picked up, the rest is free for other doctors
-			carry = splitOff(g, id, j.Dest, st, 1)
-		} else {
-			st.Carrier = id
-			g.putStack(j.Dest, st)
 		}
-		j.Carry = carry
+		j.Carry = pickUp(g, id, j.Dest, st, 1) // haul_claim.go
 	}
 	path, ok := g.pathTo(id, j.DestX, j.DestY)
 	if !ok {

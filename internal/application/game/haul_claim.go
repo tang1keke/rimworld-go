@@ -32,10 +32,15 @@ func leftFound(st *item.Stack) bool { return st.Unclaimed && !st.HaulMarked }
 // ground stack for hauling, allowing it too (game/allow).
 func (g *Game) setHaulMark(id entity.EntityID, on bool) { forbids(g).Mark(id, on) }
 
-// splitOff has pawn carrier pick take up off ground stack id (st, which
-// holds more): the load is the same thing as the rest (haul.SplitLoad), a
-// new stack, whose id it returns.
-func splitOff(g *Game, carrier, id entity.EntityID, st item.Stack, take int) entity.EntityID {
+// pickUp has pawn carrier pick take up off ground stack id (st) and returns
+// the carried stack: id itself when that is all of it, else a new one, the
+// same thing as the rest (haul.SplitLoad).
+func pickUp(g *Game, carrier, id entity.EntityID, st item.Stack, take int) entity.EntityID {
+	if st.Qty <= take {
+		st.Carrier = carrier
+		g.putStack(id, st)
+		return id
+	}
 	load := haul.SplitLoad(st, take)
 	load.Carrier = carrier
 	st.Qty -= take
