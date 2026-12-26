@@ -270,6 +270,98 @@ func TestHardDrugAddictCravesEitherLeaf(t *testing.T) {
 	}
 }
 
+// TestGiftBeforeTheOwnDose is the other order: a gift comes while the colonist
+// is on its way to a dose of its own, or has it in hand. What it chose by itself
+// (for fun, from a craving, on schedule) is asked about again before it goes
+// down; what the player ordered is not. A refused dose stays in play.
+func TestGiftBeforeTheOwnDose(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		k    item.Kind
+		gift bool
+		want bool
+	}{
+		{"fun", item.Silverdust, true, false},
+		{"fun", item.Silverdust, false, true},
+		{"craving", item.AshFlake, true, false},
+		{"craving", item.AshFlake, false, true},
+		{"schedule", item.ProphylTablet, true, false},
+		{"schedule", item.ProphylTablet, false, true},
+		{"order", item.Silverdust, true, true},
+	} {
+		for _, fromPack := range []bool{false, true} {
+			if c.name == "order" && !fromPack {
+				continue // the Gear tab orders from the pack only
+			}
+			g, id := drugColony(t)
+			fri, err := g.SpawnNamedPawn(12, 6, "Fri")
+			if err != nil {
+				t.Fatal(err)
+			}
+			doseOf(g).SetPolicy(fri, uint8(drug.NoDrugs))
+			doseOf(g).SetPolicy(id, uint8(drug.Unrestricted))
+			g.joy[id] = 1000
+			switch c.name {
+			case "craving":
+				drugAddictOnce(g, id, c.k)
+			case "schedule", "order":
+				g.joy[id] = 9000
+			}
+			pile := stack(t, g, c.k, 2, 9, 2)
+			if fromPack {
+				packed(t, g, id, pile, 2)
+			}
+			tonic := stack(t, g, item.BattleTonic, 1, 12, 6)
+			st, _ := g.stacks.Get(tonic)
+			st.Carrier = fri // the gift, in the visitor's hands
+			g.stacks.Set(tonic, st)
+			if c.name == "order" {
+				g.Enqueue(command.Command{Kind: command.ConsumeFromPack, Pawn: uint64(id), Index: int(pawn(t, g, id).Pack[0].ID)})
+			}
+			own := func() bool { j, _ := g.jobs.Get(id); return j.Kind == job.Ingest && j.Active() }
+			if !restFedUntil(g, 3000, func() bool {
+				if c.name == "schedule" {
+					g.joy[id] = 9000
+				}
+				return own()
+			}) {
+				t.Fatalf("%s, from pack %v: setup: no dose on its way", c.name, fromPack)
+			}
+			if j, _ := g.jobs.Get(id); j.Forced != (c.name == "order") || (j.Carry != 0) != fromPack {
+				t.Fatalf("%s, from pack %v: setup: %+v", c.name, fromPack, j)
+			}
+			if c.gift {
+				doseOf(g).Swallow(fri, id, tonic)
+				b := drugBody(t, g, id)
+				b.RemoveCond(body.CondOverdose)
+				b.AddOverdose(380, uint64(g.clock.Now())) // whatever the dose rolled, and a little left from before
+			}
+			restFedUntil(g, 1500, func() bool { return !own() })
+			restFed(g, 3)
+			took := g.drugs[id].LastDoseOf(c.k) != 0
+			left := 2
+			if took {
+				left--
+			}
+			if took != c.want || inPlay(g, c.k) != left {
+				t.Errorf("%s, from pack %v, gift %v: taken %v, %d of 2 left", c.name, fromPack, c.gift, took, inPlay(g, c.k))
+			}
+			if sev := drugBody(t, g, id).Overdose(); !c.want && sev >= body.OverdoseMajorAt {
+				t.Errorf("%s, from pack %v: overdose %d", c.name, fromPack, sev)
+			}
+			if fromPack && !(doseHabits{g}).PackHas(id, c.k) {
+				t.Errorf("%s: the rest is not back in the pack", c.name)
+			}
+			g.stacks.All(func(sid entity.EntityID, st item.Stack) {
+				if j, _ := g.jobs.Get(st.Carrier); st.Kind == c.k && (fromPack || st.Carrier != 0 && j.Carry != sid) {
+					t.Errorf("%s, from pack %v: stack %d is loose or held by one that knows nothing of it", c.name, fromPack, sid)
+				}
+			})
+		}
+	}
+}
+
 // TestOnlyNoDrugsStopsDoses is what the overdose alert tells the player: No
 // drugs stops a dose on its way, a craving and prophyl; no other policy does.
 func TestOnlyNoDrugsStopsDoses(t *testing.T) {

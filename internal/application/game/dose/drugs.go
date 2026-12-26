@@ -421,7 +421,10 @@ func kindIn(ks []item.Kind, k item.Kind) bool {
 	return false
 }
 
-// Do runs a drug-taking job: at the stack, it takes one dose.
+// Do runs a drug-taking job: at the stack, it takes one dose. A job the player
+// did not order asks the overdose rule that chose the dose (careful) again, for
+// a gift may have come first: refused, it ends, and what it holds goes back in
+// the pack as any load does.
 func (d Drugs) Do(id entity.EntityID, j job.Record) {
 	j.WorkLeft--
 	if j.WorkLeft > 0 {
@@ -435,6 +438,11 @@ func (d Drugs) Do(id entity.EntityID, j job.Record) {
 		return
 	}
 	k := st.Kind
+	if !j.Forced && len(d.careful(id, (*d.states)[id], []item.Kind{k}, d.h.Pawns.Now())) == 0 {
+		j.State = job.Complete
+		d.h.Pawns.SetJob(id, j)
+		return
+	}
 	st.Qty--
 	if st.Qty <= 0 {
 		d.h.Stock.DeleteItem(j.Target)
