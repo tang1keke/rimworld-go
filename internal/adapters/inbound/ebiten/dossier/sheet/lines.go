@@ -5,9 +5,11 @@ package sheet
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 
 	"rimworld-go/internal/adapters/inbound/ebiten/lang"
+	"rimworld-go/internal/adapters/inbound/ebiten/units"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/dossierview"
 	"rimworld-go/internal/domain/animal"
@@ -148,26 +150,24 @@ func AnimalStandingLine(tr lang.Tr, a game.AnimalView, c dossierview.Card) Line 
 	return Line{Text: text, Tone: RelationTone(rel), Tab: TabBio, Tip: JoinTip(AnimalTip(tr, a))}
 }
 
-// ageText reads an age: "age 31, birthday today", "age 31 and 1 day".
-func ageText(tr lang.Tr, years, dayOfYear int) string {
+// ageText reads an age, years as units.Age writes them: "age 31, birthday
+// today", "age 31 (331) and 1 day".
+func ageText(tr lang.Tr, years string, dayOfYear int) string {
 	switch {
-	case dayOfYear <= 0 && years > 0:
-		return lang.Tf(tr, "age %d, birthday today", years)
+	case dayOfYear <= 0 && years != "0":
+		return lang.Tf(tr, "age %s, birthday today", years)
 	case dayOfYear == 1:
-		return lang.Tf(tr, "age %d and 1 day", years)
+		return lang.Tf(tr, "age %s and 1 day", years)
 	case dayOfYear > 1:
-		return lang.Tf(tr, "age %d and %d days", years, dayOfYear)
+		return lang.Tf(tr, "age %s and %d days", years, dayOfYear)
 	}
-	return lang.Tf(tr, "age %d", years)
+	return lang.Tf(tr, "age %s", years)
 }
 
-// IdentityLine is a person's sex and age, and its chronological age when
-// time in stasis set the two apart.
+// IdentityLine is a person's sex and age, both ages when time in stasis set
+// them apart.
 func IdentityLine(tr lang.Tr, p game.PawnView, b game.BioView, c dossierview.Card) Line {
-	age := ageText(tr, p.AgeYears, c.AgeDayOfYear)
-	if p.ChronoYears > p.AgeYears {
-		age = lang.Tf(tr, "%s, chronological age %d", age, p.ChronoYears)
-	}
+	age := ageText(tr, units.Age(p.AgeYears, p.ChronoYears), c.AgeDayOfYear)
 	text := joinNonEmpty(", ", capFirst(p.Sex), age)
 	if p.Sex == "" {
 		text = capFirst(age)
@@ -183,7 +183,7 @@ func AnimalIdentityLine(tr lang.Tr, a game.AnimalView, c dossierview.Card) Line 
 		sex = tr.T("Female")
 	}
 	years, doy := a.AgeDays/clock.DaysPerYear, a.AgeDays%clock.DaysPerYear
-	age := ageText(tr, years, doy)
+	age := ageText(tr, strconv.Itoa(years), doy)
 	if years == 0 {
 		age = lang.Tf(tr, "age %d days", doy)
 		if doy == 1 {

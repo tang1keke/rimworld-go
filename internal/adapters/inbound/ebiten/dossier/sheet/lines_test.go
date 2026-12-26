@@ -307,7 +307,7 @@ func TestIdentityLine(t *testing.T) {
 	}
 	slept := game.PawnView{Sex: "female", AgeYears: 31, ChronoYears: 331}
 	l := IdentityLine(en, slept, game.BioView{}, dossierview.Card{AgeDayOfYear: 12})
-	if l.Text != "Female, age 31 and 12 days, chronological age 331" || !strings.Contains(l.Tip, "Biological age 31, chronological age 331") {
+	if l.Text != "Female, age 31 (331) and 12 days" || !strings.Contains(l.Tip, "Biological age 31, chronological age 331") {
 		t.Errorf("two ages: %q, tip %q", l.Text, l.Tip)
 	}
 	a := game.AnimalView{Label: "arctic fox", Female: true, AgeDays: 60*2 + 12}

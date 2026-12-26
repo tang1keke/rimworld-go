@@ -70,7 +70,7 @@ func TestStasisAgesChronologicallyOnly(t *testing.T) {
 }
 
 // TestShipStasisSuspends: the ship's casket is a stasis casket too. Hunger,
-// illness and biological age wait, and care resumes on waking.
+// blood loss and biological age wait, and care resumes on waking.
 func TestShipStasisSuspends(t *testing.T) {
 	t.Parallel()
 	g, ada, casket, _ := shipColony(t)

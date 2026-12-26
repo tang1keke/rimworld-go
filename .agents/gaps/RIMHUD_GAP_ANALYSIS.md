@@ -251,7 +251,7 @@ Columns: id, mod feature, what we have today, status, work needed.
 | RHUD-130 | Xenotype variant | No genes | excluded | No gene system |
 | RHUD-131 | Ideoligion-member variant | No ideoligion | excluded | No ideoligion system |
 | RHUD-132 | Mutant variant | No mutants | excluded | No mutants |
-| RHUD-133 | Age in years | dossier/sheet/lines.go:ageText | done | Reused; after time in stasis `sheet.IdentityLine` adds "chronological age 331" |
+| RHUD-133 | Age in years | dossier/sheet/lines.go:ageText | done | Reused; after time in stasis `sheet.IdentityLine` reads "age 31 (331) and 12 days" |
 | RHUD-134 | Birthday today wording | dossier/sheet/lines.go:ageText(birthday today) | done | `dossierview.Card.AgeDayOfYear`; `sheet.IdentityLine` "Age 31, birthday today" (DOS-3) |
 | RHUD-135 | One day past a birthday | dossier/sheet/lines.go:ageText(and 1 day) | done | "Age 31 and 1 day" (DOS-3) |
 | RHUD-136 | N days past a birthday | dossier/sheet/lines.go:ageText(and N days) | done | "Age 31 and 12 days"; animals use `AgeDays`, `ebiten/inspector/animal_inspector.go:172` (DOS-3) |

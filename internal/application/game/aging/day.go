@@ -47,7 +47,8 @@ type Roster interface {
 // 60 a year on a longer one) at its own hour (id % 24), so changing place
 // never skips or repeats one. Each has it on their own map, in Lives' order:
 // a birthday's message, and the job a collapse drops, belong there. An animal
-// asleep in a casket has its birth moved on a calendar day.
+// asleep in a casket has its birth moved on a calendar day, exact to the day:
+// no save keeps when it lay down.
 func Day(h Host, now uint64, policy ...clock.CalendarPolicy) {
 	if now%clock.TicksPerHour != 0 {
 		return
