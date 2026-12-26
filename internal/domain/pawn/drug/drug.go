@@ -13,9 +13,10 @@ import (
 
 // Values follow the published RimWorld wiki by explicit user decision (ENG-003 balance override).
 
-// numDrugs is how many drugs there are (beer, ashleaf tea, spark tablet;
-// MED-07: numbroot tincture and prophyl tablet).
-const numDrugs = 5
+// numDrugs is how many drugs there are (append only: Tolerance and LastDose
+// are saved in this order): beer, ashleaf tea, spark tablet; MED-07: numbroot
+// tincture and prophyl tablet; MED-15: ash flake, silverdust and battle tonic.
+const numDrugs = 8
 
 // LegacyDrugs is the length of the per-drug arrays saves held before
 // MED-00 (Tolerance and LastDose are slices now, so drugs can be appended).
@@ -55,6 +56,30 @@ type Def struct {
 	Protects                 bool
 	ScheduleDays             int
 	OverdoseMin, OverdoseMax int32
+
+	// HighMood and WithdrawMood are the thoughts of its high and of its
+	// withdrawal (recreational drugs only).
+	HighMood, WithdrawMood mood.Kind
+
+	// Craftable hard drugs (MED-15): zero keeps the older drugs' rules (a
+	// fixed high, 10 ‰ tolerance an hour, a need gone in two days, recovery
+	// after ten clean days, a risk that rises with tolerance).
+	//
+	// UseTicks is how long taking a dose takes (0: useTicks).
+	//
+	// HighMaxHours is the longest a high lasts: doses add up to it, each
+	// shortened by tolerance (effect). ToleranceDecayDay and NeedFallDay are
+	// the permille of tolerance and of the need lost a day. RecoverDay is how
+	// much of the addiction heals a day (tenths of a permille) and Relapse
+	// what a dose puts back (permille). FlatRisk: tolerance does not raise
+	// the addiction chance. MajorOverdose is the chance (permille) that a
+	// dose is a major overdose whatever came before.
+	UseTicks                       int
+	HighMaxHours                   int
+	ToleranceDecayDay, NeedFallDay int32
+	RecoverDay, Relapse            int32
+	FlatRisk                       bool
+	MajorOverdose                  int32
 }
 
 // Medical drug tuning (MED-07).
@@ -70,12 +95,14 @@ const (
 )
 
 var defs = [numDrugs]Def{
-	{Kind: item.Beer, Short: "beer", Alcohol: 150, Joy: 200, AddictChance: 10, ToleranceGain: 100, WithdrawFight: 1000, Recreational: true},
-	{Kind: item.AshleafTea, Short: "ashleaf", Joy: 300, HighHours: 12, AddictChance: 30, ToleranceGain: 150, WithdrawFight: 3000, Recreational: true},
+	{Kind: item.Beer, Short: "beer", Alcohol: 150, Joy: 200, AddictChance: 10, ToleranceGain: 100, WithdrawFight: 1000, Recreational: true,
+		HighMood: mood.HighOnDrug, WithdrawMood: mood.Withdrawal},
+	{Kind: item.AshleafTea, Short: "ashleaf", Joy: 300, HighHours: 12, AddictChance: 30, ToleranceGain: 150, WithdrawFight: 3000, Recreational: true,
+		HighMood: mood.HighOnDrug, WithdrawMood: mood.Withdrawal},
 	// MED-07: the spark tablet is a hard drug, so a dose risks an
 	// overdose: +180..350 severity. wiki: Overdose (hard drugs).
 	{Kind: item.SparkTablet, Short: "spark", Joy: 150, HighHours: 6, RestBoost: 400, AddictChance: 60, ToleranceGain: 200, WithdrawFight: 2000, Recreational: true,
-		OverdoseMin: 180, OverdoseMax: 350},
+		OverdoseMin: 180, OverdoseMax: 350, HighMood: mood.HighOnDrug, WithdrawMood: mood.Withdrawal},
 	// MED-07: numbroot tincture, a mild, non-addictive painkiller (pain
 	// x0.5 for 12 h, body.CondPainkiller; original tuning: the wiki gives
 	// no plain painkiller numbers). Prophyl tablet: protection for five
@@ -84,6 +111,21 @@ var defs = [numDrugs]Def{
 	{Kind: item.NumbrootTincture, Short: "numbroot", Painkiller: true},
 	{Kind: item.ProphylTablet, Short: "prophyl", HighHours: ProphylDays * 24, Protects: true, ScheduleDays: ProphylDays,
 		OverdoseMin: 80, OverdoseMax: 140},
+	// MED-15: ash flake and silverdust are the two refined leaf drugs. They
+	// share tolerance, addiction and need (dependence).
+	// wiki: Flake, Psychite (withdrawal, tolerance, recovery), Overdose.
+	{Kind: item.AshFlake, Short: "ash flake", UseTicks: 650, Joy: 700, HighHours: 6, HighMaxHours: 8, RestBoost: 200, AddictChance: 50, FlatRisk: true,
+		ToleranceGain: 40, ToleranceDecayDay: 15, NeedFallDay: 500, RecoverDay: 333, Relapse: 300, WithdrawFight: 3000, Recreational: true,
+		OverdoseMin: 180, OverdoseMax: 350, MajorOverdose: 15, HighMood: mood.AshFlakeHigh, WithdrawMood: mood.RefinedLeafWithdrawal},
+	// wiki: Yayo, Psychite, Overdose.
+	{Kind: item.Silverdust, Short: "silverdust", UseTicks: 150, Joy: 800, HighHours: 12, HighMaxHours: 16, RestBoost: 400, AddictChance: 10, FlatRisk: true,
+		ToleranceGain: 40, ToleranceDecayDay: 15, NeedFallDay: 500, RecoverDay: 333, Relapse: 200, WithdrawFight: 3000, Recreational: true,
+		OverdoseMin: 180, OverdoseMax: 350, MajorOverdose: 10, HighMood: mood.SilverdustHigh, WithdrawMood: mood.RefinedLeafWithdrawal},
+	// wiki: Go-juice, Overdose. It builds no tolerance and its withdrawal
+	// starts no fights.
+	{Kind: item.BattleTonic, Short: "battle tonic", UseTicks: 80, Joy: 400, HighHours: 16, HighMaxHours: 32, RestBoost: 400, AddictChance: 26, FlatRisk: true,
+		NeedFallDay: 333, RecoverDay: 450, Relapse: 200, WithdrawFight: 1000, Recreational: true,
+		OverdoseMin: 180, OverdoseMax: 350, MajorOverdose: 5, HighMood: mood.BattleTonicHigh, WithdrawMood: mood.BattleTonicWithdrawal},
 }
 
 func index(k item.Kind) int {
@@ -98,6 +140,12 @@ func index(k item.Kind) int {
 		return 3
 	case item.ProphylTablet:
 		return 4
+	case item.AshFlake:
+		return 5
+	case item.Silverdust:
+		return 6
+	case item.BattleTonic:
+		return 7
 	}
 	return -1
 }
@@ -113,6 +161,14 @@ func DefOf(k item.Kind) (Def, bool) {
 
 // All lists every drug definition in a fixed order.
 func All() []Def { return append([]Def(nil), defs[:]...) }
+
+// Kinds lists every drug in All's order, without copying definitions.
+func Kinds() (out [numDrugs]item.Kind) {
+	for i := range defs {
+		out[i] = defs[i].Kind
+	}
+	return out
+}
 
 // High is a drug's effect wearing off.
 type High struct {
@@ -152,6 +208,20 @@ type State struct {
 	// Retry: no autonomous drug search before this tick (the game's
 	// cooldown when no allowed drug was in reach).
 	Retry uint64
+
+	// ticked is one past the tick of the last hour taken (Once): never
+	// saved, for a save falls between ticks.
+	ticked uint64
+}
+
+// Once takes the drug hour due at tick now; false when another pass has taken
+// it already this tick (a colonist that leaves the map between the two).
+func (s *State) Once(now uint64) bool {
+	if s.ticked == now+1 {
+		return false
+	}
+	s.ticked = now + 1
+	return true
 }
 
 // LegacyLists are the Tolerance and LastDose slices of an older save's
@@ -190,7 +260,7 @@ func slot[T int32 | uint64](a []T, i int) T {
 }
 
 // ToleranceOf is the tolerance to drug k (permille; 0 for a non-drug).
-func (s *State) ToleranceOf(k item.Kind) int32 { return slot(s.Tolerance, index(k)) }
+func (s *State) ToleranceOf(k item.Kind) int32 { return slot(s.Tolerance, index(dependence(k))) }
 
 // LastDoseOf is the tick of the last dose of drug k (0: never).
 func (s *State) LastDoseOf(k item.Kind) uint64 { return slot(s.LastDose, index(k)) }
@@ -211,32 +281,52 @@ func (s *State) Ingest(k item.Kind, roll func(int) int, now uint64) {
 		}
 	}
 	if d.HighHours > 0 {
-		until := now + uint64(d.HighHours)*hourTicks
-		found := false
-		for j := range s.Highs {
-			if s.Highs[j].Drug == k {
-				s.Highs[j].Until, s.Highs[j].Severity, found = until, 1000, true
-			}
+		h := s.high(k)
+		if h == nil {
+			s.Highs = append(s.Highs, High{Drug: k})
+			h = &s.Highs[len(s.Highs)-1]
 		}
-		if !found {
-			s.Highs = append(s.Highs, High{Drug: k, Severity: 1000, Until: until})
+		if d.HighMaxHours > 0 {
+			h.Until = d.addHigh(h.Until, s.ToleranceOf(k), now)
+			h.Severity = d.share(h.Until - now)
+		} else {
+			h.Severity, h.Until = 1000, now+uint64(d.HighHours)*hourTicks
 		}
 	}
 	s.LastDose = grow(s.LastDose, i)
 	s.LastDose[i] = max(now, 1)
+	dep := dependence(k)
+	i = index(dep)
 	// Already hooked: the dose satisfies the need.
-	if a := s.addiction(k); a != nil {
-		a.Need, a.Withdrawal, a.Seeking, a.CleanSince = 1000, false, false, now
+	if a := s.addiction(dep); a != nil {
+		a.Need, a.Withdrawal, a.Seeking, a.CleanSince = d.sate(a.Need, slot(s.Tolerance, i)), false, false, now
+		a.Severity = min(a.Severity+d.Relapse, 1000)
 	} else if roll != nil && d.AddictChance > 0 {
-		chance := d.AddictChance * (1000 + slot(s.Tolerance, i)) / 1000
+		chance, sev := d.AddictChance, int32(1000)
+		if !d.FlatRisk {
+			chance = chance * (1000 + slot(s.Tolerance, i)) / 1000
+		}
+		if d.RecoverDay > 0 {
+			sev = addictStart
+		}
 		if int32(roll(1000)) < chance {
-			s.Addictions = append(s.Addictions, Addiction{Drug: k, Severity: 1000, Need: 1000, CleanSince: now})
+			s.Addictions = append(s.Addictions, Addiction{Drug: dep, Severity: sev, Need: 1000, CleanSince: now})
 		}
 	}
 	if d.ToleranceGain > 0 {
 		s.Tolerance = grow(s.Tolerance, i)
 		s.Tolerance[i] = min(s.Tolerance[i]+d.ToleranceGain, toleranceMax)
 	}
+}
+
+// high is the acting high of drug k (nil: none).
+func (s *State) high(k item.Kind) *High {
+	for i := range s.Highs {
+		if s.Highs[i].Drug == k {
+			return &s.Highs[i]
+		}
+	}
+	return nil
 }
 
 // Protected reports a protecting drug (prophyl) still acting at tick now:
@@ -269,6 +359,7 @@ func (s *State) Stoned(now uint64) bool {
 }
 
 func (s *State) addiction(k item.Kind) *Addiction {
+	k = dependence(k)
 	for i := range s.Addictions {
 		if s.Addictions[i].Drug == k {
 			return &s.Addictions[i]
@@ -284,8 +375,9 @@ func (s *State) Addicted(k item.Kind) bool { return s.addiction(k) != nil }
 func (s *State) Tick(hours int, now uint64) {
 	for h := 0; h < hours; h++ {
 		s.tickAlcohol(now)
+		hour := hourOf(hours, h, now)
 		for i := range s.Tolerance {
-			s.Tolerance[i] = max(s.Tolerance[i]-toleranceDecayHour, 0)
+			s.Tolerance[i] = max(s.Tolerance[i]-toleranceDecay(i, hour), 0)
 		}
 		if s.Tolerance != nil && slices.Max(s.Tolerance) == 0 {
 			s.Tolerance = nil // all gone: nothing to save
@@ -293,8 +385,9 @@ func (s *State) Tick(hours int, now uint64) {
 		for i := range s.Addictions {
 			a := &s.Addictions[i]
 			if a.Need > 0 {
-				a.Need = max(a.Need-needDecayHour, 0)
+				a.Need = max(a.Need-needDecay(a.Drug, hour), 0)
 			}
+			a.Severity -= healed(a.Drug, hour)
 			if a.Need == 0 {
 				a.Withdrawal = true
 			}
@@ -305,22 +398,28 @@ func (s *State) Tick(hours int, now uint64) {
 			}
 		}
 	}
-	// Expire highs; a medical one's severity is the share still to run
-	// (the UI's bar).
+	// Expire highs; the severity of a medical one, and of one whose doses
+	// add up, is the share still to run (the UI's bar).
 	kept := s.Highs[:0]
 	for _, h := range s.Highs {
 		if h.Until > now {
-			if d, ok := DefOf(h.Drug); ok && !d.Recreational && d.HighHours > 0 {
+			if d, ok := DefOf(h.Drug); ok && d.HighMaxHours > 0 {
+				h.Severity = d.share(h.Until - now)
+			} else if ok && !d.Recreational && d.HighHours > 0 {
 				h.Severity = int32((h.Until - now) * 1000 / (uint64(d.HighHours) * hourTicks))
 			}
 			kept = append(kept, h)
 		}
 	}
 	s.Highs = kept
-	// Recovery: ten days without a dose.
+	// Recovery: ten days without a dose, or the addiction healed (MED-15).
 	ad := s.Addictions[:0]
 	for _, a := range s.Addictions {
-		if now >= a.CleanSince && now-a.CleanSince >= recoveryDays*dayTicks {
+		if d, ok := DefOf(a.Drug); ok && d.RecoverDay > 0 {
+			if a.Severity <= 0 {
+				continue
+			}
+		} else if now >= a.CleanSince && now-a.CleanSince >= recoveryDays*dayTicks {
 			continue
 		}
 		ad = append(ad, a)
@@ -349,15 +448,14 @@ func (s *State) Thoughts() []mood.Kind {
 		out = append(out, mood.Drunk)
 	}
 	for _, h := range s.Highs {
-		if d, ok := DefOf(h.Drug); ok && d.Recreational {
-			out = append(out, mood.HighOnDrug) // a medical drug is no high
-			break
+		// a medical drug is no high; the older drugs share one thought
+		if d, ok := DefOf(h.Drug); ok && d.Recreational && !slices.Contains(out, d.HighMood) {
+			out = append(out, d.HighMood)
 		}
 	}
 	for _, a := range s.Addictions {
-		if a.Withdrawal {
-			out = append(out, mood.Withdrawal)
-			break
+		if d, ok := DefOf(a.Drug); ok && a.Withdrawal && !slices.Contains(out, d.WithdrawMood) {
+			out = append(out, d.WithdrawMood)
 		}
 	}
 	return out

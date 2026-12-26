@@ -35,6 +35,9 @@ type Gifts interface {
 	Tolerance(patient entity.EntityID, k item.Kind) int
 	// IsDose reports stack is a stack of a drug.
 	IsDose(stack entity.EntityID) bool
+	// Takes reports the rule GiftFor chose by still lets patient have the dose
+	// held as stack.
+	Takes(patient, stack entity.EntityID) bool
 	// GiveDose has patient take the dose feeder holds as stack.
 	GiveDose(feeder, patient, stack entity.EntityID)
 }
@@ -108,7 +111,9 @@ func (g *Giving) IsGift(j job.Record) bool { return g.r != nil && g.r.IsDose(j.T
 
 // Do runs one tick of a gift (Feeding.Do hands it over): at the stack it picks
 // up a dose and walks to the patient; beside it, the dose is given. A patient no
-// longer lying awake ends the job, and what the visitor holds falls with it.
+// longer lying awake ends the job, and what the visitor holds falls with it. One
+// that may not have the dose any more (it took another meanwhile, or its policy
+// changed) gets a plain visit, and the visitor puts the dose back or down.
 func (g *Giving) Do(id entity.EntityID, j job.Record) {
 	c, h, p := g.c, g.c.h, j.Dest
 	if !c.Visits.wantsCompany(p) {
@@ -131,6 +136,12 @@ func (g *Giving) Do(id entity.EntityID, j job.Record) {
 	}
 	if !c.adjacent(id, p) {
 		c.Feed.Chase(id, p, j, feedChase)
+		return
+	}
+	if !g.r.Takes(p, j.Carry) {
+		h.SetJob(id, j)
+		h.Interrupt(id, job.Cancelled) // what it holds goes the way of any load
+		c.Visits.start(id, p)
 		return
 	}
 	stack := j.Carry

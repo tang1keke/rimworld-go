@@ -14,6 +14,7 @@ import (
 	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/body"
+	"rimworld-go/internal/domain/pawn/drug"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/pawn/stat"
 	"rimworld-go/internal/domain/sim/clock"
@@ -101,6 +102,24 @@ func partTone(pt game.PartView) Tone {
 	return ToneCritical
 }
 
+// DrugLine is drug row d in tr's language: the phrase and the drug it names.
+func DrugLine(tr lang.Tr, d game.DrugLineView) string {
+	name := tr.T(d.Name)
+	switch d.Kind {
+	case drug.LineHigh:
+		return lang.Tf(tr, "high on %s", name)
+	case drug.LineAddiction:
+		return lang.Tf(tr, "hooked on %s", name)
+	case drug.LineCraving:
+		return lang.Tf(tr, "craving %s", name)
+	case drug.LineWithdrawal:
+		return lang.Tf(tr, "withdrawal from %s", name)
+	case drug.LineProtected:
+		return lang.Tf(tr, "protected by %s", name)
+	}
+	return tr.T(d.Label)
+}
+
 // HealthTip lists what is wrong, part by part, then conditions, drugs and
 // pain. Tone: permanent and immune neutral, tended and addictions warning,
 // anything else bad critical; "Nothing wrong" when there is nothing. Every
@@ -155,7 +174,7 @@ func HealthTip(tr lang.Tr, h game.HealthView) []TipLine {
 		out = append(out, TipLine{Text: text, Tone: tone})
 	}
 	for _, d := range h.Drugs {
-		out = append(out, TipLine{Text: lang.Tf(tr, "%s dependence %d%%", d.Label, d.Pct), Tone: ToneWarning})
+		out = append(out, TipLine{Text: lang.Tf(tr, "%s dependence %d%%", DrugLine(tr, d), d.Pct), Tone: ToneWarning})
 	}
 	if h.BloodLossPct > 0 {
 		out = append(out, TipLine{Text: lang.Tf(tr, "Blood lost: %d%%", h.BloodLossPct), Tone: ToneWarning})

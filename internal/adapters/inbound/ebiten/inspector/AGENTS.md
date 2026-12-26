@@ -15,7 +15,7 @@ The selection's inspector: the pane with its tabs (pawn needs, gear, health, soc
 
 ## Depends on
 - Layers: `render/env`, `render/overlay`, `render/sprite`, `render/world`.
-- Leaves: `art`, `gfx`, `hudlayout`, `ids`, `ports`, `uikit`.
+- Leaves: `art`, `dossier/sheet` (`DrugLine`), `gfx`, `hudlayout`, `ids`, `ports`, `uikit`.
 - `selection`: the selection model and kinds. Stated as fact: the inspector imports `selection`.
 - `application/game` read models; domain value types (`ai/work`, `building/construction`, `economy/item`, `pawn/body`, `pawn/look`, `pawn/medcare`, `pawn/prisoner`, `pawn/skill`, `sim/clock`, `sim/command`, `sim/entity`, `world/plant`); `platform/input`.
 - Stdlib `reflect`; `pkg/mathx` (`Abs`).

@@ -29,8 +29,8 @@ import (
 // still acts, and a prophyl tablet every five days (drug.AllowsMedical);
 // it looks for one before a recreational dose. Numbroot halves the pain
 // for 12 h (body.CondPainkiller); prophyl keeps plague, malaria and
-// sleeping sickness away while it acts (Prophylaxed). A hard drug (the
-// spark tablet) or prophyl adds overdose (body.CondOverdose), rolled on the
+// sleeping sickness away while it acts (Prophylaxed). A hard drug or
+// prophyl adds overdose (body.CondOverdose), rolled on the
 // medical stream; the hourly tick wears it and the painkiller off, vomits
 // at the major stage and may kill at the extreme one.
 type Drugs struct {
@@ -46,8 +46,6 @@ func New(h Host, states *map[entity.EntityID]*drug.State, recheck uint64) Drugs 
 }
 
 const (
-	// ingestTicks is how long drinking or swallowing a dose takes.
-	ingestTicks = 120
 	// retryNone: no allowed drug in reach, so no new search until then
 	// (as noFood; it keeps a colonist from retrying every idle recheck).
 	retryNone = 2 * clock.TicksPerHour
@@ -107,29 +105,35 @@ func (d Drugs) SetPolicy(id entity.EntityID, p uint8) {
 // that began leaves its memory.
 func (d Drugs) Tick(id entity.EntityID, now uint64) {
 	s := (*d.states)[id]
-	if s == nil || (now+uint64(id)*TickStagger)%clock.TicksPerHour != 0 {
+	if s == nil || (now+uint64(id)*TickStagger)%clock.TicksPerHour != 0 || !s.Once(now) {
 		return
 	}
 	s.Tick(1, now)
 	if s.ConsumeHangover() {
 		d.h.Minds.Remember(id, mood.Hungover)
 	}
-	d.stepBody(id, now)
+	d.stepBody(id, s, now)
 }
 
 // stepBody wears an hour of id's painkiller and overdose off (from Tick): at
 // the extreme stage death strikes with a mean of three days, at the major
 // stage the patient vomits now and then (both rolled on the medical stream);
-// the stats and the downing rule follow a change.
-func (d Drugs) stepBody(id entity.EntityID, now uint64) {
+// the stats and the downing rule follow a change. The hard drugs' highs and
+// withdrawals follow the drug state s (effects.go).
+func (d Drugs) stepBody(id entity.EntityID, s *drug.State, now uint64) {
 	bs := d.h.Bodies
 	b := bs.Body(id)
-	if b == nil || !b.Numbed() && b.Overdose() == 0 {
+	if !affected(s) && (b == nil || !b.Numbed() && b.Overdose() == 0 && !body.DrugAffected(b)) {
 		return
 	}
 	v, ok := bs.Vital(id)
 	if !ok || v.Status == health.Dead {
 		return
+	}
+	if b == nil {
+		if b = bs.EnsureBody(id, v); b == nil {
+			return
+		}
 	}
 	changed := b.StepPainkiller(now)
 	if c, ok := b.Cond(body.CondOverdose); ok {
@@ -139,7 +143,9 @@ func (d Drugs) stepBody(id entity.EntityID, now uint64) {
 			return
 		}
 		if stage >= body.OverdoseStageMajor && bs.MedicalRoll(body.OverdoseVomitMTBTenths) < 10 {
-			bs.Vomit(d.h.Pawns.Pos(id))
+			if _, here := d.h.Pawns.Job(id); here { // away: no splash on the map
+				bs.Vomit(d.h.Pawns.Pos(id))
+			}
 		}
 		var hour uint64
 		if now > since {
@@ -147,6 +153,7 @@ func (d Drugs) stepBody(id entity.EntityID, now uint64) {
 		}
 		changed = b.StepOverdose(hour) || changed
 	}
+	changed = syncEffects(b, s, now) || changed
 	if changed {
 		bs.Settle(id, b, v)
 	}
@@ -178,6 +185,10 @@ func (d Drugs) onBody(id entity.EntityID, def drug.Def, now uint64) bool {
 			return true
 		}
 	}
+	if def.MajorOverdose > 0 && bs.MedicalRoll(1000) < int(def.MajorOverdose) {
+		body.RaiseOverdose(b, majorMin+int32(bs.MedicalRoll(majorMax-majorMin+1)), now)
+	}
+	syncEffects(b, d.State(id), now)
 	bs.Settle(id, b, v)
 	return false
 }
@@ -221,7 +232,7 @@ func (d Drugs) medical(id entity.EntityID, probe *drug.State, now uint64) []item
 		pain, numbed = b.Pain(), b.Numbed()
 	}
 	lookNow := d.lookNow(id, now)
-	hourly := (now+uint64(id)*TickStagger)%clock.TicksPerHour < d.recheck
+	hourly := d.hourly(id, now)
 	var out []item.Kind
 	for _, m := range drug.Medical() {
 		if m.Painkiller && !lookNow || m.ScheduleDays > 0 && !hourly {
@@ -234,6 +245,11 @@ func (d Drugs) medical(id entity.EntityID, probe *drug.State, now uint64) []item
 	return out
 }
 
+// hourly: this idle recheck is id's one in the hour.
+func (d Drugs) hourly(id entity.EntityID, now uint64) bool {
+	return (now+uint64(id)*TickStagger)%clock.TicksPerHour < d.recheck
+}
+
 // lookNow: this idle recheck is id's turn to look for a dose.
 func (d Drugs) lookNow(id entity.EntityID, now uint64) bool {
 	return ((now+uint64(id))/d.recheck+uint64(id))%lookEvery == 0
@@ -241,56 +257,91 @@ func (d Drugs) lookNow(id entity.EntityID, now uint64) bool {
 
 // Assign sends colonist id to take a drug its policy allows or its addiction
 // craves; called before idle recreation in phaseAI. A craving seeks only the
-// craved drug; a recreational dose needs low recreation (or a hedonist), the
-// policy, the traits and the dose gap to agree.
+// craved drug (relieve); a recreational dose needs low recreation (or a
+// hedonist), the policy, the traits and the dose gap to agree. The craftable
+// hard drugs have a look of their own (assignHard).
 func (d Drugs) Assign(id entity.EntityID) bool {
 	if !d.h.Pawns.Colonist(id) {
 		return false
 	}
 	now := d.h.Pawns.Now()
 	s := (*d.states)[id]
-	if s != nil && now < s.Retry {
-		return false
-	}
-	var crave item.Kind
-	craving := false
-	if s != nil {
-		crave, craving = s.Craving()
-	}
 	probe := s
 	if probe == nil {
 		probe = &drug.State{Policy: drug.SocialDrinking}
 	}
-	// MED-07: a medical dose first; none in reach sets no retry, so the
-	// recreational look below is as before.
-	if !craving {
-		if med := d.medical(id, probe, now); len(med) > 0 {
-			if d.fromPack(id, med, now) { // CSE-011: what it carries first
-				return true
-			}
-			if best, bx, by := d.nearest(id, med); best != 0 {
-				return d.start(id, best, bx, by, now)
-			}
-		}
-	}
-	if !craving && !d.lookNow(id, now) {
-		return false
-	}
-	allowed := d.kinds(id, probe, d.h.Minds.Joy(id) < recreation.Bored, crave, craving, now)
-	if len(allowed) == 0 {
-		return false
-	}
-	if d.fromPack(id, allowed, now) { // CSE-011: what it carries first
+	if d.assignHard(id, probe, now) {
 		return true
 	}
-	best, bx, by := d.nearest(id, allowed)
-	if best == 0 {
-		if s != nil {
-			s.Retry = now + retryNone
-		}
+	if now < probe.Retry {
 		return false
 	}
-	return d.start(id, best, bx, by, now)
+	if _, craving := probe.Craving(); craving {
+		return d.relieve(id, s, now)
+	}
+	// MED-07: a medical dose first; none on the map sets no retry, so the
+	// recreational look below is as before.
+	if med := d.careful(id, probe, d.medical(id, probe, now), now); len(med) > 0 {
+		if started, found, wait := d.take(id, med, now); found {
+			if wait > 0 {
+				d.State(id).Retry = now + wait
+			}
+			return started
+		}
+	}
+	if !d.lookNow(id, now) {
+		return false
+	}
+	mild, _ := split(d.kinds(id, probe, d.h.Minds.Joy(id) < recreation.Bored, 0, false, now))
+	started, found, wait := d.take(id, d.careful(id, probe, mild, now), now)
+	if wait > 0 && (found || s != nil) {
+		d.State(id).Retry = now + wait
+	}
+	return started
+}
+
+// take sends id to take a dose of one of kinds: what it carries first
+// (CSE-011), else from the nearest stack. found reports a dose to be had, wait
+// how long to hold off the next search when none is on its way (0: kinds is
+// empty). Whose cooldown that is, the caller knows.
+func (d Drugs) take(id entity.EntityID, kinds []item.Kind, now uint64) (started, found bool, wait uint64) {
+	if len(kinds) == 0 {
+		return false, false, 0
+	}
+	if out, wait := d.fromPack(id, kinds); out {
+		return true, true, wait
+	}
+	best, bx, by := d.nearest(id, kinds)
+	if best == 0 {
+		return false, false, retryNone
+	}
+	wait = d.start(id, best, bx, by)
+	return wait == 0, true, wait
+}
+
+// relieve sends id, whose state is s, to a dose for the first of its cravings
+// that it can get one for; when there is none it waits for the soonest.
+func (d Drugs) relieve(id entity.EntityID, s *drug.State, now uint64) bool {
+	soonest := uint64(0)
+	for i := range s.Addictions {
+		if !s.Addictions[i].Seeking {
+			continue
+		}
+		started, _, wait := d.take(id, d.careful(id, s, d.kinds(id, s, false, s.Addictions[i].Drug, true, now), now), now)
+		if started {
+			if wait > 0 {
+				s.Retry = now + wait
+			}
+			return true
+		}
+		if wait > 0 && (soonest == 0 || wait < soonest) {
+			soonest = wait
+		}
+	}
+	if soonest > 0 {
+		s.Retry = now + soonest
+	}
+	return false
 }
 
 // kinds lists the recreational drugs id's policy lets it take now: a craving
@@ -301,38 +352,40 @@ func (d Drugs) kinds(id entity.EntityID, probe *drug.State, joyLow bool, crave i
 	}
 	traits := d.h.Minds.Traits(id)
 	var allowed []item.Kind
-	for _, def := range drug.All() {
-		if craving && def.Kind != crave {
+	for _, k := range drug.Kinds() {
+		if craving && !drug.Relieves(k, crave) {
 			continue
 		}
-		if probe.Policy.Allows(def.Kind, joyLow, probe, traits, now) {
-			allowed = append(allowed, def.Kind)
+		if probe.Policy.Allows(k, joyLow, probe, traits, now) {
+			allowed = append(allowed, k)
 		}
 	}
 	return allowed
 }
 
-// start sends id to take a dose from stack best at (bx, by); a failed start
-// (taken, or the path search deferred) holds off the next search.
-func (d Drugs) start(id, best entity.EntityID, bx, by int, now uint64) bool {
-	if !d.h.Pawns.StartJob(id, job.Record{Kind: job.Ingest, Target: best, TX: bx, TY: by, WorkLeft: ingestTicks}) {
-		wait := uint64(retryNone)
-		if j, _ := d.h.Pawns.Job(id); j.Fail == job.Reserved {
-			wait = retryBusyRechecks * d.recheck // taken, or the path search was deferred
-		}
-		d.State(id).Retry = now + wait
-		return false
+// start sends id to take a dose from stack best at (bx, by). It returns 0, or
+// after a failed start (taken, or the path search deferred) how long to hold
+// off the next search.
+func (d Drugs) start(id, best entity.EntityID, bx, by int) (wait uint64) {
+	st, _ := d.h.Stock.Stack(best)
+	if d.h.Pawns.StartJob(id, job.Record{Kind: job.Ingest, Target: best, TX: bx, TY: by, WorkLeft: drug.UseTicks(st.Kind)}) {
+		return 0
 	}
-	return true
+	if j, _ := d.h.Pawns.Job(id); j.Fail == job.Reserved {
+		return retryBusyRechecks * d.recheck // taken, or the path search was deferred
+	}
+	return retryNone
 }
 
 // startHeld is start for the dose id already holds as stack.
 func (d Drugs) startHeld(id, stack entity.EntityID) bool {
 	x, y := d.h.Pawns.Pos(id)
-	return d.h.Pawns.StartJob(id, job.Record{Kind: job.Ingest, Target: stack, Carry: stack, TX: x, TY: y, WorkLeft: ingestTicks})
+	st, _ := d.h.Stock.Stack(stack)
+	return d.h.Pawns.StartJob(id, job.Record{Kind: job.Ingest, Target: stack, Carry: stack, TX: x, TY: y, WorkLeft: drug.UseTicks(st.Kind)})
 }
 
-// nearest is the nearest free, unforbidden stack of one of kinds.
+// nearest is the nearest free, unforbidden stack of one of kinds. A craftable
+// hard drug that id may not or cannot get to is as good as not there.
 func (d Drugs) nearest(id entity.EntityID, kinds []item.Kind) (entity.EntityID, int, int) {
 	px, py := d.h.Pawns.Pos(id)
 	var best entity.EntityID
@@ -342,15 +395,21 @@ func (d Drugs) nearest(id entity.EntityID, kinds []item.Kind) (entity.EntityID, 
 		if !ok || !st.Kind.IsDrug() || st.Qty <= 0 || st.Carrier != 0 || st.Forbidden || !kindIn(kinds, st.Kind) {
 			continue
 		}
-		if owner, taken := d.h.Stock.EntityOwner(iid); taken && owner != id {
+		if owner, taken := d.h.Stock.Claims().EntityOwner(iid); taken && owner != id {
 			continue
 		}
 		dist := pathing.Dist(px, py, st.X, st.Y)
-		if dist < bestD || dist == bestD && iid < best {
+		if (dist < bestD || dist == bestD && iid < best) && (!drug.Hard(st.Kind) || d.reach(id, st.X, st.Y)) {
 			best, bestD, bx, by = iid, dist, st.X, st.Y
 		}
 	}
 	return best, bx, by
+}
+
+// reach reports that id's allowed area and a way there let it take a dose at
+// (x, y).
+func (d Drugs) reach(id entity.EntityID, x, y int) bool {
+	return d.h.Ways.AreaAllows(id, x, y) && d.h.Ways.Reachable(id, x, y)
 }
 
 func kindIn(ks []item.Kind, k item.Kind) bool {
@@ -362,7 +421,10 @@ func kindIn(ks []item.Kind, k item.Kind) bool {
 	return false
 }
 
-// Do runs a drug-taking job: at the stack, it takes one dose.
+// Do runs a drug-taking job: at the stack, it takes one dose. A job the player
+// did not order asks the overdose rule that chose the dose (careful) again, for
+// a gift may have come first: refused, it ends, and what it holds goes back in
+// the pack as any load does.
 func (d Drugs) Do(id entity.EntityID, j job.Record) {
 	j.WorkLeft--
 	if j.WorkLeft > 0 {
@@ -376,6 +438,11 @@ func (d Drugs) Do(id entity.EntityID, j job.Record) {
 		return
 	}
 	k := st.Kind
+	if !j.Forced && len(d.careful(id, (*d.states)[id], []item.Kind{k}, d.h.Pawns.Now())) == 0 {
+		j.State = job.Complete
+		d.h.Pawns.SetJob(id, j)
+		return
+	}
 	st.Qty--
 	if st.Qty <= 0 {
 		d.h.Stock.DeleteItem(j.Target)
@@ -420,6 +487,10 @@ func (d Drugs) Ingest(id entity.EntityID, k item.Kind) bool {
 type Line struct {
 	Label string
 	Pct   int
+	// Kind and Name are what Label is made of, for a translated row; a label
+	// with no Name is one phrase.
+	Kind drug.LineKind
+	Name string
 }
 
 // Lines lists id's drug effects for the Health tab.
@@ -430,7 +501,7 @@ func (d Drugs) Lines(id entity.EntityID) []Line {
 	}
 	var out []Line
 	for _, l := range s.Lines() {
-		out = append(out, Line{Label: l.Label, Pct: int(l.Percent)})
+		out = append(out, Line{Label: l.Label, Pct: int(l.Percent), Kind: l.Kind, Name: l.Name})
 	}
 	if b := d.h.Bodies.Body(id); b != nil { // MED-07: an acting numbroot dose
 		if c, ok := b.Cond(body.CondPainkiller); ok {

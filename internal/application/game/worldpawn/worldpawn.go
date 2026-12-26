@@ -42,14 +42,38 @@ type Host interface {
 
 // Stash is who is off the map and how.
 type Stash interface {
-	// Stashed lists every stashed id in ascending order; Owned reports the
-	// ones this pass ticks (not beasts, caravan members or escapees).
+	// Stashed lists every stashed id in ascending order; OwnerOf says who
+	// looks after one.
 	Stashed() []entity.EntityID
-	Owned(id entity.EntityID) bool
+	OwnerOf(id entity.EntityID) Owner
 	Pod(id entity.EntityID) bool
 	Asleep(id entity.EntityID) bool
 	// Prepare readies the travel state a direct caller may not have built.
 	Prepare()
+}
+
+// Owner is who looks after a stashed creature.
+type Owner uint8
+
+const (
+	// Nobody: a beast, or a pawn that has left the planet.
+	Nobody Owner = iota
+	// World: a pawn this pass ticks.
+	World
+	// Road: a caravan member. The caravan and the patients index see to it;
+	// this pass only wears its drugs off.
+	Road
+)
+
+// OwnerOfPerson is the owner of a stashed person by where it is.
+func OwnerOfPerson(onCaravan, escaped bool) Owner {
+	switch {
+	case onCaravan:
+		return Road
+	case escaped:
+		return Nobody
+	}
+	return World
 }
 
 // Records are the pawn's stored state.
@@ -106,7 +130,8 @@ type Needs interface {
 }
 
 // Step owns ticking for every non-caravan pawn that is currently stashed
-// off the map. Caravan members remain on the caravan path. The stashed set
+// off the map. Caravan members remain on the caravan path, but for the drug
+// hour, which is the same for all of them (MED-15). The stashed set
 // is canonical; transport/casket state only changes how the same pawn is
 // treated.
 func Step(h Host, m *Mothballed, now uint64) {
@@ -115,7 +140,10 @@ func Step(h Host, m *Mothballed, now uint64) {
 		return
 	}
 	h.Prepare()
-	ids := tickIDs(h)
+	ids, road := tickIDs(h)
+	for _, id := range road {
+		h.TickDrugs(id, now)
+	}
 	if len(ids) == 0 {
 		clear(*m)
 		return
@@ -134,6 +162,9 @@ func Step(h Host, m *Mothballed, now uint64) {
 	medicalDue := cadence.Due(now, clock.TicksPerHour, cadence.OffMedical, 0)
 	for _, id := range ids {
 		if (*m)[id] {
+			if !h.Asleep(id) {
+				h.TickDrugs(id, now) // no slow cadence: a high or an addiction runs its hours
+			}
 			continue
 		}
 
@@ -157,18 +188,25 @@ func live(h Host, id entity.EntityID) bool {
 // off-map pawn the colony owns is ticked and tended. Animals, caravan members, and pawns
 // that have left the planet are separate owners/terminal states.
 func Candidate(h Host, id entity.EntityID) bool {
-	return live(h, id) && h.Owned(id)
+	return live(h, id) && h.OwnerOf(id) == World
 }
 
-func tickIDs(h Host) []entity.EntityID {
+// tickIDs are the pawns this pass ticks and the caravan members, in id order.
+func tickIDs(h Host) (ids, road []entity.EntityID) {
 	stashed := h.Stashed()
-	ids := make([]entity.EntityID, 0, len(stashed))
+	ids = make([]entity.EntityID, 0, len(stashed))
 	for _, id := range stashed {
-		if Candidate(h, id) {
+		if !live(h, id) {
+			continue
+		}
+		switch h.OwnerOf(id) {
+		case World:
 			ids = append(ids, id)
+		case Road:
+			road = append(road, id)
 		}
 	}
-	return ids
+	return ids, road
 }
 
 // prepareMothballs removes obsolete holders. A newly stashed pawn stays
@@ -427,7 +465,7 @@ func stepTend(h Host, id entity.EntityID, now uint64) {
 // stepMothballed is the core's lightweight equivalent of
 // TickMothballed(15000): the current save model stores whole days for age,
 // so only the deterministic daily age bucket is advanced here. Health,
-// needs, tend and chronic progression remain frozen.
+// needs, tend and chronic progression remain frozen; Step runs the drugs.
 func stepMothballed(h Host, id entity.EntityID, now uint64) {
 	if !live(h, id) || h.Asleep(id) {
 		return

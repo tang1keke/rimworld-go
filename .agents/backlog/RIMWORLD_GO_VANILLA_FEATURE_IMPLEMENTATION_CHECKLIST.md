@@ -2071,7 +2071,7 @@ and other colony incidents. citeturn2search2turn2search7
 
 ## 26.1 Drug definitions
 
--   [x] **Consumable drug** (SIM-040: beer, ashleaf tea, spark tablet with highs and mood; MED-07: overdose condition (wiki stages 50/75/100 %, decay 100 %/day), numbroot tincture painkiller, prophyl tablet)
+-   [x] **Consumable drug** (SIM-040: beer, ashleaf tea, spark tablet with highs and mood; MED-07: overdose condition (wiki stages 50/75/100 %, decay 100 %/day), numbroot tincture painkiller, prophyl tablet; MED-15: ash flake, silverdust and battle tonic can be taken, with their highs on mood, pain, tiredness and capacities)
     -   immediate effects.
     -   health effects.
     -   mood effects.
@@ -2079,7 +2079,7 @@ and other colony incidents. citeturn2search2turn2search7
     -   tolerance.
     -   addiction chance.
     -   overdose/toxicity where appropriate.
--   [-] **Representative functional categories** (SIM-040: alcohol, mild stimulant, spark tablet as the hard drug; MED-07: painkiller and disease prevention; no smokeleaf/go-juice)
+-   [-] **Representative functional categories** (SIM-040: alcohol, mild stimulant, spark tablet as the hard drug; MED-07: painkiller and disease prevention; MED-15: battle tonic as the combat stimulant, ash flake and silverdust as the hard euphoric drugs; left: a wake-up-like stimulant and a drug with smokeleaf's full effects, ashleaf tea only raises hunger)
     -   beer/alcohol.
     -   smokeleaf-like relaxant.
     -   psychite tea-like mild stimulant.
@@ -2090,7 +2090,7 @@ and other colony incidents. citeturn2search2turn2search7
 
 ## 26.2 Tolerance
 
--   [x] **Drug tolerance** (SIM-040)
+-   [x] **Drug tolerance** (SIM-040; MED-15: ash flake and silverdust share one that falls 1.5 % a day and shortens their highs; the older drugs keep 1 % an hour)
     -   Repeated use builds tolerance.
     -   Tolerance reduces effect and/or increases health risk depending
         on definition.
@@ -2101,7 +2101,7 @@ and other colony incidents. citeturn2search2turn2search7
 -   [x] **Addiction chance** (SIM-040)
 -   [x] **Addiction need** (SIM-040)
     -   Becomes a pawn need.
--   [x] **Withdrawal** (SIM-040: recovery after 10 days)
+-   [x] **Withdrawal** (SIM-040: recovery after 10 days; MED-15: refined leaf heals in about 15 days and battle tonic in 11, with capacity, pain, rest and mood effects)
     -   Health/mood/stat effects.
     -   Resolves after sufficient abstinence for recoverable addictions.
 

@@ -50,7 +50,7 @@ func (p Preset) Allows(k item.Kind, joyLow bool, s *State, traits []trait.ID, no
 	if i < 0 || s == nil || p == NoDrugs || !defs[i].Recreational {
 		return false // medical drugs: AllowsMedical
 	}
-	if c, ok := s.Craving(); ok && c == k {
+	if s.Craves(k) {
 		return true // an addict's relief
 	}
 	gap, hedonist := uint64(baseGap), false
@@ -120,9 +120,9 @@ func (p Preset) AllowsMedical(k item.Kind, pain int32, numbed bool, s *State, no
 // Medical lists the medical drugs in definition order.
 func Medical() []Def {
 	var out []Def
-	for _, d := range defs {
-		if !d.Recreational {
-			out = append(out, d)
+	for i := range defs {
+		if !defs[i].Recreational {
+			out = append(out, defs[i])
 		}
 	}
 	return out

@@ -22,7 +22,7 @@ import (
 // state and policy, saved as Drugs (below). Small adapters, pointer-shaped,
 // so that building the component where it is needed allocates nothing.
 func doseOf(g *Game) dose.Drugs {
-	return dose.New(dose.Host{Pawns: dosePawns{g}, Minds: doseMinds{g}, Bodies: doseBodies{g}, Stock: doseStock{g}, Habits: doseHabits{g}}, &g.drugs, idleRecheck)
+	return dose.New(dose.Host{Pawns: dosePawns{g}, Ways: dosePawns{g}, Minds: doseMinds{g}, Bodies: doseBodies{g}, Stock: doseStock{g}, Habits: doseHabits{g}}, &g.drugs, idleRecheck)
 }
 
 // DrugPolicy is colonist id's drug policy, a drug.Preset (the Assign tab's
@@ -94,6 +94,8 @@ func (h dosePawns) Pos(id entity.EntityID) (int, int) {
 func (h dosePawns) Job(id entity.EntityID) (job.Record, bool)      { return h.g.jobs.Get(id) }
 func (h dosePawns) SetJob(id entity.EntityID, j job.Record)        { h.g.jobs.Set(id, j) }
 func (h dosePawns) StartJob(id entity.EntityID, r job.Record) bool { return h.g.startJob(id, r) }
+func (h dosePawns) AreaAllows(id entity.EntityID, x, y int) bool   { return h.g.areaAllows(id, x, y) }
+func (h dosePawns) Reachable(id entity.EntityID, x, y int) bool    { return h.g.reachable(id, x, y) }
 func (h dosePawns) Interrupt(id entity.EntityID, why job.FailReason) {
 	h.g.interrupt(id, why)
 }
@@ -153,6 +155,4 @@ func (h doseStock) Stack(id entity.EntityID) (item.Stack, bool) {
 }
 func (h doseStock) PutStack(id entity.EntityID, st item.Stack) { h.g.putStack(id, st) }
 func (h doseStock) DeleteItem(id entity.EntityID)              { h.g.deleteItem(id) }
-func (h doseStock) EntityOwner(id entity.EntityID) (entity.EntityID, bool) {
-	return h.g.reserve.EntityOwner(id)
-}
+func (h doseStock) Claims() dose.Claims                        { return h.g.reserve } // never kept: replaced on load

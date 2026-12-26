@@ -91,7 +91,7 @@ func ConditionHeadline(b *Body, losing bool) string {
 			sedated = true
 			continue
 		}
-		if IsAging(c.Kind) { // the aging headline's (MED-08)
+		if IsAging(c.Kind) || IsDrugEffect(c.Kind) { // the aging headline's (MED-08); a drug is no illness
 			continue
 		}
 		if c.Kind == CondInfection {

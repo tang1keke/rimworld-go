@@ -1263,5 +1263,60 @@
     "stack_limit": 0,
     "stack_factor": 0,
     "source": "original tuning"
+  },
+  {
+    "id": 115,
+    "kind": "AshFlakeHigh",
+    "label": "floating on ash flake",
+    "value": 35,
+    "duration": "0",
+    "group": "groupNone",
+    "stack_limit": 0,
+    "stack_factor": 0,
+    "source": "wiki: Flake"
+  },
+  {
+    "id": 116,
+    "kind": "SilverdustHigh",
+    "label": "blazing on silverdust",
+    "value": 35,
+    "duration": "0",
+    "group": "groupNone",
+    "stack_limit": 0,
+    "stack_factor": 0,
+    "source": "wiki: Yayo"
+  },
+  {
+    "id": 117,
+    "kind": "BattleTonicHigh",
+    "label": "steeled by battle tonic",
+    "value": 5,
+    "duration": "0",
+    "group": "groupNone",
+    "stack_limit": 0,
+    "stack_factor": 0,
+    "source": "wiki: Go-juice"
+  },
+  {
+    "id": 118,
+    "kind": "RefinedLeafWithdrawal",
+    "label": "sick for refined leaf",
+    "value": -35,
+    "duration": "0",
+    "group": "groupNone",
+    "stack_limit": 0,
+    "stack_factor": 0,
+    "source": "wiki: Psychite"
+  },
+  {
+    "id": 119,
+    "kind": "BattleTonicWithdrawal",
+    "label": "sick for battle tonic",
+    "value": -22,
+    "duration": "0",
+    "group": "groupNone",
+    "stack_limit": 0,
+    "stack_factor": 0,
+    "source": "wiki: Go-juice"
   }
 ]
