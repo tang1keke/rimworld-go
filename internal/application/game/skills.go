@@ -518,20 +518,22 @@ func (g *Game) skillsDaily(id entity.EntityID, now uint64) {
 
 // dayPasses is one day for id's skills.
 func (g *Game) dayPasses(id entity.EntityID) {
-	if set := g.sk.skills[id]; set != nil {
-		changed := false
-		for sk := range set {
-			l, before := set[sk].Level, roster.TotalXP(set[sk])
-			skill.DecayDay(&set[sk])
-			if loss := before - roster.TotalXP(set[sk]); loss > 0 {
-				lg := g.learnLogOf(id)
-				lg.Today[sk] -= int32(loss)
-			}
-			changed = changed || set[sk].Level != l
+	set := g.sk.skills[id]
+	if _, ok := g.sk.bios[id]; !ok || set == nil {
+		return
+	}
+	changed := false
+	for sk := range set {
+		l, before := set[sk].Level, roster.TotalXP(set[sk])
+		skill.DecayDay(&set[sk])
+		if loss := before - roster.TotalXP(set[sk]); loss > 0 {
+			lg := g.learnLogOf(id)
+			lg.Today[sk] -= int32(loss)
 		}
-		if changed {
-			g.rebuildStats(id)
-		}
+		changed = changed || set[sk].Level != l
+	}
+	if changed {
+		g.rebuildStats(id)
 	}
 }
 
