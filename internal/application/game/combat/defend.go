@@ -141,6 +141,9 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 		threat, tx, ty, best = gd.answering(id, j, px, py, now)
 	}
 	if threat == 0 {
+		if answer(j) && j.Active() {
+			h.Interrupt(id, job.Interrupted) // its foe is no longer worth it
+		}
 		return calm // still shaken: hold position, start no work
 	}
 	if armed {

@@ -270,7 +270,7 @@ func attackSetup(t *testing.T, w item.Kind, dist int) (g *Game, att, tgt entity.
 	g.Arm(att, w)
 	g.jobs.Set(tgt, job.Record{Kind: job.Sleep, State: job.Do, WorkLeft: 1 << 20, TX: 5 + dist, TY: 5})
 	d := weapon.DefOf(weapon.ForItem(w))
-	g.startJob(att, job.Record{Kind: job.Attack, Target: tgt, TX: 5 + dist, TY: 5, WorkLeft: combat.AimTicks(combatSkills{g}, att, d)})
+	g.startJob(att, job.Record{Kind: job.Attack, Target: tgt, TX: 5 + dist, TY: 5, WorkLeft: combat.AimTicks(combatSkills{g}, att, d), Forced: true}) // a colonist attacks another only on an order
 	return
 }
 
@@ -652,7 +652,7 @@ func TestActionViewFirstAim(t *testing.T) {
 	if first != d.Warmup/2 || first == d.Warmup {
 		t.Fatalf("quick draw first aim %d, want %d", first, d.Warmup/2)
 	}
-	g.startJob(att, job.Record{Kind: job.Attack, Target: tgt, TX: 15, TY: 5, WorkLeft: first})
+	g.startJob(att, job.Record{Kind: job.Attack, Target: tgt, TX: 15, TY: 5, WorkLeft: first, Forced: true})
 	for i := 0; i < first/2; i++ {
 		g.Step(1)
 	}

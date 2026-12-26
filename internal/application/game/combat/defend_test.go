@@ -91,6 +91,34 @@ func TestDefendAnswersOnlyItsOwnJobs(t *testing.T) {
 	}
 }
 
+// TestDefendDropsOnlyItsOwnJobs: with its foe down, a colonist's own walk
+// or attack is interrupted; a player's order, a finished walk and any other
+// job are left alone.
+func TestDefendDropsOnlyItsOwnJobs(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		j     job.Record
+		drops int
+	}{
+		{"walking", job.Record{Kind: job.Move, Target: 2, State: job.Goto}, 1},
+		{"attacking", job.Record{Kind: job.Attack, Target: 2, State: job.Do}, 1},
+		{"arrived", job.Record{Kind: job.Move, Target: 2, State: job.Complete}, 0},
+		{"ordered attack", job.Record{Kind: job.Attack, Target: 2, State: job.Do, Forced: true}, 0},
+		{"ordered move", job.Record{Kind: job.Move, State: job.Goto, Forced: true}, 0},
+		{"other walk", job.Record{Kind: job.Move, State: job.Goto}, 0},
+		{"hunting", job.Record{Kind: job.Hunt, Target: 2, State: job.Do}, 0},
+	} {
+		f := newFake(60, 30)
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.raider(2, 20, 10, weapon.Rifle)
+		f.raiders[2] = false
+		if f.combat().Guard.Defend(1, tc.j) || f.interr != tc.drops || len(f.started) != 0 {
+			t.Errorf("%s: %d interrupts, want %d; started %+v", tc.name, f.interr, tc.drops, f.started)
+		}
+	}
+}
+
 // TestDefendSwitchDoesNotFlap: an armed colonist fighting one attacker only
 // turns on another at least SwitchMargin tiles closer.
 func TestDefendSwitchDoesNotFlap(t *testing.T) {

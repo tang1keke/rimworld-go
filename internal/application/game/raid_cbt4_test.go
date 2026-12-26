@@ -452,6 +452,7 @@ func TestGuardAttackDoesNotFlap(t *testing.T) {
 		{"bedtime", schedule.Sleep, needs.Full, needs.Full / 2},
 		{"tired", schedule.Anything, needs.Full, needs.CriticalRest},
 		{"hungry", schedule.Work, needs.CriticalHunger + 100, needs.Full},
+		{"at work", schedule.Work, needs.Full, needs.Full},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -502,35 +503,86 @@ func TestGuardAttackEnds(t *testing.T) {
 			g.Enqueue(command.Command{Kind: command.MovePawn, Pawn: uint64(bo), X: 34, Y: 15})
 		}},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			g, bo, rid := guardGame(t, schedule.Sleep, needs.Full, needs.Full/2)
-			g.Step(3) // between two scans
-			if j, _ := g.jobs.Get(bo); j.Kind != job.Attack || j.Target != rid {
-				t.Fatalf("%v: the attack should hold", j.Kind)
-			}
-			tc.end(g, bo, rid)
-			g.Step(1)
-			if j, _ := g.jobs.Get(bo); j.Kind == job.Attack {
-				t.Fatalf("still attacking: %+v", j)
-			}
-		})
-		t.Run("walking, "+tc.name, func(t *testing.T) {
-			t.Parallel()
-			g, men, rid := guardWalkGame(t)
-			tc.end(g, men[0], rid)
-			g.Step(1)
-			if j, _ := g.jobs.Get(men[0]); j.Target == rid {
-				t.Fatalf("still going for it: %+v", j)
-			}
-		})
+		// in Work hours nothing but the guard itself ends the job
+		for _, day := range []struct {
+			name string
+			act  schedule.Activity
+			rest int
+		}{{"bedtime", schedule.Sleep, needs.Full / 2}, {"at work", schedule.Work, needs.Full}} {
+			t.Run("attacking, "+tc.name+", "+day.name, func(t *testing.T) {
+				t.Parallel()
+				g, bo, rid := guardGame(t, day.act, needs.Full, day.rest)
+				g.Step(3) // between two scans
+				if j, _ := g.jobs.Get(bo); j.Kind != job.Attack || j.Target != rid {
+					t.Fatalf("%v: the attack should hold", j.Kind)
+				}
+				tc.end(g, bo, rid)
+				g.Step(1)
+				if j, _ := g.jobs.Get(bo); j.Kind == job.Attack {
+					t.Fatalf("still attacking: %+v", j)
+				}
+			})
+			t.Run("walking, "+tc.name+", "+day.name, func(t *testing.T) {
+				t.Parallel()
+				g, men, rid := guardWalkGame(t, day.act, day.rest)
+				g.Step(3)
+				walk, _ := g.jobs.Get(men[0])
+				if walk.Kind != job.Move || walk.Target != rid || !walk.Active() {
+					t.Fatalf("the walk should hold: %+v", walk)
+				}
+				tc.end(g, men[0], rid)
+				g.Step(1)
+				if j, _ := g.jobs.Get(men[0]); j.Target == rid {
+					t.Fatalf("still going for it: %+v", j)
+				}
+				if o, taken := g.reserve.TileOwner(walk.TX, walk.TY); taken && o == men[0] {
+					t.Fatal("the firing position is still claimed")
+				}
+			})
+		}
 	}
 }
 
-// guardWalkGame is two undrafted riflemen at bedtime, a wall between them
+// TestGuardHoldEdgeDoesNotFlap: a foe pacing between the engage reach and
+// the release margin past it keeps the attack on it; once lost past the
+// margin, it is attacked again only back within the engage reach.
+func TestGuardHoldEdgeDoesNotFlap(t *testing.T) {
+	t.Parallel()
+	g, bo, rid := guardGame(t, schedule.Work, needs.Full, needs.Full)
+	step := func(off int) job.Record { // one tick with the raider off tiles away
+		p, _ := g.positions.Get(bo)
+		g.positions.Set(rid, Position{X: p.X - off, Y: p.Y})
+		g.invalidateCreatures()
+		g.Step(1)
+		j, _ := g.jobs.Get(bo)
+		return j
+	}
+	const release = combat.EngageRanged + combat.SwitchMargin
+	for i := range 60 {
+		if j := step(release - i%(combat.SwitchMargin+1)); j.Kind != job.Attack || j.Target != rid {
+			t.Fatalf("tick %d: %v, want the attack held to the release margin", i, j.Kind)
+		}
+	}
+	if j := step(release + 1); j.Kind == job.Attack {
+		t.Fatal("past the release margin the attack ends")
+	}
+	for i := range 40 {
+		if j := step(release - i%combat.SwitchMargin); j.Target == rid {
+			t.Fatalf("tick %d: %v again before the raider is back in reach", i, j.Kind)
+		}
+	}
+	for range 10 { // one scan
+		if j := step(combat.EngageRanged); j.Kind == job.Attack && j.Target == rid {
+			return
+		}
+	}
+	t.Fatal("back in reach it is attacked again")
+}
+
+// guardWalkGame is two undrafted, fed riflemen, a wall between them
 // and a raider that only stands about, run until both walk to a tile they
 // can shoot it from.
-func guardWalkGame(t *testing.T) (g *Game, men [2]entity.EntityID, rid entity.EntityID) {
+func guardWalkGame(t *testing.T, act schedule.Activity, rest int) (g *Game, men [2]entity.EntityID, rid entity.EntityID) {
 	t.Helper()
 	g, men[0] = def4Game(t, 50, 30, 30, 15)
 	bo, err := g.SpawnNamedPawn(30, 16, "Bo")
@@ -538,14 +590,14 @@ func guardWalkGame(t *testing.T) (g *Game, men [2]entity.EntityID, rid entity.En
 		t.Fatal(err)
 	}
 	men[1] = bo
-	scheduleAll(g, schedule.Sleep)
+	scheduleAll(g, act)
 	for y := 11; y <= 19; y++ {
 		if !g.BuildNow("wall", "wood", "south", 27, y) {
 			t.Fatal("wall")
 		}
 	}
 	for _, id := range men {
-		g.SetNeeds(id, needs.Full, needs.Full/2)
+		g.SetNeeds(id, needs.Full, rest)
 		g.equip[id] = item.Rifle
 	}
 	rid = turretRaider(t, g, 18, 15)
@@ -572,7 +624,7 @@ func guardWalkGame(t *testing.T) (g *Game, men [2]entity.EntityID, rid entity.En
 // each has fired.
 func TestGuardWalkDoesNotFlap(t *testing.T) {
 	t.Parallel()
-	g, men, rid := guardWalkGame(t)
+	g, men, rid := guardWalkGame(t, schedule.Sleep, needs.Full/2)
 	g = saveLoad(t, g)
 	for range 600 {
 		g.Step(1)
