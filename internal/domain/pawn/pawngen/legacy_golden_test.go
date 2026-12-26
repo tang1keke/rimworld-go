@@ -6,6 +6,7 @@ package pawngen
 import (
 	"fmt"
 	"hash/fnv"
+	"strings"
 	"testing"
 
 	"rimworld-go/internal/domain/pawn/trait"
@@ -14,7 +15,8 @@ import (
 // legacyGolden fingerprints 1,200 Legacy-generated pawns including the
 // newly appended Artistic skill slot. The eleven pre-v21 slots retain
 // their original ordering; appending Artistic intentionally changes this
-// whole-pawn fingerprint.
+// whole-pawn fingerprint. StasisDays, always 0 in a generated pawn, is left
+// out of the print, so the fingerprint is still that of the older fields.
 const legacyGolden = 0x833d997dc5201ca7
 
 func pawnPrint(r Rules) uint64 {
@@ -25,7 +27,8 @@ func pawnPrint(r Rules) uint64 {
 			if slot == 3 {
 				rr.Forced = []ForcedTrait{{Trait: trait.Gentle, Chance: 50}}
 			}
-			fmt.Fprintf(h, "%+v;", Generate(seed*7919, slot, int(seed%3), rr))
+			p := fmt.Sprintf("%+v;", Generate(seed*7919, slot, int(seed%3), rr))
+			fmt.Fprint(h, strings.Replace(p, " StasisDays:0", "", 1))
 		}
 	}
 	return h.Sum64()

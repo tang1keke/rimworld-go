@@ -5,6 +5,7 @@ package game
 
 import (
 	"rimworld-go/internal/application/game/activity"
+	"rimworld-go/internal/application/game/aging"
 	"rimworld-go/internal/application/game/pathstage"
 	"rimworld-go/internal/application/game/sense"
 	"slices"
@@ -394,6 +395,9 @@ func (g *Game) cancelRect(x1, y1, x2, y2 int) {
 
 func (g *Game) phaseNeeds() {
 	now := uint64(g.clock.Now())
+	if primary(g) {
+		aging.Day(agingHost{g}, now, g.clock.Calendar()) // the whole colony's, once
+	}
 	for roster, ids := range [...][]entity.EntityID{g.pawnIDs, g.raiderIDs} {
 		for _, id := range ids {
 			if roster == 1 && !g.onMap(id) {

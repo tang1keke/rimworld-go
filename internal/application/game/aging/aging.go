@@ -18,6 +18,7 @@ import (
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/msgfmt"
+	"rimworld-go/pkg/randx"
 )
 
 const (
@@ -26,6 +27,11 @@ const (
 	dementiaWanderDays = mentalbreak.DementiaWanderDays
 	// dementiaWanderTicks is how long a confused wander lasts (original tuning).
 	dementiaWanderTicks = mentalbreak.DementiaWanderTicks
+	// ageHeartColonists is the smallest colony old age strikes with a heart
+	// attack. wiki: Ailments (Heart attack).
+	ageHeartColonists = 2
+	// ageHeartSalt keys the old-age heart attack's draws.
+	ageHeartSalt = 0x4F4C444845415254
 )
 
 // Host is the colony the ageing rules read and write.
@@ -34,6 +40,7 @@ type Host interface {
 	Rolls
 	Voice
 	Mind
+	Roster
 }
 
 // Bodies are the pawns and their bodies.
@@ -59,6 +66,7 @@ type Rolls interface {
 
 // Voice is what the colony is told.
 type Voice interface {
+	// Pos is id's tile on the current map, (0, 0) for no place.
 	Pos(id entity.EntityID) (x, y int)
 	Name(id entity.EntityID) string
 	PersonName(id entity.EntityID) string
@@ -103,17 +111,16 @@ func StepIDs(h Host, now uint64, ids []entity.EntityID) {
 			continue
 		}
 		st := b.StepAging(now, h.Salt(id), h.Roll)
-		x, y := h.Pos(id)
 		if st.Died != body.CondNone {
 			cause := health.CauseHeartAttack
 			switch st.Died {
 			case body.CondCarcinoma:
 				cause = health.CauseCarcinoma
-				h.Message(x, y, "%s died of a carcinoma in the %s.", h.Name(id), st.DiedOn.Label())
+				say(h, id, "%s died of a carcinoma in the %s.", h.Name(id), st.DiedOn.Label())
 			case body.CondArteryBlockage:
-				h.Message(x, y, "%s's blocked arteries stopped the heart.", h.Name(id))
+				say(h, id, "%s's blocked arteries stopped the heart.", h.Name(id))
 			default:
-				h.Message(x, y, "%s died of a heart attack.", h.Name(id))
+				say(h, id, "%s died of a heart attack.", h.Name(id))
 			}
 			h.DieMedical(id, cause)
 			h.ClearPatient(id)
@@ -121,13 +128,13 @@ func StepIDs(h Host, now uint64, ids []entity.EntityID) {
 		}
 		for _, k := range st.Ended {
 			if k == body.CondHeartAttack {
-				h.Message(x, y, "%s has come through the heart attack.", h.Name(id))
+				say(h, id, "%s has come through the heart attack.", h.Name(id))
 			} else {
-				h.Message(x, y, "%s's carcinoma has faded away.", h.Name(id))
+				say(h, id, "%s's carcinoma has faded away.", h.Name(id))
 			}
 		}
 		for _, p := range st.Lost {
-			h.Message(x, y, "A carcinoma destroyed %s's %s.", h.Name(id), p.Label())
+			say(h, id, "A carcinoma destroyed %s's %s.", h.Name(id), p.Label())
 		}
 		if st.Changed {
 			h.BodyChanged(id, b, &v)
@@ -147,7 +154,10 @@ func StepIDs(h Host, now uint64, ids []entity.EntityID) {
 
 // RollDaily performs the daily heart-attack and dementia-wander checks.
 // Age onsets are rolled by Birthday, so a pawn whose biological age does
-// not advance develops no new age condition.
+// not advance develops no new age condition. A heart attack comes from a
+// blocked artery or from old age itself; the second spares a lone colonist.
+// Old age draws from its own key (seed, pawn, day), so it shifts no other
+// medical outcome.
 func RollDaily(h Host, now uint64, policy ...clock.CalendarPolicy) {
 	ids := slices.Clone(h.Pawns())
 	slices.Sort(ids)
@@ -155,7 +165,14 @@ func RollDaily(h Host, now uint64, policy ...clock.CalendarPolicy) {
 		if !h.Eligible(id) {
 			continue
 		}
-		if b := h.Body(id); b != nil {
+		b := h.Body(id)
+		if mtb := body.AgeHeartAttackMTB(int(h.Bio(id).AgeDays), body.HumanLifeDays); mtb > 0 &&
+			ageHeartKey(h.Salt(id), now)%uint64(mtb) == 0 &&
+			b.CanDevelop(body.CondHeartAttack, body.Heart) && colonists(h) >= ageHeartColonists {
+			Develop(h, id, body.CondHeartAttack, int(body.Heart), now)
+			b = h.Body(id)
+		}
+		if b != nil {
 			if mtb := b.HeartAttackMTB(); mtb > 0 && h.Roll(int(mtb)) == 0 {
 				Develop(h, id, body.CondHeartAttack, int(body.Heart), now)
 			}
@@ -166,22 +183,26 @@ func RollDaily(h Host, now uint64, policy ...clock.CalendarPolicy) {
 	}
 }
 
-// Birthday runs when the native age owner crosses a biological birthday:
+// ageHeartKey is pawn salt's draw on now's day.
+func ageHeartKey(salt, now uint64) uint64 {
+	return randx.Mix64(randx.Mix64(salt^ageHeartSalt) ^ now/clock.TicksPerDay)
+}
+
+// Birthday runs when LiveDay crosses a biological birthday:
 // asthma gets its birthday incidence, then each age condition its yearly
 // onset roll at the new age (wiki: Ailments).
 func Birthday(h Host, id entity.EntityID, now uint64) {
-	if !h.Eligible(id) {
+	if v, ok := h.Vital(id); !ok || v.Status == health.Dead {
 		return
 	}
 	bio := h.Bio(id)
-	if body.AsthmaBirthday(int(bio.AgeDays), 80*clock.DaysPerYear, h.Roll) {
+	if body.AsthmaBirthday(int(bio.AgeDays), body.HumanLifeDays, h.Roll) {
 		v, _ := h.Vital(id)
 		b := h.EnsureBody(id, &v)
 		if b != nil && body.DevelopAsthma(b, now) {
 			h.BodyChanged(id, b, &v)
 			h.UpdateDowned(id, b, &v)
-			x, y := h.Pos(id)
-			h.Message(x, y, "%s has developed asthma.", h.Name(id))
+			say(h, id, "%s has developed asthma.", h.Name(id))
 		}
 	}
 	rollOnsets(h, id, bio.AgeYears(), now)
@@ -213,6 +234,16 @@ func rollOnsets(h Host, id entity.EntityID, age int, now uint64) {
 	}
 }
 
+// say posts a message where id stands, with no place off the map, and
+// nothing of someone taken.
+func say(h Host, id entity.EntityID, format string, args ...any) {
+	if h.Role(id) == Taken {
+		return
+	}
+	x, y := h.Pos(id)
+	h.Message(x, y, format, args...)
+}
+
 // Develop records an ailment and reports its onset.
 func Develop(h Host, id entity.EntityID, k body.CondKind, p int, now uint64) {
 	v, _ := h.Vital(id)
@@ -236,6 +267,9 @@ func Develop(h Host, id entity.EntityID, k body.CondKind, p int, now uint64) {
 	}
 	h.BodyChanged(id, b, &v)
 	h.UpdateDowned(id, b, &v)
+	if h.Role(id) == Taken {
+		return
+	}
 	x, y := h.Pos(id)
 	switch k {
 	case body.CondHeartAttack:
@@ -247,7 +281,7 @@ func Develop(h Host, id entity.EntityID, k body.CondKind, p int, now uint64) {
 			msgfmt.Of("%s has a carcinoma in the %s. If it grows to full size it destroys the %s. A doctor with Medicine 10 can excise it with 4 industrial medicine or better; a failed excision kills one time in four.",
 				h.PersonName(id), part.Label(), part.Label()))
 	default:
-		h.Message(x, y, "%s has developed %s.", h.Name(id), body.AgingOnsetText(k, part))
+		say(h, id, "%s has developed %s.", h.Name(id), body.AgingOnsetText(k, part))
 	}
 }
 
@@ -259,6 +293,5 @@ func ConfusedWander(h Host, id entity.EntityID, now uint64, reason string) {
 	if h.Drafted(id) || !h.Wander(id, mentalbreak.SadWander, now+dementiaWanderTicks) {
 		return
 	}
-	x, y := h.Pos(id)
-	h.Message(x, y, "%s is wandering around, confused (%s).", h.Name(id), reason)
+	say(h, id, "%s is wandering around, confused (%s).", h.Name(id), reason)
 }

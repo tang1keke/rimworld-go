@@ -4,6 +4,7 @@
 package game
 
 import (
+	"rimworld-go/internal/application/game/aging"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/world/temperature"
@@ -19,9 +20,12 @@ func TestCalendarPolicySaveAndAge(t *testing.T) {
 		t.Fatal(err)
 	}
 	initial := g.sk.bios[id].AgeDays
+	day := func(g *Game, d int) { // id's hour of day d
+		jumpTo(g, d, int(id%24))
+		aging.Day(agingHost{g}, uint64(g.clock.Now()), g.clock.Calendar())
+	}
 	for d := 1; d <= 80; d++ {
-		jumpTo(g, d, 8)
-		g.dayPasses(id)
+		day(g, d)
 	}
 	if got := g.sk.bios[id].AgeDays - initial; got != 60 {
 		t.Fatalf("biological age +%d want 60", got)
@@ -38,10 +42,8 @@ func TestCalendarPolicySaveAndAge(t *testing.T) {
 		t.Fatalf("save state changed %x != %x", h.StateHash(), g.StateHash())
 	}
 	for d := 81; d <= 100; d++ {
-		jumpTo(g, d, 8)
-		jumpTo(h, d, 8)
-		g.dayPasses(id)
-		h.dayPasses(id)
+		day(g, d)
+		day(h, d)
 	}
 	if g.sk.bios[id].AgeDays != initial+75 || g.StateHash() != h.StateHash() {
 		t.Fatal("aging resume diverged")

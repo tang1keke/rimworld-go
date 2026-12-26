@@ -15,6 +15,7 @@ import (
 	"rimworld-go/internal/adapters/inbound/ebiten/render/creature"
 	"rimworld-go/internal/adapters/inbound/ebiten/selection"
 	"rimworld-go/internal/adapters/inbound/ebiten/uikit"
+	"rimworld-go/internal/adapters/inbound/ebiten/units"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,7 +63,7 @@ func PawnLabelIn(tr lang.Tr, p game.PawnView) string {
 }
 
 // BarTip is a colonist bar slot's hover line: the name, the age and the
-// adulthood title ("Ada, 31, Convoy mechanic"); a legacy colonist has
+// adulthood title ("Ada, 31, Convoy mechanic"; "31 (331)" after stasis); a legacy colonist has
 // neither, so only the name.
 func BarTip(p game.PawnView) string { return BarTipIn(en, p) }
 
@@ -70,7 +71,7 @@ func BarTip(p game.PawnView) string { return BarTipIn(en, p) }
 func BarTipIn(tr lang.Tr, p game.PawnView) string {
 	parts := []string{PawnLabelIn(tr, p)}
 	if p.AgeYears > 0 {
-		parts = append(parts, strconv.Itoa(p.AgeYears))
+		parts = append(parts, units.Age(p.AgeYears, p.ChronoYears))
 	}
 	if p.Title != "" && p.Title != "—" {
 		parts = append(parts, p.Title)

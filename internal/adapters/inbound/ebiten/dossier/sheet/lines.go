@@ -161,11 +161,16 @@ func ageText(tr lang.Tr, years, dayOfYear int) string {
 	return lang.Tf(tr, "age %d", years)
 }
 
-// IdentityLine is a person's sex and age.
+// IdentityLine is a person's sex and age, and its chronological age when
+// time in stasis set the two apart.
 func IdentityLine(tr lang.Tr, p game.PawnView, b game.BioView, c dossierview.Card) Line {
-	text := joinNonEmpty(", ", capFirst(p.Sex), ageText(tr, p.AgeYears, c.AgeDayOfYear))
+	age := ageText(tr, p.AgeYears, c.AgeDayOfYear)
+	if p.ChronoYears > p.AgeYears {
+		age = lang.Tf(tr, "%s, chronological age %d", age, p.ChronoYears)
+	}
+	text := joinNonEmpty(", ", capFirst(p.Sex), age)
 	if p.Sex == "" {
-		text = capFirst(ageText(tr, p.AgeYears, c.AgeDayOfYear))
+		text = capFirst(age)
 	}
 	return Line{Text: text, Tone: RelationTone(RelationOf(p, c)), Tab: TabBio, Tip: JoinTip(BioTip(tr, p, b, c))}
 }

@@ -204,14 +204,9 @@ func (h gatherTidings) State(create bool) *gather.State {
 func (h gatherTidings) Name(id entity.EntityID) string              { return h.g.personName(id) }
 func (h gatherTidings) Bio(id entity.EntityID) (pawngen.Pawn, bool) { return h.g.personBio(id) }
 func (h gatherTidings) SetSurname(id entity.EntityID, last string) { // colonist bio or registry bio
-	g := h.g
-	if p, ok := g.sk.bios[id]; ok {
+	if p, ok := h.g.personBio(id); ok {
 		p.Last = last
-		g.sk.bios[id] = p
-		return
-	}
-	if p := g.personOf(id); p != nil && p.HasBio {
-		p.Bio.Last = last
+		setPersonBio(h.g, id, p)
 	}
 }
 func (h gatherTidings) Note(x, y int, focus entity.EntityID, format string, args ...any) {

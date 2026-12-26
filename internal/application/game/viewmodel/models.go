@@ -70,16 +70,18 @@ type PawnView struct {
 	WorkFirefight             bool // PLAY-015 (firefight.go)
 	// NG-1 identity (PAWN-G fills): sex, build, age, look, incapable work,
 	// skill levels and passions (skill.ID order), adulthood title.
-	Sex       string
-	Build     string
-	AgeYears  int
-	Look      look.Look
-	Incapable work.Mask
-	SkillLv   [skill.NumSkills]uint8
-	Passion   [skill.NumSkills]uint8
-	Title     string
-	Ate       bool
-	LastMeal  string // kind name of the last food eaten, "" if none
+	Sex      string
+	Build    string
+	AgeYears int // biological
+	Look     look.Look
+	// ChronoYears is the chronological age: AgeYears and the time in stasis.
+	ChronoYears int
+	Incapable   work.Mask
+	SkillLv     [skill.NumSkills]uint8
+	Passion     [skill.NumSkills]uint8
+	Title       string
+	Ate         bool
+	LastMeal    string // kind name of the last food eaten, "" if none
 	// Dirt is the dirt on the pawn's boots, percent of filth.Full (SIM-021).
 	Dirt       int
 	SleptInBed bool

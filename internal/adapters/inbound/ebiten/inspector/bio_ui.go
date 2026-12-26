@@ -14,6 +14,7 @@ import (
 
 	"rimworld-go/internal/adapters/inbound/ebiten/gfx"
 	"rimworld-go/internal/adapters/inbound/ebiten/uikit"
+	"rimworld-go/internal/adapters/inbound/ebiten/units"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/entity"
@@ -61,11 +62,12 @@ func BioName(b game.BioView) string {
 	return strings.TrimSpace(b.First + nick + b.Last)
 }
 
-// bioInfoLine is "Female, age 31, Average build".
+// bioInfoLine is "Female, age 31, average build"; whoever slept in stasis
+// shows both ages, "age 31 (331)".
 func BioInfoLine(b game.BioView) string { return bioInfoLine(lang.English{}, b) }
 
 func bioInfoLine(tr lang.Tr, b game.BioView) string {
-	return lang.Tf(tr, "%s, age %d, %s build", b.Sex, b.AgeYears, strings.ToLower(b.Build))
+	return lang.Tf(tr, "%s, age %s, %s build", b.Sex, units.Age(b.AgeYears, b.ChronoYears), strings.ToLower(b.Build))
 }
 
 // bioIncapable is the short "Violence, Hauling" text of the incapable list

@@ -14,6 +14,7 @@ import (
 	"rimworld-go/internal/adapters/inbound/ebiten/hudlayout"
 	"rimworld-go/internal/adapters/inbound/ebiten/ids"
 	"rimworld-go/internal/adapters/inbound/ebiten/render/world"
+	"rimworld-go/internal/adapters/inbound/ebiten/units"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
@@ -164,7 +165,7 @@ func (a Pawn) PawnPane(id entity.EntityID) Spec {
 	}
 	return Spec{
 		Title:    a.shell.PawnLabel(p),
-		Subtitle: PawnSubtitle(p),
+		Subtitle: PawnSubtitleIn(a.shell, p),
 		Bars:     pawnBars(a.shell, p),
 		Chips:    a.pawnChips(p),
 		Lines:    a.PawnLines(p),
@@ -175,25 +176,28 @@ func (a Pawn) PawnPane(id entity.EntityID) Spec {
 
 // pawnSubtitle is "Age 31, Convoy mechanic" (a prisoner, ally or visitor
 // says so first; a legacy colonist with neither age nor title is just a
-// colonist).
-func PawnSubtitle(p game.PawnView) string {
+// colonist). Whoever slept in stasis shows both ages, "Age 31 (331)".
+func PawnSubtitle(p game.PawnView) string { return PawnSubtitleIn(lang.English{}, p) }
+
+// PawnSubtitleIn is PawnSubtitle in tr's language.
+func PawnSubtitleIn(tr lang.Tr, p game.PawnView) string {
 	var parts []string
 	switch {
 	case p.Prisoner:
-		parts = append(parts, "Prisoner")
+		parts = append(parts, tr.T("Prisoner"))
 	case p.Ally:
-		parts = append(parts, "Ally")
+		parts = append(parts, tr.T("Ally"))
 	case p.Visitor:
-		parts = append(parts, "Visitor")
+		parts = append(parts, tr.T("Visitor"))
 	}
 	if p.AgeYears > 0 {
-		parts = append(parts, fmt.Sprintf("Age %d", p.AgeYears))
+		parts = append(parts, lang.Tf(tr, "Age %s", units.Age(p.AgeYears, p.ChronoYears)))
 	}
 	if p.Title != "" && p.Title != "—" {
 		parts = append(parts, p.Title)
 	}
 	if len(parts) == 0 {
-		return "Colonist"
+		return tr.T("Colonist")
 	}
 	return strings.Join(parts, ", ")
 }

@@ -57,7 +57,8 @@ type TraitView struct {
 type BioView struct {
 	First, Nick, Last string
 	Sex, Build        string
-	AgeYears          int
+	AgeYears          int // biological
+	ChronoYears       int // chronological: AgeYears and the time in stasis
 	Childhood         string
 	ChildhoodDesc     string
 	Adulthood         string
@@ -130,8 +131,8 @@ func BioOf(p pawngen.Pawn, b backstory.Book, tb trait.Book) BioView {
 		First: p.First, Nick: p.Nick, Last: p.Last,
 		Sex:      sex.Label(),
 		Build:    p.Look.Build.Label(),
-		AgeYears: p.AgeYears(),
-		Look:     p.Look,
+		AgeYears: p.AgeYears(), ChronoYears: p.ChronoYears(),
+		Look: p.Look,
 	}
 	v.Childhood, v.ChildhoodDesc = backstoryText(b, p.Childhood, sex, name)
 	v.Adulthood, v.AdulthoodDesc = backstoryText(b, p.Adulthood, sex, name)

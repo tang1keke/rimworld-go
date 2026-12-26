@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arthur Rodrigues Xavier da Silva
 
-// Package units formats temperatures for the player (WG-16): one value
-// type built from the settings, carried by whoever draws a temperature.
-// It holds no package state; the zero value is Celsius.
+// Package units formats temperatures and ages for the player (WG-16). Temp
+// is one value type built from the settings, carried by whoever draws a
+// temperature. It holds no package state; the zero value is Celsius.
 package units
 
 import (
@@ -176,4 +176,13 @@ func (u Temp) Step() string {
 		return "1 K"
 	}
 	return "1 °C"
+}
+
+// Age is a person's age in years: "31", or "31 (331)" when stasis set the
+// chronological age (in parentheses, wiki: Characters) past the biological.
+func Age(biological, chronological int) string {
+	if chronological <= biological {
+		return strconv.Itoa(biological)
+	}
+	return fmt.Sprintf("%d (%d)", biological, chronological)
 }

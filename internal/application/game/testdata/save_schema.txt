@@ -414,6 +414,7 @@ saveState.Bios21{}.Skills[].Carry int16
 saveState.Bios21{}.Skills[].Level uint8
 saveState.Bios21{}.Skills[].Passion rimworld-go/internal/domain/pawn/skill.Passion = uint8
 saveState.Bios21{}.Skills[].XP int32
+saveState.Bios21{}.StasisDays int32
 saveState.Bios21{}.Temperament rimworld-go/internal/domain/pawn/pawngen.Temperament = uint8
 saveState.Bios21{}.Traits []rimworld-go/internal/domain/pawn/trait.ID
 saveState.Bios21{}.Traits[] rimworld-go/internal/domain/pawn/trait.ID = uint8
@@ -1359,6 +1360,7 @@ saveState.NG121.Setup.Colonists[].Skills[].Carry int16
 saveState.NG121.Setup.Colonists[].Skills[].Level uint8
 saveState.NG121.Setup.Colonists[].Skills[].Passion rimworld-go/internal/domain/pawn/skill.Passion = uint8
 saveState.NG121.Setup.Colonists[].Skills[].XP int32
+saveState.NG121.Setup.Colonists[].StasisDays int32
 saveState.NG121.Setup.Colonists[].Temperament rimworld-go/internal/domain/pawn/pawngen.Temperament = uint8
 saveState.NG121.Setup.Colonists[].Traits []rimworld-go/internal/domain/pawn/trait.ID
 saveState.NG121.Setup.Colonists[].Traits[] rimworld-go/internal/domain/pawn/trait.ID = uint8
@@ -1767,6 +1769,7 @@ saveState.People21.Persons[].Bio.Skills[].Carry int16
 saveState.People21.Persons[].Bio.Skills[].Level uint8
 saveState.People21.Persons[].Bio.Skills[].Passion rimworld-go/internal/domain/pawn/skill.Passion = uint8
 saveState.People21.Persons[].Bio.Skills[].XP int32
+saveState.People21.Persons[].Bio.StasisDays int32
 saveState.People21.Persons[].Bio.Temperament rimworld-go/internal/domain/pawn/pawngen.Temperament = uint8
 saveState.People21.Persons[].Bio.Traits []rimworld-go/internal/domain/pawn/trait.ID
 saveState.People21.Persons[].Bio.Traits[] rimworld-go/internal/domain/pawn/trait.ID = uint8

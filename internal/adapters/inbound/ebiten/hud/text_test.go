@@ -59,7 +59,8 @@ func TestHUDTexts(t *testing.T) {
 	if s := GatheringText(game.GatheringView{Kind: "party"}); s != "Party" {
 		t.Fatalf("party = %q", s)
 	}
-	if PawnLabel(game.PawnView{ID: 7}) != "Colonist 7" || BarTip(game.PawnView{Name: "Ada", AgeYears: 31, Title: "Mechanic"}) != "Ada, 31, Mechanic" {
+	if PawnLabel(game.PawnView{ID: 7}) != "Colonist 7" || BarTip(game.PawnView{Name: "Ada", AgeYears: 31, Title: "Mechanic"}) != "Ada, 31, Mechanic" ||
+		BarTip(game.PawnView{Name: "Ada", AgeYears: 31, ChronoYears: 331}) != "Ada, 31 (331)" {
 		t.Fatal("colonist labels")
 	}
 	chips := StatusChips(game.WorldView{Extreme: "cold_snap", SolarFlare: true})

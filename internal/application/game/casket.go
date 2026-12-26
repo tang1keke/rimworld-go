@@ -199,7 +199,7 @@ func (g *Game) releaseOccupant(occ vault.Occupant, b construction.Building, v *v
 
 // casketBio is a casket occupant's generated identity.
 func (g *Game) casketBio(tech backstory.Tag) pawngen.Pawn {
-	return pawngen.Generate(g.vaultSeed()^casketSalt, int(g.entities.Peek()), 0, pawngen.Rules{Tech: tech, Backstories: backstoriesOf(g), Traits: traitsOf(g)})
+	return pawngen.Generate(g.vaultSeed()^casketSalt, int(g.entities.Peek()), 0, pawngen.Rules{Ancient: true, Tech: tech, Backstories: backstoriesOf(g), Traits: traitsOf(g)})
 }
 
 // casketSleeper: a grateful sleeper wakes dazed and joins the colony
@@ -241,6 +241,7 @@ func (g *Game) casketHostile(b construction.Building, v *vaultSave, weapon item.
 	g.raiderPerson(id, 0) // people.go: a world person (relations, capture)
 	if p := g.personOf(id); p != nil {
 		p.Origin = faction.AncientHostile
+		p.Bio.StasisDays = pawngen.AncientStasis(g.vaultSeed()^casketSalt, int(id))
 		g.names.Set(id, p.Bio.DisplayName())
 	}
 	return id

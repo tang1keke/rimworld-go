@@ -24,7 +24,6 @@ import (
 	"rimworld-go/internal/domain/pawn/needs"
 	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/scenario"
-	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
@@ -293,9 +292,7 @@ func putAnimal(g *Game, id entity.EntityID, a animal.State, x, y int) {
 }
 
 // offMapPawns is worldpawn's view of the colony.
-type offMapPawns struct{ g *Game }
-
-func (h offMapPawns) Calendar() clock.CalendarPolicy { return h.g.clock.Calendar() }
+type offMapPawns struct{ agingHost }
 
 func (h offMapPawns) Stashed() []entity.EntityID {
 	if h.g.worldSt == nil {
@@ -316,41 +313,21 @@ func (h offMapPawns) Owned(id entity.EntityID) bool {
 	p := g.personOf(id)
 	return p == nil || p.Where != whereCaravan && p.Where != whereEscaped
 }
-func (h offMapPawns) Pod(id entity.EntityID) bool    { return h.g.worldSt.ax9.InTransportPod(id) }
-func (h offMapPawns) Asleep(id entity.EntityID) bool { return h.g.worldSt.ax9.Asleep(id) }
+func (h offMapPawns) Pod(id entity.EntityID) bool { return h.g.worldSt.ax9.InTransportPod(id) }
 func (h offMapPawns) Prepare() {
 	if h.g.worldSt.ax9 == nil {
 		travelOf(h.g) // tests and direct callers may enter the owner without phaseWorld first
 	}
 }
-func (h offMapPawns) Vital(id entity.EntityID) (health.Record, bool) { return h.g.vital.Get(id) }
-func (h offMapPawns) Body(id entity.EntityID) *body.Body             { return h.g.bodies[id] }
-func (h offMapPawns) EnsureBody(id entity.EntityID, v *health.Record) *body.Body {
-	return h.g.ensureBody(id, v)
-}
 func (h offMapPawns) Need(id entity.EntityID) (needs.Pair, bool) { return h.g.need.Get(id) }
 func (h offMapPawns) SetNeed(id entity.EntityID, n needs.Pair)   { h.g.need.Set(id, n) }
-func (h offMapPawns) Bio(id entity.EntityID) (pawngen.Pawn, bool) {
-	p, ok := h.g.sk.bios[id]
-	return p, ok
-}
-func (h offMapPawns) SetBio(id entity.EntityID, p pawngen.Pawn) { h.g.sk.bios[id] = p }
-func (h offMapPawns) RebuildStats(id entity.EntityID)           { h.g.rebuildStats(id) }
-func (h offMapPawns) BodyRoll(n int) int                        { return h.g.stream(streamBody).IntN(n) }
-func (h offMapPawns) MedicalRoll(n int) int                     { return h.g.stream(streamMedical).IntN(n) }
-func (h offMapPawns) NoMedicine() item.Kind                     { return noMedicine }
-func (h offMapPawns) NeedsCare(b *body.Body) bool               { return needsCare(b) }
-func (h offMapPawns) HasDisease(b *body.Body) bool              { return hasDisease(b) }
-func (h offMapPawns) Poisoned(id entity.EntityID) bool          { return h.g.poisoned(id) }
+func (h offMapPawns) BodyRoll(n int) int                         { return h.g.stream(streamBody).IntN(n) }
+func (h offMapPawns) MedicalRoll(n int) int                      { return h.g.stream(streamMedical).IntN(n) }
+func (h offMapPawns) NoMedicine() item.Kind                      { return noMedicine }
+func (h offMapPawns) NeedsCare(b *body.Body) bool                { return needsCare(b) }
+func (h offMapPawns) HasDisease(b *body.Body) bool               { return hasDisease(b) }
+func (h offMapPawns) Poisoned(id entity.EntityID) bool           { return h.g.poisoned(id) }
 
-func (h offMapPawns) DieMedical(id entity.EntityID, c health.Cause) { h.g.dieMedical(id, c) }
-func (h offMapPawns) ClearPatient(id entity.EntityID)               { h.g.clearPatient(id) }
-func (h offMapPawns) BodyChanged(id entity.EntityID, b *body.Body, v *health.Record) {
-	h.g.bodyChanged(id, b, v)
-}
-func (h offMapPawns) UpdateDowned(id entity.EntityID, b *body.Body, v *health.Record) {
-	h.g.updateDowned(id, b, v)
-}
 func (h offMapPawns) RollInfections(id entity.EntityID, b *body.Body, now uint64) {
 	h.g.rollInfections(id, b, now)
 }
@@ -364,10 +341,10 @@ func (h offMapPawns) StepFoodPoison(id entity.EntityID, b *body.Body, v *health.
 	h.g.stepFoodPoison(id, b, v, now)
 }
 func (h offMapPawns) StepAging(id entity.EntityID, now uint64) {
-	aging.StepIDs(agingHost(h), now, []entity.EntityID{id})
+	aging.StepIDs(h.agingHost, now, []entity.EntityID{id})
 }
 func (h offMapPawns) DevelopAging(id entity.EntityID, k body.CondKind, part int, now uint64) {
-	aging.Develop(agingHost(h), id, k, part, now)
+	aging.Develop(h.agingHost, id, k, part, now)
 }
 func (h offMapPawns) LogScar(id entity.EntityID, part string) {
 	h.g.logEvent(id, logEntry{Kind: evlog.Scarred, Name: "A wound on the " + part + " healed into a scar"})
@@ -387,5 +364,5 @@ func (h offMapPawns) Down(id entity.EntityID, c health.Cause)    { h.g.down(id, 
 
 // worldPawnCandidate reports a pawn the off-map pass ticks (worldpawn).
 func worldPawnCandidate(g *Game, id entity.EntityID) bool {
-	return g.worldSt != nil && worldpawn.Candidate(offMapPawns{g}, id)
+	return g.worldSt != nil && worldpawn.Candidate(offMapPawns{agingHost{g}}, id)
 }

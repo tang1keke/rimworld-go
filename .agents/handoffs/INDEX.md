@@ -253,6 +253,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | MED-07-drug-health | Drug health effects (painkiller, prophylaxis, overdose) | 2026-10-26 | [MED.md](MED.md#med-07-drug-health) |
 | MED-08-aging | Aging and chronic conditions | 2026-10-26 | [MED.md](MED.md#med-08-aging) |
 | MED-08-aging-birthday-onset | Age conditions start on biological birthdays | 2026-12-20 | [MED.md](MED.md#med-08-aging-birthday-onset) |
+| MED-08-two-ages | Biological and chronological age, and what old age wears down | 2026-12-26 | [MED.md](MED.md#med-08-two-ages) |
 | MED-09-animals | Animal medicine | 2026-10-26 | [MED.md](MED.md#med-09-animals) |
 | MED-10-capacity-tooltip-monitor-gate | Capacity-breakdown tooltip, vitals monitor research gate | 2026-10-26 | [MED.md](MED.md#med-10-capacity-tooltip-monitor-gate) |
 | MED-11-food-poisoning-caravans | Food poisoning, disease on caravans | 2026-10-26 | [MED.md](MED.md#med-11-food-poisoning-caravans) |

@@ -160,11 +160,7 @@ func applyRenamePawn(g *Game, c command.Command) {
 	if !ok {
 		return
 	}
-	if _, own := g.sk.bios[id]; own {
-		g.sk.bios[id] = p
-	} else if q := g.personOf(id); q != nil {
-		q.Bio = p
-	}
+	setPersonBio(g, id, p)
 	g.names.Set(id, p.DisplayName())
 	g.viewGen++
 }

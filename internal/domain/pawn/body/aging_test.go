@@ -36,7 +36,7 @@ func TestNoChronicBeforeOnsetAge(t *testing.T) {
 		}
 	}
 	if OnsetPerYear(CondHeartAttack, 90) != 0 {
-		t.Fatal("a heart attack comes from an artery blockage, not from age")
+		t.Fatal("a heart attack is rolled by the day, not on a birthday")
 	}
 }
 
@@ -351,6 +351,27 @@ func TestPermanentChronicNeverChanges(t *testing.T) {
 	for i := range before {
 		if b.Conds[i] != before[i] {
 			t.Fatalf("%+v vs %+v", b.Conds[i], before[i])
+		}
+	}
+}
+
+// The published points of the two ageing curves, at a life of 80 years.
+func TestAgeWearsImmunityAndHeart(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		years    int
+		immunity int32
+		mtb      int32
+	}{
+		{0, 1000, 0}, {48, 1000, 0}, {52, 1000, 7_500_625}, {64, 950, 2500}, {72, 925, 1400}, {80, 900, 300},
+		{96, 800, 300}, {108, 650, 300}, {120, 500, 300}, {200, 500, 300},
+	} {
+		days := c.years * clock.DaysPerYear
+		if got := AgeImmunity(days, HumanLifeDays); got != c.immunity {
+			t.Errorf("immunity at %d: %d, want %d", c.years, got, c.immunity)
+		}
+		if got := AgeHeartAttackMTB(days, HumanLifeDays); got != c.mtb {
+			t.Errorf("mean days between heart attacks at %d: %d, want %d", c.years, got, c.mtb)
 		}
 	}
 }

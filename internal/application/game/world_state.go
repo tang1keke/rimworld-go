@@ -178,7 +178,7 @@ func (g *Game) phaseWorld() {
 	}
 	travelOf(g).TickPass(now, first) // game/travel (AX-9): each map's caskets and boarders, the colony's flights and sites
 	if first {
-		worldpawn.Step(offMapPawns{g}, &w.worldPawnMothballed, now)
+		worldpawn.Step(offMapPawns{agingHost{g}}, &w.worldPawnMothballed, now)
 	}
 }
 
