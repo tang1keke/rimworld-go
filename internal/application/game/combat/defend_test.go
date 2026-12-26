@@ -119,6 +119,63 @@ func TestDefendDropsOnlyItsOwnJobs(t *testing.T) {
 	}
 }
 
+// TestDefendFinishesACoverStep: a step into cover goes on when its foe goes
+// down, on a tick with a foe scan or without one, with another foe near or
+// not.
+func TestDefendFinishesACoverStep(t *testing.T) {
+	t.Parallel()
+	for _, other := range []bool{false, true} {
+		for wait := range uint64(foeEvery) {
+			f := newFake(60, 30)
+			g := f.combat().Guard
+			f.build(50, construction.Sandbags, 12, 10)
+			f.pawn(1, 10, 11, weapon.Rifle)
+			f.raider(2, 25, 11, weapon.Rifle)
+			f.now = foeEvery - 1 // a scan for id 1
+			if !g.Defend(1, job.Record{}) || len(f.started) != 1 || f.started[0].Kind != job.Move {
+				t.Fatalf("want a step into cover: %+v", f.started)
+			}
+			f.raiders[2] = false
+			if other {
+				f.raider(3, 25, 13, weapon.Rifle)
+			}
+			f.now += wait
+			interr := f.interr
+			if !g.Defend(1, f.jobs[1]) || len(f.started) != 1 || f.interr != interr {
+				t.Errorf("other foe %v, %d ticks on: the step should go on: %+v", other, wait, f.started)
+			}
+			done := f.jobs[1]
+			done.State = job.Complete
+			if !other && g.Defend(1, done) {
+				t.Errorf("%d ticks on: with its foe gone the step leads nowhere", wait)
+			}
+		}
+	}
+}
+
+// TestDefendLeavesDownedManhunters: the foe scan and the hold share one
+// rule: neither goes for a manhunter lying downed.
+func TestDefendLeavesDownedManhunters(t *testing.T) {
+	t.Parallel()
+	for wait := range uint64(foeEvery) {
+		f := newFake(60, 30)
+		g := f.combat().Guard
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.beast(2, 20, 10, animal.State{Species: animal.TimberWolf, Manhunter: 1 << 40})
+		f.now = foeEvery - 1
+		if !g.Defend(1, job.Record{}) || len(f.started) != 1 || f.started[0].Target != 2 {
+			t.Fatalf("want the attack on the manhunter: %+v", f.started)
+		}
+		a := f.animals[2]
+		a.Downed = true
+		f.animals[2] = a
+		f.now += wait
+		if g.Defend(1, f.jobs[1]) || g.Defend(1, job.Record{}) || len(f.started) != 1 {
+			t.Errorf("%d ticks on: still after the downed manhunter: %+v", wait, f.started)
+		}
+	}
+}
+
 // TestDefendSwitchDoesNotFlap: an armed colonist fighting one attacker only
 // turns on another at least SwitchMargin tiles closer.
 func TestDefendSwitchDoesNotFlap(t *testing.T) {

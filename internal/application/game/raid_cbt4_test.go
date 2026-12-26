@@ -579,6 +579,65 @@ func TestGuardHoldEdgeDoesNotFlap(t *testing.T) {
 	t.Fatal("back in reach it is attacked again")
 }
 
+// TestGuardLeavesDownedManhunter: at bedtime a colonist shooting at a
+// manhunter, or walking to where it can, goes to bed on the tick after the
+// beast goes down and is not drawn back by a later foe scan.
+func TestGuardLeavesDownedManhunter(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		kind job.Kind
+		x    int // the wolf's tile; the colonist stands on x 30
+		wall bool
+	}{{"attacking", job.Attack, 18, false}, {"walking", job.Move, 27, true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			g, bo := def4Game(t, 50, 30, 30, 15)
+			scheduleAll(g, schedule.Sleep)
+			g.SetNeeds(bo, needs.Full, needs.Full/2)
+			g.equip[bo] = item.Rifle
+			for y := 13; tc.wall && y <= 17; y++ {
+				if !g.BuildNow("wall", "wood", "south", 28, y) {
+					t.Fatal("wall")
+				}
+			}
+			wolf, err := g.SpawnAnimal("ridgewolf", tc.x, 15)
+			if err != nil {
+				t.Fatal(err)
+			}
+			setAnimal(g, wolf, func(a *animal.State) { a.Manhunter, a.NextDecide = 1<<40, 1<<40 })
+			if tc.wall {
+				holdAttacker(g, wolf, bo, tc.x, 15) // it comes for Bo: noticed through the wall
+			} else {
+				releaseAttacker(g, wolf, tc.x, 15) // it stands about, enraged
+			}
+			for i := 0; ; i++ {
+				g.Step(1)
+				if j, _ := g.jobs.Get(bo); j.Kind == tc.kind && j.Target == wolf {
+					break
+				}
+				if i == 30 {
+					t.Fatal("Bo never goes for the manhunter")
+				}
+			}
+			g.Step(2) // between two scans
+			if j, _ := g.jobs.Get(bo); j.Kind != tc.kind || j.Target != wolf {
+				t.Fatalf("%+v: it should hold", j)
+			}
+			setAnimal(g, wolf, func(a *animal.State) { g.downAnimal(wolf, a, uint64(g.clock.Now())) })
+			for i := range 25 { // two scans and more
+				g.Step(1)
+				if j, _ := g.jobs.Get(bo); j.Kind != job.Sleep {
+					t.Fatalf("tick %d after it went down: %+v, want Bo off to bed", i+1, j)
+				}
+			}
+			if a, _ := g.animals.Get(wolf); !a.Downed || a.Dead() || a.Manhunter == 0 {
+				t.Fatalf("the wolf should still lie there, enraged: %+v", a)
+			}
+		})
+	}
+}
+
 // guardWalkGame is two undrafted, fed riflemen, a wall between them
 // and a raider that only stands about, run until both walk to a tile they
 // can shoot it from.

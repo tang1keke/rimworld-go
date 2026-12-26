@@ -132,6 +132,9 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 	if gd.ignores(id) {
 		return false // CBT-4: set to ignore threats, it carries on
 	}
+	if armed && gd.tac != nil && gd.tac.Covering(id, j) {
+		return true // CBT-4: a step into cover is one tile: it is finished
+	}
 	ar, rr := Reach(armed, calm)
 	threat, tx, ty, best := gd.NearestThreat(id, px, py, ar, rr)
 	if threat == 0 && gd.st != nil && (calm || (now+uint64(id))%foeEvery == 0) {
@@ -152,9 +155,6 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 		// keep their existing precedence.
 		if j.Forced && j.Active() {
 			return true
-		}
-		if gd.tac != nil && gd.tac.Covering(id, j) {
-			return true // CBT-4: stepping into cover
 		}
 		if answer(j) && j.Active() {
 			if j.Target == threat {
@@ -245,11 +245,14 @@ func (gd *Guard) holds(id, t entity.EntityID, x, y int, now uint64) (int, bool) 
 	return d, ok && d <= EngageReach(weapon.DefOf(gd.h.Weapon(id)).Range)+SwitchMargin
 }
 
+// potentialFoe reports a hostile a colonist takes on or runs from by itself:
+// the one rule of the scan (nearestFoe) and of the hold (holds). A creature
+// lying downed is none: only an order goes for it.
 func (gd *Guard) potentialFoe(id entity.EntityID, now uint64) bool {
 	if gd.h.FleeingRaider(id) {
 		return false
 	}
-	return gd.st != nil && gd.st.foeID(id, now)
+	return gd.st != nil && gd.st.foeID(id, now) && !gd.st.downedAt(id)
 }
 
 // nearestFoe is the nearest hostile in reach of colonist id at (x, y)
