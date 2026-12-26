@@ -3,7 +3,12 @@
 
 package body
 
-import "testing"
+import (
+	"testing"
+
+	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/pawn/health"
+)
 
 // TestDrugEffectsOnTheBody (MED-15): each high and withdrawal changes pain,
 // capacities and needs by its wiki numbers, and nothing once it is gone.
@@ -82,5 +87,118 @@ func TestDrugEffectsAreNoIllness(t *testing.T) {
 	b.AddCond(Condition{Kind: CondFlu, Part: Torso, Sev: 100})
 	if AgingHeads(&b) || ConditionHeadline(&b, false) != "Flu: winning" {
 		t.Fatalf("headline %q", ConditionHeadline(&b, false))
+	}
+}
+
+// capGone lists, per capacity, the parts without which it is nothing.
+var capGone = map[Capacity][][]Part{
+	Consciousness:   {{Brain}},
+	Moving:          {{Spine}, {LegL, LegR}, {FootL, FootR}, {LegL, FootR}},
+	Manipulation:    {{ArmL, ArmR}, {HandL, HandR}, {ArmR, HandL}},
+	Sight:           {{EyeL, EyeR}},
+	Hearing:         {{EarL, EarR}},
+	Talking:         {{Jaw}, {Tongue}},
+	Breathing:       {{LungL, LungR}},
+	BloodPumping:    {{Heart}},
+	BloodFiltration: {{KidneyL, KidneyR}, {Liver}},
+	Digestion:       {{Stomach, Liver}},
+}
+
+// lift is a condition that adds 500 to capacity c and nothing else.
+func lift(c Capacity) condLookup {
+	return func(CondKind) CondDef {
+		return CondDef{Stages: []Stage{{Mods: CapMods{{Cap: c, Off: 500}}}}}
+	}
+}
+
+// TestOffsetsStandInForNoPart: no offset lifts a capacity whose parts are gone,
+// for any capacity and every body plan; where a part is only hurt, or one of a
+// pair is left, it counts in full.
+func TestOffsetsStandInForNoPart(t *testing.T) {
+	t.Parallel()
+	high := []Condition{{Kind: CondBattleTonicHigh, Sev: 500}}
+	for c := Capacity(0); c < NumCaps; c++ {
+		if len(capGone[c]) == 0 {
+			t.Fatalf("capacity %d: no parts listed", c)
+		}
+		for _, gone := range capGone[c] {
+			b := Body{Conds: high}
+			for _, p := range gone {
+				b.destroy(p)
+			}
+			if got := b.capacity(c, lift(c)); got != 0 {
+				t.Errorf("capacity %d without %v: %d, want 0", c, gone, got)
+			}
+			b = Body{Wounds: []Wound{{Part: gone[0], Dmg: 1, Kind: Bruise}}}
+			hurt := b.Capacity(c)
+			b.Conds = high
+			if got := b.capacity(c, lift(c)); hurt <= 0 || got != hurt+500 {
+				t.Errorf("capacity %d with %v hurt: %d, want %d and the whole 500", c, gone[0], got, hurt)
+			}
+			if len(gone) < 2 {
+				continue
+			}
+			b = Body{}
+			b.destroy(gone[0])
+			left := b.Capacity(c)
+			b.Conds = high
+			if got := b.capacity(c, lift(c)); left <= 0 || got != left+500 {
+				t.Errorf("capacity %d without %v only: %d, want %d and the whole 500", c, gone[0], got, left)
+			}
+		}
+	}
+	for a := Quadruped; a < NumAnatomies; a++ {
+		for c := Capacity(0); c < NumCaps; c++ {
+			b := Body{Anatomy: a, Conds: high}
+			parts := planOf(a).caps[c].parts()
+			if c == Consciousness {
+				parts = []Part{planOf(a).brain}
+			}
+			if len(parts) == 0 {
+				continue // no part serves it: it stays full
+			}
+			for _, p := range parts {
+				b.destroy(p)
+			}
+			if got := b.capacity(c, lift(c)); got != 0 {
+				t.Errorf("%s, capacity %d with its parts gone: %d, want 0", a, c, got)
+			}
+		}
+	}
+}
+
+// TestHighsWalkNobodyWithoutLegs: under both highs at once a body that cannot
+// move is down and a blind one stays blind; a spinal brace gives the legs back,
+// highs and all.
+func TestHighsWalkNobodyWithoutLegs(t *testing.T) {
+	t.Parallel()
+	down := func(b *Body) bool {
+		return health.BodyDowns(b.Capacity(Consciousness), b.Capacity(Moving), b.Pain(), health.PainShock)
+	}
+	for _, gone := range capGone[Moving] {
+		var b Body
+		SetDrugEffect(&b, CondSilverdustHigh, 500, 0)
+		SetDrugEffect(&b, CondBattleTonicHigh, 500, 0)
+		if b.Capacity(Moving) != 1650 || down(&b) {
+			t.Fatalf("a whole body: moving %d", b.Capacity(Moving))
+		}
+		for _, p := range gone {
+			b.destroy(p)
+		}
+		b.Fresh, b.Wounds = 0, nil // the stumps have healed
+		if b.Capacity(Moving) != 0 || !down(&b) {
+			t.Errorf("without %v: moving %d, down %v", gone, b.Capacity(Moving), down(&b))
+		}
+	}
+	var b Body
+	SetDrugEffect(&b, CondBattleTonicHigh, 500, 0)
+	b.destroy(EyeL)
+	b.destroy(EyeR)
+	if b.Capacity(Sight) != 0 {
+		t.Errorf("blind: sight %d", b.Capacity(Sight))
+	}
+	b.destroy(Spine)
+	if !b.InstallReplacement(Spine, item.SpinalBrace) || b.Capacity(Moving) != 1500 {
+		t.Errorf("spinal brace: moving %d, want 1500", b.Capacity(Moving))
 	}
 }

@@ -172,9 +172,12 @@ func (b *Body) condPain(n int32, look condLookup) int32 {
 }
 
 // condCap applies the conditions' current stage mods for capacity c to v,
-// never below zero. A body with no conditions keeps v as it is.
+// never below zero. A body with no conditions keeps v as it is, and one whose
+// parts give nothing (no spine, no eyes) keeps nothing: an offset helps what
+// works, it stands in for no part. Original tuning: the wiki adds the offsets
+// to any base (Moving, Sight).
 func (b *Body) condCap(c Capacity, v int32, look condLookup) int32 {
-	if len(b.Conds) == 0 {
+	if len(b.Conds) == 0 || v == 0 {
 		return v
 	}
 	for _, x := range b.Conds {

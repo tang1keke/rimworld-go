@@ -392,6 +392,37 @@ func TestOnlyNoDrugsStopsDoses(t *testing.T) {
 	}
 }
 
+// TestTonicRaisesNobodyWithoutSpine: a colonist down with no spine stays down
+// when it is given a battle tonic, and one that loses its spine on a high falls.
+func TestTonicRaisesNobodyWithoutSpine(t *testing.T) {
+	t.Parallel()
+	for _, tonicFirst := range []bool{false, true} {
+		g, id := drugColony(t)
+		b := drugBody(t, g, id)
+		dose := func() {
+			doseOf(g).Ingest(id, item.BattleTonic)
+			b.RemoveCond(body.CondOverdose)
+			if _, on := b.Cond(body.CondBattleTonicHigh); !on {
+				t.Fatal("setup: no high")
+			}
+		}
+		if tonicFirst {
+			dose()
+		}
+		b.Missing |= 1 << body.Spine
+		v, _ := g.vital.Get(id)
+		g.bodyChanged(id, b, &v)
+		g.updateDowned(id, b, &v)
+		if !tonicFirst {
+			dose()
+		}
+		drugStepFed(g, id, clock.TicksPerHour)
+		if v, _ := g.vital.Get(id); v.Status != health.Downed || b.Capacity(body.Moving) != 0 {
+			t.Errorf("tonic first %v: %v, moving %d", tonicFirst, v.Status, b.Capacity(body.Moving))
+		}
+	}
+}
+
 // drugAddictOnce hooks id on k with its need nearly gone.
 func drugAddictOnce(g *Game, id entity.EntityID, k item.Kind) {
 	s := doseOf(g).State(id)

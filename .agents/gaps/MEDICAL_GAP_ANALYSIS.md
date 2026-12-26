@@ -243,6 +243,7 @@ Columns: severity per day / tended-quality reduction / immune severity per day /
 | Battle tonic (MED-15) | recreation 400, rest 400, high 16 h (at most 32), addiction 26, no tolerance; high: mood +5, pain x0.1, consciousness +200, sight +350, moving +500; need -333 and healing 45 a day; withdrawal: mood -22, pain x3, consciousness, sight and pumping -200, moving -500, manipulation -100, tiring x1.3, hunger +500 | Go-juice |
 | Tolerance (MED-15 drugs) | shortens a high and the need a dose fills (900) by up to 750 | Drugs |
 | Major overdose by one dose (MED-15 drugs) | ash flake 15, silverdust 10, battle tonic 5 permille: severity 850-990 | Overdose |
+| Offsets on a capacity whose parts give 0 | none: it stays 0 (wiki: added to any base) | **original** |
 | Waiting for the blood to clear (MED-15 drugs) | no dose of its own accord or as a gift that could reach 500; who ever took one waits with spark and prophyl tablets too | **original** |
 
 ### 4.8 Aging (MED-08)
