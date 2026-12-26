@@ -4,6 +4,8 @@
 package dose
 
 import (
+	"slices"
+
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/drug"
 	"rimworld-go/internal/domain/pawn/recreation"
@@ -91,9 +93,8 @@ func (d Drugs) DrinkFor(id entity.EntityID) (k item.Kind, stack entity.EntityID,
 // policy order shuffled, by the caller's hash). A craftable hard drug comes only
 // after every other, and a craving goes by the order of its addictions.
 func (d Drugs) GiftFor(visitor, patient entity.EntityID, turn uint64) (k item.Kind, stack entity.EntityID, x, y int, ok bool) {
-	s := (*d.states)[patient]
-	kinds := d.careful(patient, s, d.Allowed(patient), d.h.Pawns.Now())
-	if s != nil {
+	kinds := d.gifts(patient)
+	if s := (*d.states)[patient]; s != nil {
 		if _, craving := s.Craving(); craving {
 			return d.giftOf(visitor, kinds, 0)
 		}
@@ -103,6 +104,25 @@ func (d Drugs) GiftFor(visitor, patient entity.EntityID, turn uint64) (k item.Ki
 		return k, stack, x, y, ok
 	}
 	return d.giftOf(visitor, hard, turn)
+}
+
+// gifts are the drugs patient may be given now: what its policy allows and its
+// blood bears.
+func (d Drugs) gifts(patient entity.EntityID) []item.Kind {
+	return d.careful(patient, (*d.states)[patient], d.Allowed(patient), d.h.Pawns.Now())
+}
+
+// TakesGift reports patient may still be given the dose held as stack: GiftFor's
+// rule, asked again at the bedside.
+func (d Drugs) TakesGift(patient, stack entity.EntityID) bool {
+	st, ok := d.h.Stock.Stack(stack)
+	return ok && slices.Contains(d.gifts(patient), st.Kind)
+}
+
+// IsDose reports stack is a stack of a drug.
+func (d Drugs) IsDose(stack entity.EntityID) bool {
+	st, ok := d.h.Stock.Stack(stack)
+	return ok && st.Kind.IsDrug()
 }
 
 // giftOf is the first of kinds, from the turn-th on and around, that visitor

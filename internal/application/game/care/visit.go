@@ -73,9 +73,15 @@ func (v *Visits) Assign(id entity.EntityID) bool {
 	if v.c.Giving.Try(id, best) { // gift.go (CSE-007): it may bring something instead
 		return true
 	}
-	px, py, _ := h.Pos(best)
+	return v.start(id, best)
+}
+
+// start sends id to patient p's bedside for a visit.
+func (v *Visits) start(id, p entity.EntityID) bool {
+	h := v.c.h
+	px, py, _ := h.Pos(p)
 	sx, sy, ok := h.BesideSpot(id, px, py)
-	return ok && h.StartJob(id, job.Record{Kind: job.VisitSick, Count: int(best), TX: sx, TY: sy, WorkLeft: VisitTicks})
+	return ok && h.StartJob(id, job.Record{Kind: job.VisitSick, Count: int(p), TX: sx, TY: sy, WorkLeft: VisitTicks})
 }
 
 // wantsCompany: p still lies awake in bed, and a visitor has someone to see.

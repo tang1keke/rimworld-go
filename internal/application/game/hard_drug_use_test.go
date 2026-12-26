@@ -16,6 +16,7 @@ import (
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/mood"
 	"rimworld-go/internal/domain/pawn/needs"
+	"rimworld-go/internal/domain/pawn/recreation"
 	"rimworld-go/internal/domain/pawn/schedule"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/command"
@@ -123,6 +124,76 @@ func TestHardDrugGift(t *testing.T) {
 	}
 }
 
+// TestGiftAskedAgainAtTheBedside: a patient that takes an ordered dose while a
+// friend is on the way with another, or whose policy changes, is not given it on
+// top. The friend stays for a visit and the dose goes back in its pack, or down
+// where it came from the ground.
+func TestGiftAskedAgainAtTheBedside(t *testing.T) {
+	t.Parallel()
+	for _, fromPack := range []bool{false, true} {
+		for _, why := range []string{"ordered dose", "no drugs", "nothing"} {
+			g, pat, fri := giftScene(t)
+			doseOf(g).SetPolicy(pat, uint8(drug.Unrestricted))
+			g.drugs[pat].LastDose = []uint64{1 << 62, 1 << 62, 1 << 62} // no older drug for now
+			packed(t, g, pat, stack(t, g, item.BattleTonic, 1, 7, 4), 1)
+			dust := stack(t, g, item.Silverdust, 3, 9, 6)
+			rec := job.Record{Kind: job.FeedPatient, Target: dust, TX: 9, TY: 6, Dest: pat}
+			if fromPack {
+				packed(t, g, fri, dust, 3)
+				carry, ok := doseHabits{g}.Unpack(fri, item.Silverdust)
+				if !ok {
+					t.Fatal("setup: unpack")
+				}
+				rec = job.Record{Kind: job.FeedPatient, Target: carry, Carry: carry, TX: 9, TY: 4, Dest: pat}
+			}
+			if !g.startJob(fri, rec) {
+				t.Fatal("setup: the gift starts")
+			}
+			switch why {
+			case "ordered dose":
+				g.Enqueue(command.Command{Kind: command.ConsumeFromPack, Pawn: uint64(pat), Index: int(pawn(t, g, pat).Pack[0].ID)})
+			case "no drugs":
+				applyNow(g, command.Command{Kind: command.SetDrugPolicy, Pawn: uint64(pat), Mode: uint8(drug.NoDrugs)})
+			}
+			at, _ := g.positions.Get(fri)
+			way, _ := g.jobs.Get(fri)
+			visited := false
+			for range 600 {
+				g.joy[pat], g.joy[fri] = min(g.joy[pat], recreation.Bored), min(g.joy[fri], recreation.Bored)
+				if why == "ordered dose" && g.drugs[pat].LastDoseOf(item.BattleTonic) == 0 {
+					g.positions.Set(fri, at) // still on the way
+					g.jobs.Set(fri, way)
+				}
+				restFed(g, 1)
+				j, _ := g.jobs.Get(fri)
+				visited = visited || j.Kind == job.VisitSick && j.State == job.Do
+			}
+			given := g.drugs[pat].LastDoseOf(item.Silverdust) != 0
+			left := 3
+			if given {
+				left--
+			}
+			if given != (why == "nothing") || !given && !visited || inPlay(g, item.Silverdust) != left {
+				t.Errorf("from pack %v, %s: given %v, visited %v, %d of 3 left", fromPack, why, given, visited, inPlay(g, item.Silverdust))
+			}
+			if why == "ordered dose" && g.drugs[pat].LastDoseOf(item.BattleTonic) == 0 {
+				t.Error("fixture: the ordered dose was not taken")
+			}
+			if sev := drugBody(t, g, pat).Overdose(); sev >= body.OverdoseMajorAt {
+				t.Errorf("from pack %v, %s: overdose %d", fromPack, why, sev)
+			}
+			g.stacks.All(func(id entity.EntityID, st item.Stack) {
+				if st.Kind != item.Silverdust {
+					return
+				}
+				if j, _ := g.jobs.Get(st.Carrier); fromPack || st.Carrier != 0 && j.Carry != id {
+					t.Errorf("from pack %v, %s: stack %d is loose or held by one that knows nothing of it", fromPack, why, id)
+				}
+			})
+		}
+	}
+}
+
 // drugBody is id's body.
 func drugBody(t *testing.T, g *Game, id entity.EntityID) *body.Body {
 	t.Helper()
@@ -196,6 +267,36 @@ func TestHardDrugAddictCravesEitherLeaf(t *testing.T) {
 	a := g.drugs[id].Addictions[0]
 	if g.stockOf(item.Silverdust) != 2 || g.stockOf(item.BattleTonic) != 3 || a.Seeking || a.Need < 800 {
 		t.Fatalf("silverdust %d, tonic %d, addiction %+v", g.stockOf(item.Silverdust), g.stockOf(item.BattleTonic), a)
+	}
+}
+
+// TestOnlyNoDrugsStopsDoses is what the overdose alert tells the player: No
+// drugs stops a dose on its way, a craving and prophyl; no other policy does.
+func TestOnlyNoDrugsStopsDoses(t *testing.T) {
+	t.Parallel()
+	for _, p := range []drug.Preset{drug.NoDrugs, drug.SocialDrinking, drug.MoodLift} {
+		for _, k := range []item.Kind{item.SparkTablet, item.ProphylTablet} {
+			for _, underWay := range []bool{false, true} {
+				g, id := drugColony(t)
+				doseOf(g).SetPolicy(id, uint8(drug.Unrestricted))
+				if k == item.SparkTablet {
+					drugAddictOnce(g, id, k)
+				}
+				stack(t, g, k, 1, 9, 2)
+				ingesting := func() bool {
+					g.joy[id] = 9000 // not for fun
+					j, _ := g.jobs.Get(id)
+					return j.Kind == job.Ingest && j.Active()
+				}
+				if underWay && !restFedUntil(g, 3000, ingesting) {
+					t.Fatalf("setup: no %s on its way", k)
+				}
+				doseOf(g).SetPolicy(id, uint8(p))
+				if took := restFedUntil(g, 3000, func() bool { ingesting(); return inPlay(g, k) == 0 }); took != (p != drug.NoDrugs) {
+					t.Errorf("%s, %s, under way %v: taken %v", p.Label(), k, underWay, took)
+				}
+			}
+		}
 	}
 }
 

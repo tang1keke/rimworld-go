@@ -479,6 +479,10 @@ func (d Drugs) Ingest(id entity.EntityID, k item.Kind) bool {
 type Line struct {
 	Label string
 	Pct   int
+	// Kind and Name are what Label is made of, for a translated row; a label
+	// with no Name is one phrase.
+	Kind drug.LineKind
+	Name string
 }
 
 // Lines lists id's drug effects for the Health tab.
@@ -489,7 +493,7 @@ func (d Drugs) Lines(id entity.EntityID) []Line {
 	}
 	var out []Line
 	for _, l := range s.Lines() {
-		out = append(out, Line{Label: l.Label, Pct: int(l.Percent)})
+		out = append(out, Line{Label: l.Label, Pct: int(l.Percent), Kind: l.Kind, Name: l.Name})
 	}
 	if b := d.h.Bodies.Body(id); b != nil { // MED-07: an acting numbroot dose
 		if c, ok := b.Cond(body.CondPainkiller); ok {
