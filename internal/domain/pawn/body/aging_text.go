@@ -127,13 +127,13 @@ func AgingHeadline(b *Body, state string, now uint64) string {
 }
 
 // AgingHeads reports b's headline as AgingHeadline's: a heart attack, or
-// nothing but aging conditions.
+// nothing but aging conditions and hard drugs (which have rows of their own).
 func AgingHeads(b *Body) bool {
 	if _, ok := b.Cond(CondHeartAttack); ok {
 		return true
 	}
 	for _, c := range b.Conds {
-		if !IsAging(c.Kind) {
+		if !IsAging(c.Kind) && !IsDrugEffect(c.Kind) {
 			return false
 		}
 	}

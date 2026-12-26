@@ -259,6 +259,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | MED-12-downed-animals | Downed animals | 2026-10-26 | [MED.md](MED.md#med-12-downed-animals) |
 | MED-13-animal-anatomy | Per-archetype animal anatomy | 2026-10-26 | [MED.md](MED.md#med-13-animal-anatomy) |
 | MED-14-core-replacement-and-chronic-care | Native chronic illness, anesthesia and fitted replacements | 2026-11-25 | [MED.md](MED.md#med-14-core-replacement-and-chronic-care) |
+| MED-15-hard-drug-doses | Ash flake, silverdust and battle tonic can be taken | 2026-12-26 | [MED.md](MED.md#med-15-hard-drug-doses) |
 | MIN-1-core-mining-materials | Native mining labour, capacities, yield and stonecutting | 2026-11-25 | [DEF.md](DEF.md#min-1-core-mining-materials) |
 | MIN-2-native-support-cave-in | Native structural support loss, damage and risk projection | 2026-11-25 | [DEF.md](DEF.md#min-2-native-support-cave-in) |
 | MIN-3-native-ore-and-scanner-rules | Surface ore, scanner admission and mining geometry | 2026-11-25 | [DEF.md](DEF.md#min-3-native-ore-and-scanner-rules) |

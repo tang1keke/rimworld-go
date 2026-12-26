@@ -211,7 +211,7 @@ func TestConsumeDrugFromPack(t *testing.T) {
 	e.hunger = needs.Full // a drug needs no hunger
 	s.Apply(command.Command{Kind: command.ConsumeFromPack, Pawn: 1, Index: ids[item.Beer]})
 	j := e.jobs[1]
-	if j.Kind != job.Ingest || !j.Forced || j.Carry == 0 || j.Target != j.Carry || j.WorkLeft != doseTicks {
+	if j.Kind != job.Ingest || !j.Forced || j.Carry == 0 || j.Target != j.Carry || j.WorkLeft != 120 {
 		t.Fatalf("one dose is taken through the dose job: %+v", j)
 	}
 	if st := e.stacks[j.Carry]; st.Qty != 1 || packQty(s, item.Beer) != 2 {
