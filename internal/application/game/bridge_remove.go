@@ -118,7 +118,11 @@ func (g *Game) foundationGone(b construction.Building) {
 			if !ok || !covers(cells, pos.X, pos.Y) || g.grid.Walkable(pos.X, pos.Y) {
 				continue
 			}
-			if x, y, ok := g.combat.Tiles.WalkableNear(pos.X, pos.Y, relocateR); ok {
+			x, y, ok := g.combat.Tiles.OpenNear(pos.X, pos.Y, relocateR, displacedQuery(g, id).Walkable)
+			if !ok { // no ground of its own: any footing rather than the water
+				x, y, ok = g.combat.Tiles.WalkableNear(pos.X, pos.Y, relocateR)
+			}
+			if ok {
 				displace(g, id, Position{X: x, Y: y})
 			}
 		}

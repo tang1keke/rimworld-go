@@ -778,19 +778,12 @@ func (g *Game) placeFrameStuff(kind construction.Kind, stuff item.Kind, f constr
 }
 
 // ejectCreatures moves every creature standing on cells, a footprint that
-// just became blocked, out of it (pathstage.StepOut). Animals and raiders
-// keep to ground they can walk, so livestock stay in their pen while it has
-// room; a carried animal goes where its carrier goes.
+// just became blocked, out of it (pathstage.StepOut), over ground it can
+// walk (displacedQuery).
 func (g *Game) ejectCreatures(cells [][2]int) {
 	for _, c := range cells {
 		g.within(c[0], c[1], 0, ckAll, func(id entity.EntityID, p Position) {
-			var q pathing.Query = g.grid
-			if a := g.animals.Ref(id); a != nil && g.care.Carry.Carrier(id) == 0 {
-				q = g.animalPathQuery(g.gatesOpen(id, a.SnapshotRef()), false)
-			} else if g.isRaider(id) {
-				q = g.hostileMap()
-			}
-			x, y, ok := pathstage.StepOut(q, p.X, p.Y, cells)
+			x, y, ok := pathstage.StepOut(displacedQuery(g, id), p.X, p.Y, cells)
 			if !ok { // fenced in on every side: onto the fence rather than into the wall
 				x, y, ok = pathstage.StepOut(g.grid, p.X, p.Y, cells)
 			}
@@ -799,6 +792,19 @@ func (g *Game) ejectCreatures(cells [][2]int) {
 			}
 		})
 	}
+}
+
+// displacedQuery is the ground creature id may be moved to off a cell that
+// is gone: livestock stay behind fences and raiders out of doors, people
+// keep off animal flaps. A carried animal goes where its carrier goes.
+func displacedQuery(g *Game, id entity.EntityID) pathing.Query {
+	if a := g.animals.Ref(id); a != nil && g.care.Carry.Carrier(id) == 0 {
+		return g.animalPathQuery(g.gatesOpen(id, a.SnapshotRef()), false)
+	}
+	if g.isRaider(id) {
+		return g.hostileMap()
+	}
+	return colonistGrid(g)
 }
 
 // displace puts creature id on to, off ground that is gone. Its old path

@@ -269,3 +269,77 @@ func TestCreaturesOffLostBridgeAreFound(t *testing.T) {
 	foundOnlyAt(t, g, dog, 16, 5)
 	foundOnlyAt(t, g, raider, 16, 5)
 }
+
+// People pushed out keep off an animal flap, though it is the first cell
+// they would step to; a tame dog may take it.
+func TestEjectedPeopleKeepOffFlaps(t *testing.T) {
+	t.Parallel()
+	g, doc, guest, _ := guestScene(t)
+	fillTerrain(g, 14, 5, 18, 9, terrain.Soil)
+	placeBuilt(t, g, construction.AnimalFlap, construction.South, 16, 8)
+	dog := tameAt(t, g, "husky", "Rex", 16, 7)
+	g.setVisitorStay(guest, uint64(g.clock.Now()))
+	r := g.raiders[guest]
+	if !r.Leaving {
+		t.Fatal("fixture: a visitor walks as a leaving raider")
+	}
+	g.positions.Set(doc, Position{X: 16, Y: 7})
+	g.positions.Set(guest, Position{X: 16, Y: 7})
+	g.invalidateCreatures()
+	buildNow(t, g, construction.Wall, item.Wood, construction.South, 16, 7)
+	for _, id := range []entity.EntityID{doc, guest} {
+		if p := foundOnlyAt(t, g, id, 16, 7); p != (Position{X: 17, Y: 7}) {
+			t.Errorf("%d went to %+v, want the open ground beside the wall", id, p)
+		}
+	}
+	if p := foundOnlyAt(t, g, dog, 16, 7); p != (Position{X: 16, Y: 8}) {
+		t.Errorf("the dog went to %+v, want the flap", p)
+	}
+}
+
+// Off a lost bridge everyone looks for ground of their own: the nearest
+// cell holds a door, a flap or a fence, open ground is one cell further.
+func TestOffLostBridgeToOwnGround(t *testing.T) {
+	t.Parallel()
+	const colonist, visitor, raider = "colonist", "visitor", "raider"
+	for _, c := range []struct {
+		kind construction.Kind
+		who  string // or a tame animal's species
+		on   bool   // may stand on the piece
+	}{
+		{construction.Door, raider, false},
+		{construction.Door, colonist, true},
+		{construction.Door, visitor, true},
+		{construction.AnimalFlap, colonist, false},
+		{construction.AnimalFlap, visitor, false},
+		{construction.AnimalFlap, "husky", true},
+		{construction.Fence, "cow", false},
+		{construction.Fence, colonist, true},
+	} {
+		t.Run(c.who+" by a "+c.kind.String(), func(t *testing.T) {
+			g, doc, guest, _ := guestScene(t)
+			fillTerrain(g, 20, 0, 32, 13, terrain.Soil)
+			fillTerrain(g, 24, 0, 28, 13, terrain.DeepWater)
+			fillTerrain(g, 24, 6, 24, 6, terrain.Soil)
+			placeBuilt(t, g, c.kind, construction.South, 24, 6)
+			bridgeNow(t, g, 26, 6)
+			id := doc
+			switch c.who {
+			case colonist:
+			case visitor:
+				id = guest
+			case raider:
+				id = spawnRaiderAt(t, g, 26, 6, 1)
+			default:
+				id = tameAt(t, g, c.who, "Rex", 26, 6)
+			}
+			g.positions.Set(id, Position{X: 26, Y: 6})
+			g.invalidateCreatures()
+			g.removeBuilding(g.bridgeAt(26, 6))
+			p := foundOnlyAt(t, g, id, 26, 6)
+			if on := p == (Position{X: 24, Y: 6}); on != c.on || !g.dryWalkable(p.X, p.Y) {
+				t.Errorf("went to %+v; may stand on it: %v", p, c.on)
+			}
+		})
+	}
+}
