@@ -4,6 +4,8 @@
 package game
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"rimworld-go/internal/application/game/combat"
@@ -15,8 +17,11 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/incident"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/needs"
+	"rimworld-go/internal/domain/pawn/schedule"
 	raiddef "rimworld-go/internal/domain/raid"
 	"rimworld-go/internal/domain/sim/clock"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/terrain"
 )
@@ -409,6 +414,216 @@ func TestThreatResponse(t *testing.T) {
 	if v, _ := g3.vital.Get(cy); v.Status != health.Alive {
 		t.Fatal("alive")
 	}
+}
+
+// guardGame is an undrafted rifleman twelve tiles from a raider that only
+// stands about, never turning on it, run until the rifleman attacks.
+func guardGame(t *testing.T, act schedule.Activity, hunger, rest int) (g *Game, bo, rid entity.EntityID) {
+	t.Helper()
+	g, bo = def4Game(t, 50, 30, 30, 15)
+	scheduleAll(g, act)
+	g.SpawnStack(item.Food, 20, 32, 15)
+	g.SetNeeds(bo, hunger, rest)
+	g.equip[bo] = item.Rifle
+	rid = turretRaider(t, g, 18, 15)
+	r := g.raiders[rid]
+	r.Mode, r.RetryAt = raid.Arriving, 1<<62
+	g.raiders[rid] = r
+	for range 30 {
+		g.Step(1)
+		if j, _ := g.jobs.Get(bo); j.Kind == job.Attack && j.Target == rid {
+			return g, bo, rid
+		}
+	}
+	t.Fatal("the rifleman never attacks the raider in reach")
+	return nil, 0, 0
+}
+
+// TestGuardAttackDoesNotFlap: an armed colonist's attack on a hostile that
+// is not attacking it holds between two foe scans, whatever else it would
+// rather do, so its aim runs out and it fires.
+func TestGuardAttackDoesNotFlap(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name         string
+		act          schedule.Activity
+		hunger, rest int
+	}{
+		{"bedtime", schedule.Sleep, needs.Full, needs.Full / 2},
+		{"tired", schedule.Anything, needs.Full, needs.CriticalRest},
+		{"hungry", schedule.Work, needs.CriticalHunger + 100, needs.Full},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			g, bo, rid := guardGame(t, tc.act, tc.hunger, tc.rest)
+			prev, _ := g.jobs.Get(bo)
+			var changes []string
+			for range 40 {
+				g.Step(1)
+				j, _ := g.jobs.Get(bo)
+				if j.Kind != prev.Kind || j.Target != prev.Target {
+					changes = append(changes, fmt.Sprintf("tick %d: %v -> %v", g.clock.Now(), prev.Kind, j.Kind))
+				}
+				prev = j
+			}
+			if len(changes) != 0 {
+				t.Fatalf("the attack on raider %d flapped: %s", rid, strings.Join(changes, ", "))
+			}
+			for i := 0; i < 300 && g.lastStrike[bo].Tick == 0; i++ {
+				g.Step(1)
+			}
+			if g.lastStrike[bo].Tick == 0 {
+				t.Fatal("the rifleman never fired")
+			}
+		})
+	}
+}
+
+// TestGuardAttackEnds: the held attack ends on the tick its target stops
+// being one, not at the next foe scan.
+func TestGuardAttackEnds(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		end  func(g *Game, bo, rid entity.EntityID)
+	}{
+		{"target dead", func(g *Game, _, rid entity.EntityID) { kill(g, rid) }},
+		{"target downed", func(g *Game, _, rid entity.EntityID) {
+			v, _ := g.vital.Get(rid)
+			v.Status = health.Downed
+			g.vital.Set(rid, v)
+		}},
+		{"target out of reach", func(g *Game, _, rid entity.EntityID) {
+			g.positions.Set(rid, Position{X: 30 - combat.EngageRanged - combat.SwitchMargin - 1, Y: 15})
+			g.invalidateCreatures()
+		}},
+		{"drafted", func(g *Game, bo, _ entity.EntityID) {
+			g.Enqueue(command.Command{Kind: command.DraftPawn, Pawn: uint64(bo), Enabled: true})
+			g.Enqueue(command.Command{Kind: command.MovePawn, Pawn: uint64(bo), X: 34, Y: 15})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			g, bo, rid := guardGame(t, schedule.Sleep, needs.Full, needs.Full/2)
+			g.Step(3) // between two scans
+			if j, _ := g.jobs.Get(bo); j.Kind != job.Attack || j.Target != rid {
+				t.Fatalf("%v: the attack should hold", j.Kind)
+			}
+			tc.end(g, bo, rid)
+			g.Step(1)
+			if j, _ := g.jobs.Get(bo); j.Kind == job.Attack {
+				t.Fatalf("still attacking: %+v", j)
+			}
+		})
+		t.Run("walking, "+tc.name, func(t *testing.T) {
+			t.Parallel()
+			g, men, rid := guardWalkGame(t)
+			tc.end(g, men[0], rid)
+			g.Step(1)
+			if j, _ := g.jobs.Get(men[0]); j.Target == rid {
+				t.Fatalf("still going for it: %+v", j)
+			}
+		})
+	}
+}
+
+// guardWalkGame is two undrafted riflemen at bedtime, a wall between them
+// and a raider that only stands about, run until both walk to a tile they
+// can shoot it from.
+func guardWalkGame(t *testing.T) (g *Game, men [2]entity.EntityID, rid entity.EntityID) {
+	t.Helper()
+	g, men[0] = def4Game(t, 50, 30, 30, 15)
+	bo, err := g.SpawnNamedPawn(30, 16, "Bo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	men[1] = bo
+	scheduleAll(g, schedule.Sleep)
+	for y := 11; y <= 19; y++ {
+		if !g.BuildNow("wall", "wood", "south", 27, y) {
+			t.Fatal("wall")
+		}
+	}
+	for _, id := range men {
+		g.SetNeeds(id, needs.Full, needs.Full/2)
+		g.equip[id] = item.Rifle
+	}
+	rid = turretRaider(t, g, 18, 15)
+	r := g.raiders[rid]
+	r.Mode, r.RetryAt = raid.Arriving, 1<<62
+	g.raiders[rid] = r
+	for range 30 {
+		g.Step(1)
+		a, _ := g.jobs.Get(men[0])
+		b, _ := g.jobs.Get(men[1])
+		if a.Kind == job.Move && a.Target == rid && b.Kind == job.Move && b.Target == rid {
+			if a.TX == b.TX && a.TY == b.TY {
+				t.Fatal("both walk to one tile")
+			}
+			return g, men, rid
+		}
+	}
+	t.Fatal("the riflemen never both walk to a firing position")
+	return nil, men, 0
+}
+
+// TestGuardWalkDoesNotFlap: at bedtime two colonists behind a wall walk to
+// where they can shoot one raider and attack it, doing nothing else until
+// each has fired.
+func TestGuardWalkDoesNotFlap(t *testing.T) {
+	t.Parallel()
+	g, men, rid := guardWalkGame(t)
+	g = saveLoad(t, g)
+	for range 600 {
+		g.Step(1)
+		fired := 0
+		for _, id := range men {
+			if g.lastStrike[id].Tick != 0 {
+				fired++
+				continue
+			}
+			if j, _ := g.jobs.Get(id); j.Kind != job.Move && j.Kind != job.Attack || j.Target != rid {
+				t.Fatalf("tick %d: %d turned to %v before its shot", g.clock.Now(), id, j.Kind)
+			}
+		}
+		if fired == len(men) {
+			return
+		}
+	}
+	t.Fatal("not both riflemen fired")
+}
+
+// TestGuardCoverStepDoesNotFlap: at bedtime a colonist steps behind the
+// sandbags beside it and shoots the raider from there, doing nothing else
+// in between.
+func TestGuardCoverStepDoesNotFlap(t *testing.T) {
+	t.Parallel()
+	g, bo := def4Game(t, 50, 30, 30, 15)
+	scheduleAll(g, schedule.Sleep)
+	g.SetNeeds(bo, needs.Full, needs.Full/2)
+	g.equip[bo] = item.Rifle
+	if !g.BuildNow("sandbags", "wood", "south", 29, 14) {
+		t.Fatal("sandbags")
+	}
+	rid := turretRaider(t, g, 18, 14)
+	r := g.raiders[rid]
+	r.Mode, r.RetryAt = raid.Arriving, 1<<62
+	g.raiders[rid] = r
+	stepped := false
+	for range 400 {
+		g.Step(1)
+		if g.lastStrike[bo].Tick != 0 {
+			if p, _ := g.positions.Get(bo); !stepped || p != (Position{X: 30, Y: 14}) {
+				t.Fatalf("shot from %v (stepped %v), want from behind the sandbags", p, stepped)
+			}
+			return
+		}
+		j, _ := g.jobs.Get(bo)
+		if stepped = stepped || j.Kind == job.Move; stepped && (j.Kind != job.Move && j.Kind != job.Attack || j.Target != rid) {
+			t.Fatalf("tick %d: turned to %v before its shot", g.clock.Now(), j.Kind)
+		}
+	}
+	t.Fatal("never fired")
 }
 
 // TestThreatResponseDoesNotFlap: a fleeing colonist keeps fleeing (and

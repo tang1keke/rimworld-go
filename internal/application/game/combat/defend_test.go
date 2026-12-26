@@ -58,6 +58,39 @@ func TestDefendArmedUsesCastPositionAndIgnoresFleeingRaider(t *testing.T) {
 	}
 }
 
+// TestDefendAnswersOnlyItsOwnJobs: between two foe scans an armed colonist
+// goes on with its own walk to a foe, and into the attack once there; a
+// finished player order, a walk of any other kind or a finished or failed
+// attack is no such answer.
+func TestDefendAnswersOnlyItsOwnJobs(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name    string
+		j       job.Record
+		acts    bool
+		started int
+	}{
+		{"walking", job.Record{Kind: job.Move, Target: 2, State: job.Goto}, true, 0},
+		{"arrived", job.Record{Kind: job.Move, Target: 2, State: job.Complete}, true, 1},
+		{"walk failed", job.Record{Kind: job.Move, Target: 2, State: job.Fail}, false, 0},
+		{"player move done", job.Record{Kind: job.Move, State: job.Complete, Forced: true}, false, 0},
+		{"other walk done", job.Record{Kind: job.Move, State: job.Complete}, false, 0},
+		{"attacking", job.Record{Kind: job.Attack, Target: 2, State: job.Do}, true, 0},
+		{"ordered attack done", job.Record{Kind: job.Attack, Target: 2, State: job.Complete, Forced: true}, false, 0},
+		{"attack done", job.Record{Kind: job.Attack, Target: 2, State: job.Complete}, false, 0},
+	} {
+		f := newFake(60, 30)
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.raider(2, 20, 10, weapon.Rifle)
+		f.now = 1 // no scan for id 1
+		if acts := f.combat().Guard.Defend(1, tc.j); acts != tc.acts || len(f.started) != tc.started {
+			t.Errorf("%s: acts %v, started %+v", tc.name, acts, f.started)
+		} else if tc.started == 1 && (f.started[0].Kind != job.Attack || f.started[0].Target != 2) {
+			t.Errorf("%s: started %+v, want the attack", tc.name, f.started[0])
+		}
+	}
+}
+
 // TestDefendSwitchDoesNotFlap: an armed colonist fighting one attacker only
 // turns on another at least SwitchMargin tiles closer.
 func TestDefendSwitchDoesNotFlap(t *testing.T) {

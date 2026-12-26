@@ -280,6 +280,7 @@ func (f *fakeHost) Job(id entity.EntityID) (job.Record, bool) { j, ok := f.jobs[
 func (f *fakeHost) SetJob(id entity.EntityID, j job.Record)   { f.jobs[id] = j }
 func (f *fakeHost) StartJob(id entity.EntityID, j job.Record) bool {
 	f.started = append(f.started, j)
+	j.State = job.Goto // as the game starts one
 	f.jobs[id] = j
 	return true
 }

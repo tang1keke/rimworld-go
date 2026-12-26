@@ -115,7 +115,7 @@ func (t *Tactics) TakeCover(id, target entity.EntityID, x, y int, d weapon.Def, 
 	}
 	s.CoverX, s.CoverY = cx, cy
 	t.drafts.put(id, s)
-	return t.h.StartJob(id, job.Record{Kind: job.Move, TX: cx, TY: cy})
+	return t.h.StartJob(id, job.Record{Kind: job.Move, Target: target, TX: cx, TY: cy})
 }
 
 // Covering reports colonist id walking j into the cover TakeCover chose.

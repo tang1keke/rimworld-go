@@ -112,6 +112,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | CBT-3.4b-scratch-stab-bullet | Scratch, Stab and Bullet multi-part rules; Bite and Arrow pinned single-part | 2026-11-24 | [DEF.md](DEF.md#cbt-3.4b-scratch-stab-bullet) |
 | CBT-3.4c-poke-rangedstab | Poke and RangedStab damage forms: Stab variants and their weapons | 2026-11-24 | [DEF.md](DEF.md#cbt-3.4c-poke-rangedstab) |
 | CBT-4-combat-ai | Combat AI | 2026-10-30 | [DEF.md](DEF.md#cbt-4-combat-ai) |
+| CBT-4-guard-attack-holds | An undrafted colonist's attack holds between foe scans | 2026-12-26 | [DEF.md](DEF.md#cbt-4-guard-attack-holds) |
 | CBT-5-explosions-and-combat-ui | Explosions and combat UI | 2026-10-30 | [DEF.md](DEF.md#cbt-5-explosions-and-combat-ui) |
 | CBT-10-prisoner-state | Prisoner state's escape behaviour was already live (CBT-4); proved through the tick and ticked | 2026-11-25 | [DEF.md](DEF.md#cbt-10-prisoner-state) |
 | CBT-269-animal-split-room | An animal's split blow stops at its own hit points, not the body's lost-part total | 2026-11-24 | [DEF.md](DEF.md#cbt-269-animal-split-room) |
