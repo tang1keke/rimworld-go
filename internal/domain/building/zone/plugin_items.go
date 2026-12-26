@@ -50,6 +50,24 @@ func categoriesIn(b item.Book) []category {
 // (Universe(k).Has, a plugin kind as its twin).
 func UniverseHas(k Kind, it item.Kind) bool { return Universe(k).Has(twin(it)) }
 
+// pluginKinds is every kind a plugin may ever add.
+var pluginKinds = func() (f Filter) {
+	for k := item.CoreKinds; k < int(item.None); k++ {
+		f = f.With(item.Kind(k), true)
+	}
+	return f
+}()
+
+// ceiling is UniverseOf(k, p) with any run's plugin kinds when it takes
+// their twin.
+func ceiling(k Kind, p Profile) Filter {
+	u := UniverseOf(k, p)
+	if u.Has(pluginTwin) {
+		u = u.Or(pluginKinds)
+	}
+	return u
+}
+
 // universeIn is UniverseOf(k, p) with b's plugin kinds when it takes
 // their twin.
 func universeIn(k Kind, p Profile, b item.Book) Filter {

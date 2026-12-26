@@ -487,6 +487,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | STK-SH-colonist-shadows | Only colonists outdoors cast a shadow | 2026-11-01 | [STORAGE.md](STORAGE.md#stk-sh-colonist-shadows) |
 | STK-ST-stacks-and-dumping | Stacks of 1000 and the dumping stockpile | 2026-11-01 | [STORAGE.md](STORAGE.md#stk-st-stacks-and-dumping) |
 | STO-1-storage-index | Storage index (behaviour-neutral) | 2026-10-30 | [STORAGE.md](STORAGE.md#sto-1-storage-index) |
+| STO-2-hopper-raw-food-only | A hopper takes raw food only | 2026-12-26 | [STORAGE.md](STORAGE.md#sto-2-hopper-raw-food-only) |
 | STO-2-stockpile-simulation | Stockpile simulation | 2026-10-30 | [STORAGE.md](STORAGE.md#sto-2-stockpile-simulation) |
 | STO-3-stockpile-ui | Stockpile UI | 2026-10-30 | [STORAGE.md](STORAGE.md#sto-3-stockpile-ui) |
 | SURV-001-harvest-starvation | Survival gate: harvest and starvation | 2026-09-16 | [BASE.md](BASE.md#surv-001-harvest-starvation) |

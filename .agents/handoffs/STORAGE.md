@@ -195,3 +195,11 @@ Reservation-aware trained haul availability · 2026-11-25 · this commit
 - Tests: unchanged 40-animal/512-stack native 60-tick probe; source and candidate counts remain 512, destination searches zero. Structural negative and history-wrap regression; release/re-admission and prior interruption coverage retained.
 - Boxes: vanilla **Hauling** [x] annotated; SIM-102.
 - Open: no whole-game TPS claim; evidence is bounded work counts.
+
+## STO-2-hopper-raw-food-only
+A hopper takes raw food only · 2026-12-26 · this commit
+- Changed: haulers no longer carry steel, cloth and other goods into a hopper, where one stack blocked the nutrient paste dispenser's food. Goods already lying in a hopper are hauled out to storage that takes them and stay out. New bookcases and graves no longer list goods in their filter either.
+- Decisions: `NewHopper`, `NewGrave` and `NewBookcase` started from the older stockpile switches, which allow every good; those kinds never had the switches, so `legacy` now gives them nothing. `Zone.Allows` and `Effective` hold an edited filter to `UniverseOf` (wiki: Hopper, "can only hold raw food other than hay"), which covers new, edited, pasted, linked and loaded zones alike.
+- Save: no new field and no version bump. A loaded filter is kept as saved, so the state hash is unchanged; the next edit writes the narrower one.
+- HUD: none new; the hopper's Accepts line and storage window read the corrected filter.
+- Boxes: none: checklist **Hopper and nutrient paste dispenser** is already `[x]`.

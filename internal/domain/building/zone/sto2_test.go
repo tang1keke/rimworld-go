@@ -45,6 +45,58 @@ func TestNewStorageDefaults(t *testing.T) {
 	}
 }
 
+// TestStorageBuildingsKeepToTheirUniverse (wiki: Hopper, Grave, Bookcase):
+// no hopper, grave or bookcase takes a kind outside its universe, whether
+// new, edited, pasted, linked or loaded with a filter that lists goods.
+func TestStorageBuildingsKeepToTheirUniverse(t *testing.T) {
+	t.Parallel()
+	all, _ := Resolve(Root)
+	steel, _ := Resolve("steel")
+	check := func(name string, z Zone) {
+		t.Helper()
+		u := Universe(z.Kind)
+		if f := z.Effective(); !u.Covers(f) || f == (Filter{}) {
+			t.Errorf("%s takes %v outside its universe, %d kinds in all", name, f.AndNot(u).Names(), f.Len())
+		}
+		for _, k := range allKinds() {
+			if z.Allows(k) != z.Effective().Has(k) {
+				t.Errorf("%s: Allows(%s) is %v, Effective says otherwise", name, k, z.Allows(k))
+			}
+		}
+	}
+	for _, fresh := range []Zone{NewHopper(), NewGrave(false), NewGrave(true), NewBookcase()} {
+		if !Universe(fresh.Kind).Covers(fresh.Filter) {
+			t.Errorf("a new kind %d zone lists %v", fresh.Kind, fresh.Filter.AndNot(Universe(fresh.Kind)).Names())
+		}
+		check("new", fresh)
+		m := NewMap(8, 4)
+		old := fresh
+		old.Filter = old.Filter.Or(sets.goods) // what an older save holds
+		a := m.Paint(old.Kind, old, RectOf(1, 1, 1, 1), nil)
+		b := m.Paint(fresh.Kind, fresh, RectOf(3, 1, 3, 1), nil)
+		m = Import(m.Export())
+		at := func(id ID) Zone { z, _ := m.Zone(id); return z }
+		if at(a).Filter != old.Filter {
+			t.Error("loading rewrote the saved filter")
+		}
+		check("loaded", at(a))
+		if !m.Link(b, a) {
+			t.Fatal("link")
+		}
+		check("linked to a loaded one", at(b))
+		m.Update(b, func(z *Zone) { z.SetAllowed(steel, true) })
+		check("edited", at(a))
+		if !Universe(old.Kind).Covers(at(a).Filter) {
+			t.Error("an edit kept the goods in the filter")
+		}
+		pasted := fresh
+		pile := NewStockpile()
+		pile.SetAllowed(all, true)
+		pasted.PasteFrom(pile)
+		check("pasted from a stockpile", pasted)
+	}
+}
+
 // TestUniverseClampsEdits: allow all on a hopper or a grave stays within
 // what it may hold, and a paste is clamped the same way; RowsFor lists
 // only the nodes holding such kinds.

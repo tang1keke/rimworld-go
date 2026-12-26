@@ -349,10 +349,14 @@ func Universe(k Kind) Filter {
 
 // legacy is the filter a zone's older switches give (Effective before any
 // edit). Storage pieces are newer than the switches (NewProfile is explicit),
-// so one without a filter goes by its ceiling.
+// so one without a filter goes by its ceiling. Hoppers, graves and bookcases
+// never had the switches: without a filter they take nothing.
 func legacy(z Zone) Filter {
-	if z.Profile != ProfileNone {
+	switch {
+	case z.Profile != ProfileNone:
 		return UniverseOf(z.Kind, z.Profile)
+	case z.Kind == KindHopper, z.Kind == KindGrave, z.Kind == KindBookcase:
+		return Filter{}
 	}
 	var f Filter
 	if z.Food {
@@ -379,12 +383,14 @@ func legacy(z Zone) Filter {
 
 // Effective is the kinds storage zone z takes: its Filter once edited,
 // else what its older switches give. Zones without settings take nothing.
+// A Filter naming kinds outside the zone's UniverseOf (an older save's
+// hopper lists every good) counts for those inside it only.
 func (z Zone) Effective() Filter {
 	switch {
 	case !z.Kind.Settings():
 		return Filter{}
 	case z.Custom:
-		return z.Filter
+		return z.Filter.And(ceiling(z.Kind, z.Profile))
 	}
 	return legacy(z)
 }
@@ -397,7 +403,7 @@ func (z Zone) Allows(k item.Kind) bool {
 		return false
 	}
 	if z.Custom {
-		return z.Filter.Has(k)
+		return z.Filter.Has(k) && UniverseOf(z.Kind, z.Profile).Has(twin(k))
 	}
 	return legacy(z).Has(twin(k))
 }
