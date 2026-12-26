@@ -204,10 +204,10 @@ type Road interface {
 	MedicLevel(id entity.EntityID) int
 	// TendDue reports id alive with care due; MayTend that medic may tend
 	// it (care levels, self-tend); Tend does it, with a dose of caravan
-	// cid's medicine when the care level allows one.
+	// cid's medicine when the care level allows one (true: it used one).
 	TendDue(id entity.EntityID, now uint64) bool
 	MayTend(medic, id entity.EntityID) bool
-	Tend(cid uint64, medic, id entity.EntityID, now uint64)
+	Tend(cid uint64, medic, id entity.EntityID, now uint64) bool
 	// Species is a stashed tame animal's species (a mount, MAP-09).
 	Species(id entity.EntityID) (animal.Species, bool)
 }

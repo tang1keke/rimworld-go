@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"rimworld-go/internal/application/game/maps"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/incident"
 	"rimworld-go/internal/domain/pawn/body"
@@ -253,6 +254,11 @@ func TestCaravanMedicUsesAllowedMedicine(t *testing.T) {
 			t.Errorf("%s: herbal and industrial left %v, want %v", tc.pol.Label(), got, want)
 		}
 		quality[tc.pol] = c.TendQ
+		van := fleetOf(g).At(entity.EntityID(cid)).C
+		maps.RefreshPace(fleetOf(g), entity.EntityID(cid))
+		if now := fleetOf(g).At(entity.EntityID(cid)).C; van.Load != now.Load {
+			t.Errorf("%s: load %d permille after the tend, %d by its goods", tc.pol.Label(), van.Load, now.Load)
+		}
 		g = saveAndLoad(t, g)
 		g.Step(clock.TicksPerHour) // inside the tend window: no second dose
 		if got := left(g); got != want {

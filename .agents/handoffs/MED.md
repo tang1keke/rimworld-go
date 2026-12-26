@@ -204,6 +204,6 @@ Age conditions start on biological birthdays · 2026-12-20 · this commit
 Caravan medicine and a medic per patient · 2026-12-26 · this commit
 - Changed: a tend on the road uses one dose of the caravan's own medicine when the patient's care level allows one, and without any it is tended as before (wiki: Caravan, Doctoring). It used to tend without medicine whatever the caravan carried.
 - Changed: the medic is chosen per patient among the members who may tend it, so a best medic with self-tend off is tended by the next one. It used to go untended.
-- Decisions: the tier order is the one doctors use at home (`medicineTiers`: best first for a severe injury or an infection, cheapest first otherwise). One dose covers one tend, as on the map. The tend still draws one medical roll; no new save fields.
+- Decisions: the tier order is the one doctors use at home (`medicineTiers`: best first for a severe injury or an infection, cheapest first otherwise). One dose covers one tend, as on the map; the caravan's pace follows the lighter load at once. The tend still draws one medical roll; no new save fields.
 - Boxes: checklist **Health/disease progression** (28.3) stays [x], text updated.
 - UI: none new; the caravan's goods and the members' health tooltips show the dose used and the tend.

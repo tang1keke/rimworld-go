@@ -144,8 +144,9 @@ func (h mapsRoad) takeMedicine(cid uint64, id entity.EntityID) item.Kind {
 }
 
 // Tend has medic tend what is due on id in caravan cid: no bed, one dose
-// of its medicine, the medic's manipulation and sight, x0.7 on itself.
-func (h mapsRoad) Tend(cid uint64, medic, id entity.EntityID, now uint64) {
+// of its medicine (true: it used one), the medic's manipulation and
+// sight, x0.7 on itself.
+func (h mapsRoad) Tend(cid uint64, medic, id entity.EntityID, now uint64) bool {
 	g, b := h.g, h.g.bodies[id]
 	v, _ := g.vital.Get(id)
 	in := body.TendInput{Skill: int(g.skillOf(medic, skill.Medicine).Level), Manip: 1000, Sight: 1000,
@@ -157,6 +158,7 @@ func (h mapsRoad) Tend(cid uint64, medic, id entity.EntityID, now uint64) {
 		g.bodyChanged(id, b, &v) // body.go: bleeding stops, stats follow
 		g.updateDowned(id, b, &v)
 	}
+	return in.Medicine != noMedicine
 }
 
 // caravanMemberFacts uses only live authoritative need and sampled mood values;

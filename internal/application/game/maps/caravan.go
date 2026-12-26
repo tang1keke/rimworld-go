@@ -162,16 +162,21 @@ func (f Fleet) Medic(c *Caravan, patient entity.EntityID) entity.EntityID {
 }
 
 // care has whatever is due on c's members tended, in member order, each by
-// the best medic for it (hourly on the road; WS-M).
+// the best medic for it (hourly on the road; WS-M). Medicine used up
+// lightens the caravan.
 func (f Fleet) care(c *Caravan, now uint64) {
+	lighter := false
 	for _, m := range slices.Clone(c.C.Members) {
 		id := entity.EntityID(m)
 		if !f.h.TendDue(id, now) {
 			continue
 		}
-		if medic := f.Medic(c, id); medic != 0 {
-			f.h.Tend(c.C.ID, medic, id, now)
+		if medic := f.Medic(c, id); medic != 0 && f.h.Tend(c.C.ID, medic, id, now) {
+			lighter = true
 		}
+	}
+	if lighter {
+		f.pace(c)
 	}
 }
 
