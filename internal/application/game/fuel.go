@@ -250,11 +250,7 @@ func (g *Game) doRefuel(id entity.EntityID, j job.Record) {
 		}
 		carry := j.Target
 		if take := min(st.Qty, max(1, j.Count)); st.Qty > take {
-			st.Qty -= take
-			g.putStack(j.Target, st)
-			carry = g.entities.Next()
-			g.itemIDs = append(g.itemIDs, carry)
-			g.putStack(carry, item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Carrier: id})
+			carry = splitOff(g, id, j.Target, st, take) // haul_claim.go
 		} else {
 			st.Carrier = id
 			g.putStack(j.Target, st)

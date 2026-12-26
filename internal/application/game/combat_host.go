@@ -375,12 +375,8 @@ func (h combatSupply) PickUp(id, stack entity.EntityID, qty int) (entity.EntityI
 		return 0, 0, 0, false
 	}
 	carry, take := stack, min(st.Qty, max(1, qty))
-	if st.Qty > take { // split off what is carried, as refuelling does (fuel.go)
-		st.Qty -= take
-		g.putStack(stack, st)
-		carry = g.entities.Next()
-		g.itemIDs = append(g.itemIDs, carry)
-		g.putStack(carry, item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Carrier: id})
+	if st.Qty > take {
+		carry = splitOff(g, id, stack, st, take) // haul_claim.go
 	} else {
 		st.Carrier = id
 		g.putStack(stack, st)

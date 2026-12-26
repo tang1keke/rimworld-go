@@ -454,6 +454,7 @@ func (h *Hold) addMeal(st item.Stack, r item.MealRule) {
 	st.X, st.Y, st.Carrier = 0, 0, 0
 	for i := range h.Items {
 		if item.SameMeal(h.Items[i], st, r) {
+			h.Items[i] = item.MergeFood(h.Items[i], st, st.Qty) // rot, poison, ingredients
 			h.Items[i].Qty += st.Qty
 			return
 		}

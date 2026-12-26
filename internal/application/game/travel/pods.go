@@ -141,16 +141,20 @@ func (o pods) groupOf(id entity.EntityID) (*group, bool) {
 	return &c.list[i], true
 }
 
-// loadKg is what the group's pods hold now, in kilograms.
-func (o pods) loadKg(gr *group) int {
-	kg := 0
+// loadGrams is what the group's pods hold now. The group lifts as one
+// (wiki: Transport pod: single pods' capacity is ignored).
+func (o pods) loadGrams(gr *group) int {
+	grams := 0
 	for _, p := range gr.pods {
 		if h := o.s.holds[p]; h != nil {
-			kg += h.massKg(o.h.Items(), animalKg)
+			grams += h.massGrams(o.h.Items(), animalKg)
 		}
 	}
-	return kg
+	return grams
 }
+
+// loadKg is loadGrams in whole kilograms (rounded up once, for the group).
+func (o pods) loadKg(gr *group) int { return (o.loadGrams(gr) + 999) / 1000 }
 
 // capKg is the group's lift (150 kg a pod).
 func capKg(gr *group) int { return len(gr.pods) * caravan.PodCapacityKg }

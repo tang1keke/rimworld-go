@@ -42,7 +42,7 @@ func (o pods) cmdLoad(c command.Command) {
 		o.h.Changed()
 		return
 	}
-	m, left := o.parseManifest(c.Name, capKg(gr)-o.loadKg(gr))
+	m, left := o.parseManifest(c.Name, capKg(gr)*1000-o.loadGrams(gr))
 	if o.s.wants == nil {
 		o.s.wants = map[entity.EntityID]*Manifest{}
 	}
@@ -53,13 +53,13 @@ func (o pods) cmdLoad(c command.Command) {
 	o.h.Changed()
 }
 
-// parseManifest reads a load list into a manifest that fits room kg,
+// parseManifest reads a load list into a manifest that fits room grams,
 // and how many picks did not fit.
 func (o pods) parseManifest(list string, room int) (Manifest, int) {
 	var m Manifest
 	left, grams := 0, 0
 	fits := func(g int) bool {
-		if grams+g > room*1000 {
+		if grams+g > room {
 			left++
 			return false
 		}
@@ -222,12 +222,7 @@ func (o pods) AssignLoad(id entity.EntityID) bool {
 		}
 		m := o.s.wants[leader]
 		coming, by := o.inflight(gr)
-		free := capKg(gr)*1000 - coming // grams: rounded up to kg, part loads would never fill the last one
-		for _, p := range gr.pods {
-			if h := o.s.holds[p]; h != nil {
-				free -= h.massGrams(o.h.Items(), animalKg)
-			}
-		}
+		free := capKg(gr)*1000 - o.loadGrams(gr) - coming // rounded up to kg, part loads would never fill the last one
 		for _, w := range m.Items {
 			n := min(w.Qty-by[w.Kind], free/o.h.Items().MassGrams(w.Kind), item.CarryLimit)
 			if n <= 0 {

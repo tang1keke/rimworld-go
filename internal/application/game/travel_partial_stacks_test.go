@@ -217,3 +217,174 @@ func TestPodsLoadPartialStacksToTheLimit(t *testing.T) {
 	r := newPartialRig(t, 99, 99, 99, 99, 99, 99, 6)
 	r.podsLoad(t, r.picks, 600)
 }
+
+// layMeals lays three stacks of 10 lavish meals around the rig, clean,
+// poisoned, and half spoiled with rice in it, and returns the load list
+// for 8 of each: every stack is needed, one of them only in part.
+func (r partialRig) layMeals(t *testing.T) string {
+	t.Helper()
+	g := r.g
+	if n := g.stockOf(item.LavishMeal); n != 0 {
+		t.Fatalf("the start already has %d lavish meals", n)
+	}
+	lots := []item.Stack{{}, {Poison: 600}, {Poison: 300, Rot: item.LavishMeal.ShelfTicks() / 2}}
+	lots[2].AddIngredient(item.Rice, 0)
+	var list []string
+	for d := 2; d < 12 && len(list) < len(lots); d++ {
+		for cx := r.x - d; cx <= r.x+d && len(list) < len(lots); cx++ {
+			if cy := r.y - d; g.dryWalkable(cx, cy) && g.itemAt(cx, cy) == 0 && g.layerBldgAt(cx, cy, construction.LayerObject) == 0 {
+				st := lots[len(list)]
+				id, err := g.SpawnStack(item.LavishMeal, 10, cx, cy)
+				if err != nil {
+					t.Fatal(err)
+				}
+				st.Kind, st.Qty, st.X, st.Y = item.LavishMeal, 10, cx, cy
+				g.putStack(id, st)
+				list = append(list, entityStr(id)+":8")
+			}
+		}
+	}
+	if len(list) != len(lots) {
+		t.Fatal("no cells for the meals")
+	}
+	return strings.Join(list, ",")
+}
+
+// mealsKept checks that h holds 24 of the 30 meals layMeals laid, and that
+// no poison, spoilage or ingredient went missing between it and the map.
+func (r partialRig) mealsKept(t *testing.T, h travel.Hold) {
+	t.Helper()
+	qty, poison, rot, rice := 0, 0, 0, false
+	add := func(st item.Stack) {
+		if st.Kind == item.LavishMeal {
+			qty, poison, rot = qty+st.Qty, poison+st.Qty*int(st.Poison), rot+st.Qty*st.Rot
+		}
+	}
+	for _, st := range h.Items {
+		add(st)
+		rice = rice || st.HasIngredient(item.Rice)
+	}
+	if qty != 24 || !rice {
+		t.Errorf("%d meals loaded, rice among their ingredients %v; want 24, true: %+v", qty, rice, h.Items)
+	}
+	for _, id := range r.g.itemIDs {
+		if st, ok := r.g.stacks.Get(id); ok {
+			add(st)
+		}
+	}
+	// merged stacks average both in whole numbers: under one per meal and merge
+	const slack = 3 * 30
+	if want := 10*600 + 10*300; qty != 30 || poison < want-slack || poison > want+slack {
+		t.Errorf("%d meals with %d permille of poison in all, want 30 with %d", qty, poison, want)
+	}
+	if want := 10 * (item.LavishMeal.ShelfTicks() / 2); rot < want-slack { // more: they age meanwhile
+		t.Errorf("%d ticks of rot in all, want at least %d", rot, want)
+	}
+}
+
+func mealsIn(h travel.Hold) (n int) {
+	for _, st := range h.Items {
+		if st.Kind == item.LavishMeal {
+			n += st.Qty
+		}
+	}
+	return n
+}
+
+// Meals split off a stack or joined with others on the way into a caravan
+// keep their poison, spoilage and ingredients.
+func TestCaravanLoadKeepsMealState(t *testing.T) {
+	t.Parallel()
+	r := newPartialRig(t)
+	g, ada := r.g, r.g.pawnIDs[0]
+	dest, list := nearDest(t, g), r.layMeals(t)
+	buildNow(t, g, construction.HitchingSpot, item.Wood, construction.South, r.x+1, r.y)
+	g.Enqueue(command.Command{Kind: command.FormCaravan, Name: entityStr(ada) + "," + list, Count: dest})
+	g.Step(1)
+	c := fleetOf(g).Of(ada)
+	if c == nil {
+		t.Fatal("no caravan")
+	}
+	cid := c.C.ID
+	cargo := func() travel.Hold { return travel.Hold{Items: travelOf(g).Goods(cid)} }
+	r.run(t, 20000, 24, func() int { return mealsIn(cargo()) }, func() bool { return mealsIn(cargo()) == 24 })
+	r.mealsKept(t, cargo())
+}
+
+// The same for a transport pod.
+func TestPodLoadKeepsMealState(t *testing.T) {
+	t.Parallel()
+	r := newPartialRig(t)
+	g, list := r.g, r.layMeals(t)
+	pod, _ := ax9PodRig(t, g, r.x+1, r.y, 150)
+	g.Enqueue(command.Command{Kind: command.LoadPods, Target: uint64(pod), Enabled: true, Name: list})
+	hold := func() travel.Hold {
+		if s := g.worldSt.ax9.Export(); s != nil && len(s.Holds) == 1 {
+			return s.Holds[0].Hold
+		}
+		return travel.Hold{}
+	}
+	r.run(t, 20000, 24, func() int { return mealsIn(hold()) }, func() bool { return mealsIn(hold()) == 24 })
+	r.mealsKept(t, hold())
+}
+
+// Two pods of 148.5 kg each have 3 kg left between them, not the 2 kg that
+// rounding each pod up leaves (wiki: Transport pod: a group ignores the
+// single pod's capacity): 3 kg more is accepted, loaded and shown as 300.
+func TestPodGroupLoadCountsGrams(t *testing.T) {
+	t.Parallel()
+	r := newPartialRig(t, 12)
+	g := r.g
+	pod, _ := ax9PodRig(t, g, r.x+1, r.y, 150)
+	second := buildNow(t, g, construction.TransportPod, item.Steel, construction.South, r.x+2, r.y)
+	ax9Stock(g, pod, item.Plasteel, 594)
+	ax9Stock(g, second, item.Plasteel, 594)
+	if v := ax9View(t, g, pod); v.AX.LoadKg != 297 || v.AX.CapKg != 300 {
+		t.Errorf("the group shows %d/%d kg, want 297/300", v.AX.LoadKg, v.AX.CapKg)
+	}
+	g.Enqueue(command.Command{Kind: command.LoadPods, Target: uint64(pod), Enabled: true, Name: r.picks})
+	held := func() (n int) {
+		for _, h := range g.worldSt.ax9.Export().Holds {
+			n += plasteelIn(h.Hold)
+		}
+		return n
+	}
+	r.run(t, 5000, 1200, held, func() bool { return held() == 1200 })
+	if v := ax9View(t, g, pod); held() != 1200 || v.AX.LoadKg != 300 {
+		t.Errorf("%d of 1200 plasteel aboard, shown as %d kg, want 300", held(), v.AX.LoadKg)
+	}
+}
+
+// A load taken off a bigger stack is the same thing as the rest of it.
+func TestPickUpPartKeepsStackState(t *testing.T) {
+	t.Parallel()
+	g := worldGame(t)
+	x, y := ax9Free(t, g)
+	id := g.pawnIDs[0]
+	want := item.Stack{Kind: item.FertileEgg, X: x, Y: y, Rot: 7, Dried: true, Animal: 3, Hatch: 9, Tame: true, Poison: 11,
+		Quality: 2, Wear: 5, Stuff: item.Steel, Building: 4, Book: 6, Yield: 8, Of: 12, DiedAt: 13}
+	for name, take := range map[string]func(stack entity.EntityID) entity.EntityID{
+		"haul to a caravan, pod or trap": func(stack entity.EntityID) entity.EntityID {
+			c, _, _, _ := combatSupply{g}.PickUp(id, stack, 2)
+			return c
+		},
+		"ingredients": func(stack entity.EntityID) entity.EntityID { return craftStock{g}.Carry(id, stack, 2) },
+	} {
+		stack, err := g.SpawnStack(want.Kind, 5, x, y)
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := want
+		st.Qty = 5
+		g.putStack(stack, st)
+		got, _ := g.stacks.Get(take(stack))
+		exp := want
+		exp.Qty, exp.Carrier = 2, id
+		if got != exp {
+			t.Errorf("%s: carried %+v, want %+v", name, got, exp)
+		}
+		if rest, _ := g.stacks.Get(stack); rest.Qty != 3 || rest.Carrier != 0 {
+			t.Errorf("%s: left %+v, want 3 on the ground", name, rest)
+		}
+	}
+}
