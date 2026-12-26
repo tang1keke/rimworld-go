@@ -106,8 +106,9 @@ type Movers interface {
 
 // Goods is the colony's item stacks.
 type Goods interface {
-	// Stock is the nearest usable stack of k for id, with its cell.
-	Stock(id entity.EntityID, k item.Kind, qty int) (entity.EntityID, int, int, bool)
+	// LoadStock is the usable stack that gives id most of a load of qty of
+	// k (the nearest of equals), its cell and how many it gives (0: none).
+	LoadStock(id entity.EntityID, k item.Kind, qty int) (stack entity.EntityID, x, y, n int)
 	// PickUp has id carry qty of stack (split off as needed): the carried
 	// stack, its kind and how many.
 	PickUp(id, stack entity.EntityID, qty int) (entity.EntityID, item.Kind, int, bool)

@@ -2198,7 +2198,7 @@ relocation. citeturn2search12
     -   Pawns and pack animals carry limited mass.
 -   [-] **Travel supplies** (SIM-046: food days only)
     -   Estimate food and travel time.
--   [x] **Gather/loading phase** (AX-9: members gather at a hitching spot or the drop spot; haulers and the members carry the goods there and lead the pack animals in; they wait until loaded, half a day at most)
+-   [x] **Gather/loading phase** (AX-9: members gather at a hitching spot or the drop spot; haulers and the members carry the goods there and lead the pack animals in; they wait until loaded, half a day at most; goods split over smaller stacks are loaded stack by stack)
     -   Pawns collect assigned cargo before departure.
 -   [x] **Exit map** (SIM-046: walks to the edge, becomes a world object)
     -   Caravan becomes world object.
@@ -2254,7 +2254,7 @@ Use aggregated/analytical updates rather than simulating local-map jobs.
 
 -   [x] **Pod launcher** (AX-9: feeds the pod beside it; touching pods form a group, 150 kg each)
 -   [x] **Fuel** (AX-9: 150 chemfuel, 2.25 a tile a pod, 66 tiles at most; haulers refuel with chemfuel)
--   [x] **Load pawns/items** (AX-9: colonists walk in, haulers bring goods and lead tame animals in)
+-   [x] **Load pawns/items** (AX-9: colonists walk in, haulers bring goods, from several smaller stacks if need be, and lead tame animals in)
 -   [x] **World-range targeting** (AX-9: any tile in range on the World tab)
 -   [x] **Launch** (AX-9: the pods are spent and fly, ten tiles an hour (original), shown on the globe)
 -   [x] **Arrival at map/settlement** (MAP-2: Drop, Drop at centre, Pick spot, Attack edge or centre and Found on any open map, plus gift and visit, chosen from the world view's landing menu)

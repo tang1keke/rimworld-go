@@ -173,3 +173,10 @@ Construction material accounting and historical frames · 2026-11-25 · this com
 - Save/HUD: historical v20 construction and floor-swap fixtures; typed BuildingView read-only progress; canonical save stays compatible.
 - Boxes: vanilla **Deconstruction** [x]; no spec-backlog issue closure claimed for this slice.
 - Open: AX-A4 historical unknown paid basis cannot be reconstructed beyond durable evidence.
+
+## AX-9-partial-stack-loading
+Caravans and pods load goods that lie in several smaller stacks · 2026-12-26 · this commit
+- Changed: caravan packing and transport pod loading take a part load when no single stack holds the whole amount (30 wanted, 10+10+10 lying about). Before, such goods were never fetched: the caravan left without them after half a day and the pod stayed short.
+- Decisions: the loader takes the stack that gives most of the load, then the nearest, then the lowest id, so wherever one stack was enough the choice is unchanged (fewest trips; original tuning). Stacks that are forbidden or claimed in any part by another pawn are skipped, as a loader claims its stack whole. Bills, refuelling, surgery and rearming keep `Shop.Nearest`. Free pod lift is counted in grams: rounded up to kilograms, odd part loads never filled the last one.
+- Limits: one scan of the item list per wanted kind when a hauler looks for loading work, as before; no new allocation or saved state.
+- Boxes: checklist **Gather/loading phase** and **Load pawns/items** stay [x], annotated. No new HUD: the pod inspector and the caravan state already show loading.

@@ -176,10 +176,10 @@ func (o pods) loadTick() {
 	}
 }
 
-// inflight is what haulers are bringing to gr now: kilograms, and per
-// item kind the amount.
+// inflight is what haulers are bringing to gr now: grams, and per item
+// kind the amount.
 func (o pods) inflight(gr *group) (int, map[item.Kind]int) {
-	kg, by := 0, map[item.Kind]int{}
+	grams, by := 0, map[item.Kind]int{}
 	for _, pid := range o.h.PawnIDs() {
 		j := o.job(pid)
 		if j.Kind != job.LoadPods || !j.Active() || j.Count <= 0 || !slices.Contains(gr.pods, j.Dest) {
@@ -191,10 +191,10 @@ func (o pods) inflight(gr *group) (int, map[item.Kind]int) {
 		}
 		if st, ok := o.h.Stack(sid); ok {
 			by[st.Kind] += j.Count
-			kg += (j.Count*o.h.Items().MassGrams(st.Kind) + 999) / 1000
+			grams += j.Count * o.h.Items().MassGrams(st.Kind)
 		}
 	}
-	return kg, by
+	return grams, by
 }
 
 // leading reports animal a being fetched or led to a pod now.
@@ -221,15 +221,20 @@ func (o pods) AssignLoad(id entity.EntityID) bool {
 			continue
 		}
 		m := o.s.wants[leader]
-		kg, by := o.inflight(gr)
-		free := capKg(gr) - o.loadKg(gr) - kg
+		coming, by := o.inflight(gr)
+		free := capKg(gr)*1000 - coming // grams: rounded up to kg, part loads would never fill the last one
+		for _, p := range gr.pods {
+			if h := o.s.holds[p]; h != nil {
+				free -= h.massGrams(o.h.Items(), animalKg)
+			}
+		}
 		for _, w := range m.Items {
-			n := min(w.Qty-by[w.Kind], free*1000/o.h.Items().MassGrams(w.Kind), item.CarryLimit)
+			n := min(w.Qty-by[w.Kind], free/o.h.Items().MassGrams(w.Kind), item.CarryLimit)
 			if n <= 0 {
 				continue
 			}
-			sid, x, y, ok := o.h.Stock(id, w.Kind, n)
-			if !ok {
+			sid, x, y, n := o.h.LoadStock(id, w.Kind, n)
+			if n <= 0 {
 				continue
 			}
 			pod := o.podWithRoom(gr, (n*o.h.Items().MassGrams(w.Kind)+999)/1000)
