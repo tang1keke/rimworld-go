@@ -94,9 +94,9 @@ func (h careGifts) TakeOne(id, stack entity.EntityID) (entity.EntityID, bool) {
 	return doseOf(h.g).TakeOne(id, stack)
 }
 func (h careGifts) Tolerance(p entity.EntityID, k item.Kind) int { return doseOf(h.g).Tolerance(p, k) }
-func (h careGifts) IsDose(stack entity.EntityID) bool {
-	st, ok := h.g.stacks.Get(stack)
-	return ok && st.Kind.IsDrug()
+func (h careGifts) IsDose(stack entity.EntityID) bool            { return doseOf(h.g).IsDose(stack) }
+func (h careGifts) Takes(patient, stack entity.EntityID) bool {
+	return doseOf(h.g).TakesGift(patient, stack)
 }
 func (h careGifts) GiveDose(feeder, patient, stack entity.EntityID) {
 	if doseOf(h.g).Swallow(feeder, patient, stack); h.g.isPawn(patient) {

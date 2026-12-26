@@ -12,6 +12,7 @@ import (
 
 	ebiten "github.com/hajimehoshi/ebiten/v2"
 
+	"rimworld-go/internal/adapters/inbound/ebiten/dossier/sheet"
 	"rimworld-go/internal/adapters/inbound/ebiten/gfx"
 	"rimworld-go/internal/adapters/inbound/ebiten/render/sprite"
 	"rimworld-go/internal/adapters/inbound/ebiten/render/world"
@@ -422,7 +423,7 @@ func (a Tabs) healthCaps(r gfx.Rect, h game.HealthView) {
 		a.kit().Label(r.X, y, a.shell.T("Drugs"), gfx.Label)
 		y += float32(gfx.LineStep(gfx.Label))
 		for _, d := range h.Drugs {
-			line(d.Label, d.Pct, uikit.Text)
+			line(sheet.DrugLine(a.shell, d), d.Pct, uikit.Text)
 		}
 	}
 }
