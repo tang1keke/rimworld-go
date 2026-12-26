@@ -74,6 +74,13 @@ const (
 	CondCryptosleepSickness
 	CondAsthma     // wiki: Ailments (treatable chronic lung condition)
 	CondAlzheimers // wiki: Ailments (progressive brain condition)
+	// The hard drugs on the body (MED-15, cond_high.go): three highs and two
+	// withdrawals, kept in step with the drug state.
+	CondAshFlakeHigh
+	CondSilverdustHigh
+	CondBattleTonicHigh
+	CondRefinedLeafWithdrawal
+	CondBattleTonicWithdrawal
 	// NumCondKinds counts the kinds (keep last).
 	NumCondKinds
 )
@@ -86,7 +93,7 @@ type CondEntry struct {
 
 // condTables lists every phase's definition table (one line per phase).
 var condTables = [][]CondEntry{condsInfection, condsDisease, condsAnesthetic, condsDrug, condsAging, condsFood, condsMalnutrition, condsToxic,
-	condsFrostbite, condsCrypto}
+	condsFrostbite, condsCrypto, condsHigh}
 
 // condDefs is every kind's definition, indexed by kind.
 var condDefs = buildCondDefs(condTables)

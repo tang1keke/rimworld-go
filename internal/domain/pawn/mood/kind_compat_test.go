@@ -123,7 +123,12 @@ func TestSavedThoughtKindIDs(t *testing.T) {
 		RecreationDeprived,
 		RecreationSatisfied,
 		FatalOrganHarvest,
-		SkySong, // 114 (#13)
+		SkySong,      // 114 (#13)
+		AshFlakeHigh, // 115 (MED-15)
+		SilverdustHigh,
+		BattleTonicHigh,
+		RefinedLeafWithdrawal,
+		BattleTonicWithdrawal,
 	} {
 		if int(kind) != id {
 			t.Fatalf("saved thought kind %d became %d", id, kind)

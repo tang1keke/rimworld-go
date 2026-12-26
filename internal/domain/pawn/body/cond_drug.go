@@ -9,7 +9,7 @@ import "rimworld-go/internal/domain/sim/clock"
 // hourly itself (StepOverdose, StepPainkiller), so the condition race
 // leaves them as they are (no daily rates, no immunity).
 //
-// Overdose: every dose of a hard drug (the spark tablet) adds 180..350
+// Overdose: every dose of a hard drug adds 180..350
 // severity and a prophyl tablet 80..140 (the game rolls the amount); it
 // falls by 1000 a day. At 500 consciousness drops by 500 and the patient
 // vomits now and then (mean 4.8 h); at 750 consciousness is capped at 10 %

@@ -286,7 +286,7 @@ func (b *Body) pain(look condLookup) int32 {
 		hurt, burns, scars = hurt*1000/s, burns*1000/s, scars*1000/s
 	}
 	n := (hurt*painStd + burns*painBurn + scars*painScar) / 100
-	n += b.condPain(look)
+	n = b.condPain(n, look)
 	n = b.painkilled(n) // cond_drug.go (MED-07)
 	if c, ok := b.Cond(CondAnesthetic); ok {
 		// wiki: Anesthetic: sedated 0, woozy x80%, wearing off x95% pain.

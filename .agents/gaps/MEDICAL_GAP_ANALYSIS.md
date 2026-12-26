@@ -237,6 +237,13 @@ Columns: severity per day / tended-quality reduction / immune severity per day /
 | Stages | 500 (consciousness -500), 750 (max 100), 1000 death | Overdose |
 | Prophyl tablet | +80-140 per dose, lasts 5 d | Penoxycyline |
 | Numbroot tincture | pain x0.5 for 12 h; auto-use at pain >= 400 | **original** |
+| Ash flake (MED-15) | recreation 700, rest 200, high 6 h (at most 8), addiction 50; high: mood +35, pain x0.5, tiring x0.33 | Flake |
+| Silverdust (MED-15) | recreation 800, rest 400, high 12 h (at most 16), addiction 10; high: as ash flake, moving +150 | Yayo |
+| Refined leaf dependence (MED-15) | shared by both: tolerance +40 a dose, -15 a day; need -500 a day; heals 33.3 a day from half way, a dose undoes 300 or 200; withdrawal: mood -35, consciousness, moving and manipulation -200, tiring x1.3, social fights x3 | Psychite |
+| Battle tonic (MED-15) | recreation 400, rest 400, high 16 h (at most 32), addiction 26, no tolerance; high: mood +5, pain x0.1, consciousness +200, sight +350, moving +500; need -333 and healing 45 a day; withdrawal: mood -22, pain x3, consciousness, sight and pumping -200, moving -500, manipulation -100, tiring x1.3, hunger +500 | Go-juice |
+| Tolerance (MED-15 drugs) | shortens a high and the need a dose fills (900) by up to 750 | Drugs |
+| Major overdose by one dose (MED-15 drugs) | ash flake 15, silverdust 10, battle tonic 5 permille: severity 850-990 | Overdose |
+| Waiting for the blood to clear (MED-15 drugs) | no dose of its own accord or as a gift that could reach 500; who ever took one waits with spark and prophyl tablets too | **original** |
 
 ### 4.8 Aging (MED-08)
 

@@ -29,7 +29,7 @@ func TestDefs(t *testing.T) {
 	if _, ok := DefOf(item.Wood); ok {
 		t.Fatal("wood is not a drug")
 	}
-	if len(All()) != numDrugs || numDrugs != 5 {
+	if len(All()) != numDrugs || numDrugs != 8 {
 		t.Fatal("All")
 	}
 	var s State

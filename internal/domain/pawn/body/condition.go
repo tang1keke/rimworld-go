@@ -45,11 +45,15 @@ type CapMods []CapMod
 
 // Stage is one band of a condition's severity, from At permille up to the
 // next stage's At: its label, capacity changes and added pain (permille).
+// PainMul and RestMul (permille, 0: unchanged) scale the body's pain and how
+// fast it tires, and HungerAdd is added to the hunger rate factor (MED-15).
 type Stage struct {
-	At      int32
-	Label   string
-	Mods    CapMods
-	PainAdd int32
+	At               int32
+	Label            string
+	Mods             CapMods
+	PainAdd          int32
+	PainMul, RestMul int32
+	HungerAdd        int32
 }
 
 // CondDef describes a kind of condition. Rates are permille per day:
@@ -146,16 +150,23 @@ func (b *Body) RemoveCond(k CondKind) bool {
 	return removed
 }
 
-// condPain is the pain the conditions' current stages add (permille).
-func (b *Body) condPain(look condLookup) int32 {
-	var n int32
+// condPain is pain n with what the conditions' current stages add to it,
+// scaled by their factors (permille).
+func (b *Body) condPain(n int32, look condLookup) int32 {
+	mul := int32(1000)
 	for _, c := range b.Conds {
 		if c.Kind == CondCarcinoma && c.Rate < 0 {
 			continue
 		}
 		if st, ok := stageOf(c, look); ok {
 			n += st.PainAdd
+			if st.PainMul > 0 {
+				mul = mul * st.PainMul / 1000
+			}
 		}
+	}
+	if mul != 1000 {
+		n = n * mul / 1000
 	}
 	return n
 }

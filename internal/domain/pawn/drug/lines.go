@@ -38,14 +38,14 @@ func (s *State) Lines() []Line {
 		out = append(out, Line{LineHigh, "high on " + d.Short, h.Severity / 10})
 	}
 	for _, a := range s.Addictions {
-		d, _ := DefOf(a.Drug)
+		name := habit(a.Drug)
 		switch {
 		case a.Withdrawal:
-			out = append(out, Line{LineWithdrawal, "withdrawal from " + d.Short, 100})
+			out = append(out, Line{LineWithdrawal, "withdrawal from " + name, 100})
 		case a.Seeking:
-			out = append(out, Line{LineCraving, "craving " + d.Short, a.Need / 10})
+			out = append(out, Line{LineCraving, "craving " + name, a.Need / 10})
 		default:
-			out = append(out, Line{LineAddiction, "hooked on " + d.Short, a.Need / 10})
+			out = append(out, Line{LineAddiction, "hooked on " + name, a.Need / 10})
 		}
 	}
 	return out

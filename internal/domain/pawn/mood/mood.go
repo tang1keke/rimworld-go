@@ -169,6 +169,12 @@ const (
 	RecreationSatisfied
 	FatalOrganHarvest
 	SkySong // #13, append only, saved
+	// MED-15: the hard drugs' own highs and withdrawals (append only, saved).
+	AshFlakeHigh
+	SilverdustHigh
+	BattleTonicHigh
+	RefinedLeafWithdrawal
+	BattleTonicWithdrawal
 	numKinds
 )
 

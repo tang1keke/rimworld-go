@@ -86,6 +86,13 @@ func NeedRates(b *Body, hr, rr int32, stoned bool) (int32, int32) {
 	if b != nil {
 		for _, c := range b.Conds {
 			off += HungerOffset(c)
+			if IsDrugEffect(c.Kind) { // cond_high.go (MED-15)
+				st := &condDefs[c.Kind].Stages[0]
+				off += st.HungerAdd
+				if st.RestMul > 0 {
+					rr = rr * st.RestMul / 1000
+				}
+			}
 			if dz, ok := DiseaseOf(c.Kind); ok {
 				rr = rr * dz.RestMul / 1000
 			}

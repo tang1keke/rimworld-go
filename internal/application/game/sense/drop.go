@@ -10,6 +10,7 @@ import (
 	"rimworld-go/internal/application/game/gearview"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/pawn/drug"
 	"rimworld-go/internal/domain/pawn/inventory"
 	"rimworld-go/internal/domain/pawn/needs"
 	"rimworld-go/internal/domain/sim/command"
@@ -67,8 +68,6 @@ const (
 	// dropWearWait is how long taking a garment off to drop it takes: the
 	// unload's pause and its garment's (ours, 50 ticks, under a second).
 	dropWearWait = unloadWait + apparelWait
-	// doseTicks is game/dose's time to take a dose (its ingestTicks).
-	doseTicks = 120
 	// tabFullAt is the food bar from which Eat is refused: 90 % (ours), when
 	// almost anything eaten would go to waste.
 	tabFullAt = needs.Full * 9 / 10
@@ -193,8 +192,8 @@ func (g Gear) Consume(id entity.EntityID, entry uint32) string {
 		return why
 	}
 	e, _ := entryOf(g.s.Packs[id], int(entry))
-	drug, n := e.Stack.Kind.IsDrug(), item.CarryLimit
-	if drug {
+	dose, n := e.Stack.Kind.IsDrug(), item.CarryLimit
+	if dose {
 		n = 1
 	}
 	g.r.Interrupt(id)
@@ -204,8 +203,8 @@ func (g Gear) Consume(id entity.EntityID, entry uint32) string {
 	}
 	x, y := g.r.Pos(id)
 	rec := job.Record{Kind: job.Eat, Target: stack, Carry: stack, TX: x, TY: y, WorkLeft: needs.EatWorkTicks, Count: 2, Forced: true}
-	if drug {
-		rec = job.Record{Kind: job.Ingest, Target: stack, Carry: stack, TX: x, TY: y, WorkLeft: doseTicks, Forced: true}
+	if dose {
+		rec = job.Record{Kind: job.Ingest, Target: stack, Carry: stack, TX: x, TY: y, WorkLeft: drug.UseTicks(e.Stack.Kind), Forced: true}
 	}
 	if !g.r.StartJob(id, rec) {
 		if !g.BackToPack(id, stack) {

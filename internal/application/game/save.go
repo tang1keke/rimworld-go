@@ -124,14 +124,14 @@ import (
 // v19 (DEF 3.1) adds Kit.DamageTaken and LogEntry.Kind: older saves read 0.
 // v20 (SHT-007): friendly fire; older saves 100 %.
 // migrateSave runs the steps a save's version is missing.
-
+// v23 (MED-15) adds body conditions an older build breaks on; nothing to migrate.
 // v21 preserves the previous Labor field and stores extended work bits separately.
 // v21 appends Artistic: historical eleven-skill gob arrays remain readable
 // through legacy fields, while current arrays use v21-named wire fields.
 // v22 (FOOD-3) extends the animal population caps. Older three-cap settings
 // keep their original behavior; the new limits become explicitly unlimited.
 // SaveVersion is the version new saves are written with.
-const SaveVersion = 22 // original tuning: save wire version
+const SaveVersion = 23 // original tuning: save wire version
 
 // minSaveVersion is the oldest version Load still reads.
 const minSaveVersion = 1
