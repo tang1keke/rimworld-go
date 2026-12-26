@@ -16,6 +16,7 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/mentalbreak"
 	"rimworld-go/internal/domain/pawn/needs"
 	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/pawn/stat"
@@ -24,6 +25,7 @@ import (
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/vault"
 	"rimworld-go/pkg/msgfmt"
+	"rimworld-go/pkg/randx"
 )
 
 // Biological and chronological age (#91).
@@ -153,6 +155,11 @@ func TestAncientSleepersAreOlderThanTheirBodies(t *testing.T) {
 			p, _ := g.personBio(id)
 			if gap := p.ChronoYears() - p.AgeYears(); gap < 30 || gap > 400 || p.AgeYears() > 68 {
 				t.Errorf("sleeper %d is %d (%d)", id, p.AgeYears(), p.ChronoYears())
+			}
+			for _, v := range g.Snapshot() {
+				if v.ID == id && (v.AgeYears != p.AgeYears() || v.ChronoYears != p.ChronoYears()) {
+					t.Errorf("sleeper %d shows %d (%d), is %d (%d)", id, v.AgeYears, v.ChronoYears, p.AgeYears(), p.ChronoYears())
+				}
 			}
 		}
 	}
@@ -538,6 +545,22 @@ func TestBirthdayAnywhere(t *testing.T) {
 	}
 }
 
+// TestCapturedRaiderBirthday: a prisoner who never was a colonist has the
+// birthday's condition rolls too, on its registry bio.
+func TestCapturedRaiderBirthday(t *testing.T) {
+	t.Parallel()
+	g, ada, _, rid, _ := prisonGame(t)
+	g.makePrisoner(rid, ada)
+	p := g.personOf(rid)
+	p.Bio.AgeDays = 40*pawngen.DaysPerYear - 1
+	g.stream(streamMedical)
+	g.streams.m[streamMedical] = asthmaSuccessRoll(t)
+	ageDays(g, 1, nil)
+	if p.Bio.AgeDays != 40*pawngen.DaysPerYear || !asthmaOn(g.bodies[rid], body.LungL) {
+		t.Fatalf("%d days old, body %+v", p.Bio.AgeDays, g.bodies[rid])
+	}
+}
+
 // TestStasisStopsAnimalsAgeing: a tame animal comes out of a stasis or a
 // ship casket as old as it went in; one that only travels ages.
 func TestStasisStopsAnimalsAgeing(t *testing.T) {
@@ -681,6 +704,39 @@ func TestOldAgeDrawsApart(t *testing.T) {
 	if a, b := next(30), next(56); a != b {
 		t.Fatalf("the medical stream moved: %d and %d", a, b)
 	}
+}
+
+// TestOldAgeKeepsTheArteryDraw: with a blocked artery and dementia, the
+// day old age strikes still takes the two draws it always took.
+func TestOldAgeKeepsTheArteryDraw(t *testing.T) {
+	t.Parallel()
+	g, ids := agingColony(t, 9, 2, 82)
+	id := ids[0]
+	setAge(g, ids[1], 30)
+	v, _ := g.vital.Get(id)
+	b := g.ensureBody(id, &v)
+	g.stream(streamMedical)
+	for d := uint64(1); d <= 3000; d++ {
+		b.Conds = []body.Condition{{Kind: body.CondArteryBlockage, Part: body.Heart, Sev: 100},
+			{Kind: body.CondDementia, Part: body.Brain, Sev: 1}}
+		delete(g.breaks, id)
+		v.Status = health.Alive
+		g.vital.Set(id, v)
+		r := randx.New(d)
+		g.streams.m[streamMedical] = r
+		want := r.Clone()
+		artery := want.IntN(int(b.HeartAttackMTB())) == 0
+		want.IntN(mentalbreak.DementiaWanderDays)
+		g.rollAging(d * clock.TicksPerDay)
+		_, struck := b.Cond(body.CondHeartAttack)
+		if got := r.Clone().IntN(1 << 30); got != want.IntN(1<<30) {
+			t.Fatalf("day %d (struck %v, by the artery %v): the medical stream moved", d, struck, artery)
+		}
+		if struck && !artery {
+			return // old age's own attack, seen
+		}
+	}
+	t.Fatal("old age never struck")
 }
 
 // TestFallenShipCasketReturnsThePatient: a sleeper whose ship casket is

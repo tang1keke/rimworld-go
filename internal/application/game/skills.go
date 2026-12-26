@@ -518,9 +518,6 @@ func (g *Game) skillsDaily(id entity.EntityID, now uint64) {
 
 // dayPasses is one day for id's skills.
 func (g *Game) dayPasses(id entity.EntityID) {
-	if _, ok := g.sk.bios[id]; !ok {
-		return
-	}
 	if set := g.sk.skills[id]; set != nil {
 		changed := false
 		for sk := range set {
@@ -750,7 +747,8 @@ func (g *Game) fillPawnBio(pv *PawnView) {
 	pv.CanTalk = g.alive(pv.ID) && g.capacity(pv.ID, body.Talking) > 0
 	p, ok := g.sk.bios[pv.ID]
 	if !ok {
-		p = legacyBio(pv.ID, pv.Name)
+		stored, _ := g.personBio(pv.ID) // a raider's or visitor's: only its ages show
+		p = legacyBio(pv.ID, pv.Name).WithAges(stored)
 	}
 	pv.Sex, pv.Build, pv.AgeYears = p.Look.Sex.Label(), p.Look.Build.Label(), p.AgeYears()
 	pv.ChronoYears, pv.Look, pv.Title = p.ChronoYears(), p.Look, p.Title(backstoriesOf(g))

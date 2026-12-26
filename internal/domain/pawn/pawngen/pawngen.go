@@ -579,6 +579,14 @@ func (p Pawn) AgeYears() int { return int(p.AgeDays) / DaysPerYear }
 // birth, stasis included (wiki: Characters).
 func (p Pawn) ChronoYears() int { return (int(p.AgeDays) + int(p.StasisDays)) / DaysPerYear }
 
+// WithAges is p with both ages of of; a zero of leaves p's.
+func (p Pawn) WithAges(of Pawn) Pawn {
+	if of.AgeDays > 0 {
+		p.AgeDays, p.StasisDays = of.AgeDays, of.StasisDays
+	}
+	return p
+}
+
 // AncientStasis is the stasis (days) of the sleeper in slot of an ancient
 // casket, a pure function of (seed, slot).
 func AncientStasis(seed uint64, slot int) int32 {

@@ -156,8 +156,8 @@ func StepIDs(h Host, now uint64, ids []entity.EntityID) {
 // Age onsets are rolled by Birthday, so a pawn whose biological age does
 // not advance develops no new age condition. A heart attack comes from a
 // blocked artery or from old age itself; the second spares a lone colonist.
-// Old age draws from its own key (seed, pawn, day), so it shifts no other
-// medical outcome.
+// Old age comes last and draws from its own key (seed, pawn, day): its chance
+// neither takes nor saves a draw of the medical stream.
 func RollDaily(h Host, now uint64, policy ...clock.CalendarPolicy) {
 	ids := slices.Clone(h.Pawns())
 	slices.Sort(ids)
@@ -165,20 +165,18 @@ func RollDaily(h Host, now uint64, policy ...clock.CalendarPolicy) {
 		if !h.Eligible(id) {
 			continue
 		}
-		b := h.Body(id)
-		if mtb := body.AgeHeartAttackMTB(int(h.Bio(id).AgeDays), body.HumanLifeDays); mtb > 0 &&
-			ageHeartKey(h.Salt(id), now)%uint64(mtb) == 0 &&
-			b.CanDevelop(body.CondHeartAttack, body.Heart) && colonists(h) >= ageHeartColonists {
-			Develop(h, id, body.CondHeartAttack, int(body.Heart), now)
-			b = h.Body(id)
-		}
-		if b != nil {
+		if b := h.Body(id); b != nil {
 			if mtb := b.HeartAttackMTB(); mtb > 0 && h.Roll(int(mtb)) == 0 {
 				Develop(h, id, body.CondHeartAttack, int(body.Heart), now)
 			}
 			if _, dem := b.Cond(body.CondDementia); dem && h.Roll(dementiaWanderDays) == 0 {
 				ConfusedWander(h, id, now, "dementia")
 			}
+		}
+		if mtb := body.AgeHeartAttackMTB(int(h.Bio(id).AgeDays), body.HumanLifeDays); mtb > 0 &&
+			ageHeartKey(h.Salt(id), now)%uint64(mtb) == 0 &&
+			h.Body(id).CanDevelop(body.CondHeartAttack, body.Heart) && colonists(h) >= ageHeartColonists {
+			Develop(h, id, body.CondHeartAttack, int(body.Heart), now)
 		}
 	}
 }

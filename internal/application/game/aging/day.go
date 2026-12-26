@@ -42,10 +42,12 @@ type Roster interface {
 }
 
 // Day is the one owner of daily age: it acts on the hour, once for the whole
-// colony, and gives each colonist and prisoner, at home, downed, travelling, held or
-// asleep, its day at its own hour (id % 24), so changing place never skips
-// or repeats one. Each has it on their own map, in Lives' order: a birthday's
-// message, and the job a collapse drops, belong there. An animal asleep in a casket has its birth moved on a day.
+// colony, and gives each colonist and prisoner, at home, downed, travelling,
+// held or asleep, each biological day of the calendar (every day by default,
+// 60 a year on a longer one) at its own hour (id % 24), so changing place
+// never skips or repeats one. Each has it on their own map, in Lives' order:
+// a birthday's message, and the job a collapse drops, belong there. An animal
+// asleep in a casket has its birth moved on a calendar day.
 func Day(h Host, now uint64, policy ...clock.CalendarPolicy) {
 	if now%clock.TicksPerHour != 0 {
 		return
@@ -69,7 +71,8 @@ func Day(h Host, now uint64, policy ...clock.CalendarPolicy) {
 
 // LiveDay is one biological day of id: in stasis only its chronological age
 // moves (wiki: Cryptosleep casket), awake it ages, and a birthday rebuilds
-// its stats (the age bands) and rolls the age conditions.
+// its stats (the age bands, which only someone with a colonist's stats has)
+// and rolls the age conditions.
 func LiveDay(h Host, id entity.EntityID, now uint64) {
 	if v, ok := h.Vital(id); !ok || v.Status == health.Dead {
 		return
