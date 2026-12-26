@@ -219,6 +219,7 @@ func (h craftWorkers) PathTo(id entity.EntityID, x, y int) ([]pathing.Point, boo
 	return h.g.pathTo(id, x, y)
 }
 func (h craftWorkers) Reachable(id entity.EntityID, x, y int) bool { return h.g.reachable(id, x, y) }
+func (h craftWorkers) Allowed(id entity.EntityID, x, y int) bool   { return h.g.areaAllows(id, x, y) }
 func (h craftWorkers) Claims() craft.Claims                        { return h.g.reserve } // never kept: replaced on load
 
 type craftCrafters struct{ g *Game }

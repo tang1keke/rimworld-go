@@ -261,8 +261,12 @@ func (o packing) doPack(id entity.EntityID, j job.Record) {
 		}
 		o.end(id, j, 0)
 	case j.Carry == 0: // pick the goods up
+		if pk == nil { // the packing is over: leave them
+			o.end(id, j, job.TargetGone)
+			return
+		}
 		carry, _, n, ok := o.h.PickUp(id, j.Target, j.Count)
-		if !ok || pk == nil {
+		if !ok {
 			o.end(id, j, job.TargetGone)
 			return
 		}

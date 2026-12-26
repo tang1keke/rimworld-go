@@ -388,3 +388,236 @@ func TestPickUpPartKeepsStackState(t *testing.T) {
 		}
 	}
 }
+
+// layBlocked lays 6 gold where no colonist may or can go, shut in by walls
+// or outside everyone's allowed area, and 5 + 5 in the open; it returns the
+// load list for 10 of them and the blocked stack.
+func (r partialRig) layBlocked(t *testing.T, walls bool) (string, entity.EntityID) {
+	t.Helper()
+	g := r.g
+	if n := g.stockOf(item.Gold); n != 0 {
+		t.Fatalf("the start already has %d gold", n)
+	}
+	clear := func(cx, cy int) bool {
+		for y := cy - 1; y <= cy+1; y++ {
+			for x := cx - 1; x <= cx+1; x++ {
+				if ok, _ := g.CanPlace("wall", x, y); !ok || !g.dryWalkable(x, y) || g.itemAt(x, y) != 0 || x >= r.x-1 && x <= r.x+4 && y >= r.y-1 && y <= r.y+3 {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	var cells [][2]int
+	for d := 3; d < 20 && len(cells) < 3; d++ {
+		for cy := r.y - d; cy <= r.y+d && len(cells) < 3; cy++ {
+			for cx := r.x - d; cx <= r.x+d && len(cells) < 3; cx++ {
+				apart := true
+				for _, c := range cells {
+					apart = apart && max(cx-c[0], c[0]-cx, cy-c[1], c[1]-cy) > 3
+				}
+				if apart && clear(cx, cy) {
+					cells = append(cells, [2]int{cx, cy})
+				}
+			}
+		}
+	}
+	if len(cells) < 3 {
+		t.Fatal("no cells for the gold")
+	}
+	var ids []entity.EntityID
+	for i, qty := range []int{6, 5, 5} {
+		id, err := g.SpawnStack(item.Gold, qty, cells[i][0], cells[i][1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if x, y := cells[0][0], cells[0][1]; walls {
+		wallRing(t, g, x-1, y-1, x+1, y+1)
+	} else {
+		paintArea(g, 1, 0, 0, g.grid.Width()-1, g.grid.Height()-1)
+		g.Enqueue(command.Command{Kind: command.PaintArea, Index: 1, X: x, Y: y, X2: x, Y2: y})
+		g.ApplyPending()
+		for _, id := range g.pawnIDs {
+			assign(g, id, 1)
+			if g.areaAllows(id, x, y) || !g.areaAllows(id, x+1, y) {
+				t.Fatal("fixture: the area does not leave out just the one cell")
+			}
+		}
+	}
+	return entityStr(ids[1]) + ":5," + entityStr(ids[2]) + ":5", ids[0]
+}
+
+func goldIn(items []item.Stack) int { return cargoQty(items, item.Gold) }
+
+// A bigger stack nobody may or can reach does not hold up the loading of
+// smaller ones that are free to take, for a caravan or a pod. A caravan's
+// own members are drafted, so no area binds them: only its helpers pass the
+// stack outside the area over.
+func TestLoadingPassesOverStacksOutOfReach(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name       string
+		walls, pod bool
+	}{
+		{"caravan, walled in", true, false},
+		{"caravan, outside the area", false, false},
+		{"pod, walled in", true, true},
+		{"pod, outside the area", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := newPartialRig(t)
+			g, ada := r.g, r.g.pawnIDs[0]
+			dest := nearDest(t, g)
+			list, blocked := r.layBlocked(t, tc.walls)
+			var held func() int
+			if tc.pod {
+				pod, _ := ax9PodRig(t, g, r.x+1, r.y, 150)
+				g.Enqueue(command.Command{Kind: command.LoadPods, Target: uint64(pod), Enabled: true, Name: list})
+				held = func() int { return goldIn(podItems(g)) }
+			} else {
+				buildNow(t, g, construction.HitchingSpot, item.Wood, construction.South, r.x+1, r.y)
+				g.Enqueue(command.Command{Kind: command.FormCaravan, Name: entityStr(ada) + "," + list, Count: dest})
+				g.Step(1)
+				cid := fleetOf(g).Of(ada).C.ID
+				bo := g.pawnIDs[1]
+				started := travelOf(g).AssignPack(bo)
+				if j, _ := g.jobs.Get(bo); !started || j.Kind != job.LoadPods || j.Target == blocked {
+					t.Errorf("a helper did not start on a stack in reach: %v %+v", started, j)
+				}
+				held = func() int { return goldIn(travelOf(g).Goods(cid)) }
+			}
+			r.run(t, 8000, 10, held, func() bool { return held() == 10 })
+			if n := held(); n != 10 {
+				t.Errorf("%d of 10 gold loaded", n)
+			}
+			if st, _ := g.stacks.Get(blocked); (tc.walls || tc.pod) && (st.Qty != 6 || st.Carrier != 0) {
+				t.Errorf("the stack out of reach was touched: %+v", st)
+			}
+		})
+	}
+}
+
+// podItems is everything in g's pods.
+func podItems(g *Game) (out []item.Stack) {
+	if s := g.worldSt.ax9.Export(); s != nil {
+		for _, h := range s.Holds {
+			out = append(out, h.Hold.Items...)
+		}
+	}
+	return out
+}
+
+// Loaders already fetching or carrying when the order changes bring only
+// what the new order still wants: nothing after an unload, 5 when it was
+// cut to 5.
+func TestPodOrderChangeStopsLoaders(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		carrying bool
+		qty      int // the new order (0: unload)
+	}{
+		{"unload while fetching", false, 0},
+		{"unload while carrying", true, 0},
+		{"cut while fetching", false, 5},
+		{"cut while carrying", true, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := newPartialRig(t, 10, 10, 10)
+			g := r.g
+			pod, _ := ax9PodRig(t, g, r.x+1, r.y, 150)
+			total := g.stockOf(item.Plasteel)
+			g.Enqueue(command.Command{Kind: command.LoadPods, Target: uint64(pod), Enabled: true, Name: r.picks})
+			under := func() bool {
+				for _, id := range g.pawnIDs {
+					if j, _ := g.jobs.Get(id); j.Kind == job.LoadPods && j.Active() && (j.Carry != 0) == tc.carrying {
+						return true
+					}
+				}
+				return false
+			}
+			for i := 0; i < 3000 && !under(); i++ {
+				g.Step(1)
+			}
+			if !under() {
+				t.Fatal("fixture: no loader on its way")
+			}
+			c := command.Command{Kind: command.LoadPods, Target: uint64(pod)}
+			if tc.qty > 0 { // named by a stack that is sure to lie there; the order counts the kind
+				c.Enabled, c.Name = true, entityStr(r.forbidden)+":"+strconv.Itoa(tc.qty)
+			}
+			g.Enqueue(c)
+			g.Step(3000)
+			if n := cargoQty(podItems(g), item.Plasteel); n != tc.qty {
+				t.Errorf("%d plasteel in the pod, want %d", n, tc.qty)
+			}
+			on := 0
+			for _, id := range g.itemIDs {
+				if st, ok := g.stacks.Get(id); ok && st.Kind == item.Plasteel {
+					on += st.Qty
+				}
+			}
+			if on+tc.qty != total {
+				t.Errorf("%d plasteel left outside, want %d", on, total-tc.qty)
+			}
+		})
+	}
+}
+
+// A pod that lost the companion whose lift it shared does not launch until
+// it is back within its own (wiki: Transport pod: 150 kg a pod).
+func TestOverweightPodStaysDown(t *testing.T) {
+	t.Parallel()
+	g := worldGame(t)
+	dest := nearDest(t, g)
+	x, y := ax9Free(t, g)
+	pod, launcher := ax9PodRig(t, g, x+1, y, 150)
+	second := buildNow(t, g, construction.TransportPod, item.Steel, construction.South, x+1, y+1)
+	ax9Stock(g, pod, item.Plasteel, 602) // 150.5 kg
+	if why, _ := g.LaunchReason(pod, dest, command.PodArriveGift); why != "" {
+		t.Fatalf("two pods with 150.5 kg would not launch: %q", why)
+	}
+	g.removeBuilding(second)
+	if why, _ := g.LaunchReason(pod, dest, command.PodArriveGift); why != "Too heavy for the pods." {
+		t.Errorf("one pod with 150.5 kg: reason %q", why)
+	}
+	fuel := g.fuel[launcher]
+	g.Enqueue(command.Command{Kind: command.LaunchPods, Target: uint64(pod), Count: dest, Mode: command.PodArriveGift})
+	g.Step(1)
+	if !g.bldgs.Has(pod) || g.fuel[launcher] != fuel || len(g.World().AX.Pods) != 0 {
+		t.Error("the overweight pod launched")
+	}
+}
+
+// A helper still fetching when the caravan stops packing leaves the goods
+// where they lie.
+func TestCaravanHelperStopsWithThePacking(t *testing.T) {
+	t.Parallel()
+	r := newPartialRig(t, 10, 10, 10)
+	g, ada, bo := r.g, r.g.pawnIDs[0], r.g.pawnIDs[1]
+	total := g.stockOf(item.Plasteel)
+	g.Enqueue(command.Command{Kind: command.FormCaravan, Name: entityStr(ada) + "," + r.picks, Count: nearDest(t, g)})
+	g.Step(1)
+	if !travelOf(g).AssignPack(bo) {
+		t.Fatal("fixture: the helper did not start")
+	}
+	j, _ := g.jobs.Get(bo)
+	g.Enqueue(command.Command{Kind: command.DraftPawn, Pawn: uint64(ada), Enabled: false}) // the caravan is off
+	for i := 0; i < 2000 && j.Kind == job.LoadPods && j.Active(); i++ {
+		g.Step(1)
+		j, _ = g.jobs.Get(bo)
+	}
+	on := 0
+	for _, id := range g.itemIDs {
+		if st, ok := g.stacks.Get(id); ok && st.Kind == item.Plasteel && st.Carrier == 0 {
+			on += st.Qty
+		}
+	}
+	if fleetOf(g).Of(ada) != nil || on != total {
+		t.Errorf("caravan %v, %d of %d plasteel on the ground", fleetOf(g).Of(ada), on, total)
+	}
+}

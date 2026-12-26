@@ -279,6 +279,12 @@ func (o core) end(id entity.EntityID, j job.Record, why job.FailReason) {
 	o.h.SetJob(id, j)
 }
 
+// wants reports that m still waits for n of kind k: a loader checks when it
+// picks up and when it delivers, as the order may have changed on its way.
+func (m *Manifest) wants(k item.Kind, n int) bool {
+	return m != nil && slices.ContainsFunc(m.Items, func(w Want) bool { return w.Kind == k && w.Qty >= n })
+}
+
 // doLoad is one step of job.LoadPods: board, fetch or lead in, deliver.
 func (o pods) doLoad(id entity.EntityID, j job.Record) {
 	gr, ok := o.groupOf(j.Dest)
@@ -308,7 +314,7 @@ func (o pods) doLoad(id entity.EntityID, j job.Record) {
 			o.end(id, j, 0)
 			return
 		}
-		if !ok {
+		if m == nil || !slices.Contains(m.Animals, b.ID) { // pod gone or order changed
 			x, y := o.h.Pos(id)
 			o.h.PutAnimal(b.ID, b.State, x, y)
 			o.end(id, j, job.TargetGone)
@@ -316,13 +322,15 @@ func (o pods) doLoad(id entity.EntityID, j job.Record) {
 		}
 		h := o.s.holdOf(j.Dest)
 		h.Animals = append(h.Animals, b)
-		if m != nil {
-			m.Animals = slices.DeleteFunc(m.Animals, func(a entity.EntityID) bool { return a == b.ID })
-		}
+		m.Animals = slices.DeleteFunc(m.Animals, func(a entity.EntityID) bool { return a == b.ID })
 		o.end(id, j, 0)
 	case j.Carry == 0: // pick the goods up
+		if st, lies := o.h.Stack(j.Target); !lies || !m.wants(st.Kind, j.Count) {
+			o.end(id, j, job.TargetGone)
+			return
+		}
 		carry, _, n, picked := o.h.PickUp(id, j.Target, j.Count)
-		if !picked || !ok {
+		if !picked {
 			o.end(id, j, job.TargetGone)
 			return
 		}
@@ -330,26 +338,24 @@ func (o pods) doLoad(id entity.EntityID, j job.Record) {
 		o.walk(id, j, j.DestX, j.DestY)
 	default: // set them in
 		st, held := o.h.Stack(j.Carry)
-		if held && !ok {
+		if !held {
+			o.end(id, j, job.TargetGone)
+			return
+		}
+		o.h.Spend(j.Carry)
+		if !m.wants(st.Kind, st.Qty) { // pod gone or order changed
 			x, y := o.h.Pos(id)
 			o.h.DropStack(st, x, y)
-		}
-		if held {
-			o.h.Spend(j.Carry)
-		}
-		if !held || !ok {
 			o.end(id, j, job.TargetGone)
 			return
 		}
 		o.s.holdOf(o.podWithRoom(gr, (st.Qty*o.h.Items().MassGrams(st.Kind)+999)/1000)).addMeal(st, o.h.MealRule())
-		if m != nil {
-			for i := range m.Items {
-				if m.Items[i].Kind == st.Kind {
-					m.Items[i].Qty -= st.Qty
-				}
+		for i := range m.Items {
+			if m.Items[i].Kind == st.Kind {
+				m.Items[i].Qty -= st.Qty
 			}
-			m.Items = slices.DeleteFunc(m.Items, func(w Want) bool { return w.Qty <= 0 })
 		}
+		m.Items = slices.DeleteFunc(m.Items, func(w Want) bool { return w.Qty <= 0 })
 		o.end(id, j, 0)
 	}
 	o.h.Changed()

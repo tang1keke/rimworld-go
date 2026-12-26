@@ -144,6 +144,8 @@ type Workers interface {
 	StartJob(id entity.EntityID, rec job.Record) bool
 	PathTo(id entity.EntityID, x, y int) ([]pathing.Point, bool)
 	Reachable(id entity.EntityID, x, y int) bool
+	// Allowed: id's allowed area, if one binds it, admits work at (x, y).
+	Allowed(id entity.EntityID, x, y int) bool
 	// Claims is the reservation table, asked afresh on every use.
 	Claims() Claims
 }

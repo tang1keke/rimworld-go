@@ -423,8 +423,7 @@ func (h travelHost) MealRule() item.MealRule                   { return item.Rul
 func (h travelHost) RemoveAnimal(id entity.EntityID)           { h.g.detachAnimal(id) }
 func (h travelHost) Planet() *planet.Planet                    { return h.g.worldPlanet() }
 func (h travelHost) LoadStock(id entity.EntityID, k item.Kind, qty int) (entity.EntityID, int, int, int) {
-	sid, st, n := h.g.craft.Shop.Load(id, k, qty)
-	return sid, st.X, st.Y, n
+	return h.g.craft.Shop.Load(id, k, qty)
 }
 
 // ColonyTile is the viewed-from map's own world tile: pods launch from it

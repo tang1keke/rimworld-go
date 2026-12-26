@@ -266,17 +266,17 @@ func (p planner) nearest(id entity.EntityID, in recipe.Input) (entity.EntityID, 
 }
 
 // Load is the free stack that gives pawn id most of a load of n of kind k,
-// ties by distance, then id, and how many it gives (0 when none): goods
-// for caravans and transport pods may lie in several smaller stacks
+// ties by distance, then id, its cell and how many it gives (0 when none):
+// goods for caravans and transport pods may lie in several smaller stacks
 // (wiki: Caravan, Transport pod; the order is original tuning, for the
 // fewest trips). A stack another pawn has claimed any of is left alone:
-// a loader claims its stack whole.
-func (s *Shop) Load(id entity.EntityID, k item.Kind, n int) (entity.EntityID, item.Stack, int) {
+// a loader claims its stack whole. So is one id may not go to or cannot
+// reach, or it would hide the smaller ones behind it; that is asked last,
+// only of a stack better than the best so far.
+func (s *Shop) Load(id entity.EntityID, k item.Kind, n int) (best entity.EntityID, x, y, give int) {
 	p := s.p
 	px, py, _ := p.h.Pos(id)
-	var best entity.EntityID
-	var bst item.Stack
-	give, bestD, in, rb := 0, 0, recipe.Input{Kind: k}, p.book()
+	bestD, in, rb := 0, recipe.Input{Kind: k}, p.book()
 	for _, iid := range p.h.ItemIDs() {
 		st, ok := p.h.Stack(iid)
 		if !ok || !p.loose(rb, in, st) || st.Qty <= 0 {
@@ -286,9 +286,12 @@ func (s *Shop) Load(id entity.EntityID, k item.Kind, n int) (entity.EntityID, it
 		if g < give || g == give && (d > bestD || d == bestD && iid > best) || p.h.Claims().FreeFor(id, iid, st.Qty) < st.Qty {
 			continue
 		}
-		best, bst, give, bestD = iid, st, g, d
+		if !p.h.Allowed(id, st.X, st.Y) || !p.h.Reachable(id, st.X, st.Y) {
+			continue
+		}
+		best, x, y, give, bestD = iid, st.X, st.Y, g, d
 	}
-	return best, bst, give
+	return best, x, y, give
 }
 
 // loose reports a stack lying free that in takes: not carried, forbidden
