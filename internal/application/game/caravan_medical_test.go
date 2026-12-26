@@ -8,12 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/incident"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/medcare"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/clock"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
+	"rimworld-go/internal/domain/world/caravan"
 )
 
 // roadHours runs the world and medical phases for hours whole hours (the
@@ -146,8 +150,8 @@ func TestCaravanMedicTends(t *testing.T) {
 	if pb.BleedPerDay() == 0 {
 		t.Fatal("fixture: the cut does not bleed")
 	}
-	if fleetOf(g).Medic(fleetOf(g).Of(medic)) != medic {
-		t.Fatalf("medic %d, want %d", fleetOf(g).Medic(fleetOf(g).Of(medic)), medic)
+	if got := fleetOf(g).Medic(fleetOf(g).Of(medic), patient); got != medic {
+		t.Fatalf("medic %d, want %d", got, medic)
 	}
 	roadHours(g, 1)
 	flu, _ := pb.Cond(body.CondFlu)
@@ -175,6 +179,115 @@ func TestCaravanMedicTends(t *testing.T) {
 	roadHours(g2, 2)
 	if f, _ := g2.bodies[b].Cond(body.CondFlu); f.TendQ != 0 {
 		t.Fatalf("tended with no medic: %+v", *f)
+	}
+}
+
+// packedMedics sends two colonists off with two doses each of herbal and
+// industrial medicine, picked up from the home map; the first has Medicine
+// 6, the second 0. It returns them and the caravan's id.
+func packedMedics(t *testing.T, g *Game) (medic, patient entity.EntityID, cid uint64) {
+	t.Helper()
+	medic, patient = g.pawnIDs[0], g.pawnIDs[1]
+	setMedicine(g, medic, 6)
+	setMedicine(g, patient, 0)
+	hx, hy := g.home()
+	herbal, err := g.SpawnStack(item.HerbalMedicine, 2, hx, hy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	industrial, err := g.SpawnStack(item.IndustrialMedicine, 2, hx+1, hy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.Enqueue(command.Command{Kind: command.FormCaravan, Count: nearDest(t, g),
+		Name: entityStr(medic) + "," + entityStr(patient) + "," + entityStr(herbal) + ":2," + entityStr(industrial) + ":2"})
+	for i := 0; i < 600; i++ {
+		g.Step(60)
+		if c := fleetOf(g).Of(medic); c != nil && c.C.State != caravan.Forming {
+			goods := travelOf(g).Goods(c.C.ID)
+			if cargoQty(goods, item.HerbalMedicine) != 2 || cargoQty(goods, item.IndustrialMedicine) != 2 {
+				t.Fatalf("fixture: medicine not packed: %+v", goods)
+			}
+			return medic, patient, c.C.ID
+		}
+	}
+	t.Fatal("the caravan never set out")
+	return 0, 0, 0
+}
+
+// The road medic uses the caravan's medicine as a doctor at home does: the
+// tier the patient's state asks for, never above its care level, one dose a
+// tend. wiki: Caravan (Sustenance), Doctoring (care levels, tend quality).
+func TestCaravanMedicUsesAllowedMedicine(t *testing.T) {
+	t.Parallel()
+	base := worldGame(t)
+	_, patient, cid := packedMedics(t, base)
+	base.Infect(patient, 15)
+	if !base.bodies[patient].TendDue(uint64(base.clock.Now())) {
+		t.Fatal("fixture: no tend due")
+	}
+	quality := map[medcare.Policy]int32{}
+	for _, tc := range []struct {
+		pol                medcare.Policy
+		herbal, industrial int // doses left after one tend
+	}{
+		{medcare.NoCare, 2, 2},
+		{medcare.NoMeds, 2, 2},
+		{medcare.HerbalMax, 1, 2},
+		{medcare.IndustrialMax, 2, 1},
+		{medcare.Best, 2, 1},
+	} {
+		g := saveAndLoad(t, base) // the same medical stream: the quality differs by the dose alone
+		g.Enqueue(command.Command{Kind: command.SetMedicalCare, Pawn: uint64(patient), Mode: uint8(tc.pol)})
+		left := func(g *Game) [2]int {
+			goods := travelOf(g).Goods(cid)
+			return [2]int{cargoQty(goods, item.HerbalMedicine), cargoQty(goods, item.IndustrialMedicine)}
+		}
+		want := [2]int{tc.herbal, tc.industrial}
+		g.Step(clock.TicksPerHour)
+		c, ok := g.worstInfection(patient)
+		if !ok || g.care.Level(patient) != tc.pol {
+			t.Fatalf("%s: fixture: infected %v, care level %s", tc.pol.Label(), ok, g.care.Level(patient).Label())
+		}
+		if got := left(g); got != want {
+			t.Errorf("%s: herbal and industrial left %v, want %v", tc.pol.Label(), got, want)
+		}
+		quality[tc.pol] = c.TendQ
+		g = saveAndLoad(t, g)
+		g.Step(clock.TicksPerHour) // inside the tend window: no second dose
+		if got := left(g); got != want {
+			t.Errorf("%s: left %v an hour later, want %v", tc.pol.Label(), got, want)
+		}
+	}
+	if quality[medcare.NoCare] != 0 || quality[medcare.NoMeds] <= 0 ||
+		quality[medcare.HerbalMax] <= quality[medcare.NoMeds] || quality[medcare.IndustrialMax] <= quality[medcare.HerbalMax] {
+		t.Errorf("tend quality by care level %v, want it to rise with the medicine", quality)
+	}
+}
+
+// The best medic may not tend itself: the caravan's other medic does.
+// wiki: Caravan (Sustenance): doctors tend others, themselves only with
+// self-tend on.
+func TestCaravanOtherMedicTendsTheBestOne(t *testing.T) {
+	t.Parallel()
+	g := worldGame(t)
+	best, other := g.pawnIDs[0], g.pawnIDs[1]
+	formCaravan(t, g, nearDest(t, g), best, other)
+	setMedicine(g, best, 10)
+	setMedicine(g, other, 6)
+	g.Enqueue(command.Command{Kind: command.SetSelfTend, Pawn: uint64(best), Enabled: false})
+	g.GiveDisease(best, uint8(body.CondFlu))
+	alone := saveAndLoad(t, g)
+	setMedicine(alone, other, 0)
+
+	g.Step(clock.TicksPerHour)
+	if flu, ok := g.bodies[best].Cond(body.CondFlu); !ok || flu.TendQ <= 0 {
+		t.Errorf("the other medic did not tend the best one: %+v", flu)
+	}
+	// nobody else knows medicine: self-tend off still holds
+	alone.Step(clock.TicksPerHour)
+	if flu, ok := alone.bodies[best].Cond(body.CondFlu); !ok || flu.TendQ != 0 {
+		t.Errorf("tended itself with self-tend off: %+v", flu)
 	}
 }
 

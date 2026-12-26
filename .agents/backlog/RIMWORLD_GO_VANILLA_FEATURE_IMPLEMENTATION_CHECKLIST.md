@@ -2222,7 +2222,7 @@ relocation. citeturn2search12
 ## 28.3 Caravan needs
 
 -   [-] **Food consumption** (SIM-046: food days)
--   [x] **Health/disease progression** (MED-04: hourly in the medical phase; MED-11: caravan members keep progressing, outbreaks can strike a caravan, the caravan's best medic tends each hour, and deaths away from home go through dieAway)
+-   [x] **Health/disease progression** (MED-04: hourly in the medical phase; MED-11: caravan members keep progressing, outbreaks can strike a caravan, the best medic allowed to tend each member does so each hour with the caravan's medicine its care level allows, and deaths away from home go through dieAway)
 -   [ ] **Mood effects**
 -   [x] **Animal feeding** (SIM-024: animals graze, eat carcasses and crops, and are fed from troughs)
 -   [ ] **Prisoner handling**
