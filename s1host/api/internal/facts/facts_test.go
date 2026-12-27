@@ -14,10 +14,12 @@ import (
 	"rimworld-go/api/internal/live"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
@@ -28,6 +30,7 @@ import (
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/internal/domain/world/terrain"
+	"rimworld-go/internal/domain/world/weather"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/event"
 )
@@ -397,6 +400,10 @@ func TestEveryWriteOfZonesMarksAndResearch(t *testing.T) {
 			c.do(command.Command{Kind: command.DesignateDeconstruct, Enabled: true, X: 20, Y: 20, X2: 20, Y2: 20})
 		}},
 		{"cancel everything", box(command.DesignateCancel, 0, 0, 59, 39)},
+		{"light fires", func() {
+			c.do(command.Command{Kind: command.DevStartFire, X: 30, Y: 30})
+			c.do(command.Command{Kind: command.DevStartFire, X: 31, Y: 30})
+		}},
 		{"one project", func() { c.g.AddResearch(project, 1<<20) }},
 		{"all projects", func() { c.g.CompleteResearch() }},
 	} {
@@ -967,5 +974,405 @@ func TestOnlyWantedKinds(t *testing.T) {
 	c.g.Step(5)
 	if len(c.facts) != 1 || c.facts[0].Kind() != event.KindZoneAdded {
 		t.Fatalf("%+v", c.facts)
+	}
+}
+
+func TestBaselineDeterminismSameTickBuildingAndPlantSite(t *testing.T) {
+	run := func() ([]event.Kind, entity.EntityID) {
+		g := flat(5, 32, 20)
+		ada, err := g.SpawnNamedPawn(5, 5, "Ada")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c := listen(t, g, nil)
+		g.Step(2)
+		if slices.ContainsFunc(only[event.PawnSpawned](c.facts), func(e event.PawnSpawned) bool { return e.PawnID == uint64(ada) }) {
+			t.Fatal("baseline reported existing pawn")
+		}
+		bo := c.pawn(7, 5, "Bo")
+		g.Step(1)
+		if !slices.ContainsFunc(only[event.PawnSpawned](c.facts), func(e event.PawnSpawned) bool { return e.PawnID == uint64(bo) }) {
+			t.Fatalf("missing PawnSpawned for Bo: %+v", c.facts)
+		}
+		g.SetNeeds(ada, needs.Full, needs.CriticalRest-100)
+		g.Step(1)
+		var got *event.NeedBandChanged
+		for _, e := range only[event.NeedBandChanged](c.facts) {
+			if e.PawnID == uint64(ada) && e.Need == "rest" {
+				v := e
+				got = &v
+			}
+		}
+		if got == nil || got.Band != 2 || got.From != 0 {
+			t.Fatalf("rest band change = %+v", got)
+		}
+		kinds := make([]event.Kind, len(c.facts))
+		for i, e := range c.facts {
+			kinds[i] = e.Kind()
+		}
+		return kinds, bo
+	}
+	a, bo1 := run()
+	b, bo2 := run()
+	if !slices.Equal(a, b) || bo1 != bo2 {
+		t.Fatalf("event streams differ: %v vs %v", a, b)
+	}
+
+	c := listen(t, flat(5, 32, 20), nil)
+	c.drain()
+	if !c.g.BuildNow("bed", "wood", "south", 9, 9) {
+		t.Fatal("no bed")
+	}
+	ids := game.S1MapBldgIDs(c.m())
+	bedID := ids[len(ids)-1]
+	game.S1MapBldgs(c.m()).Delete(bedID)
+	var bOrder []event.Kind
+	for _, e := range only[event.Thing](c.drain()) {
+		if e.ID == uint64(bedID) && (e.Verb == event.KindBuildingAdded || e.Verb == event.KindBuildingRemoved) {
+			bOrder = append(bOrder, e.Verb)
+		}
+	}
+	if want := []event.Kind{event.KindBuildingAdded, event.KindBuildingRemoved}; !slices.Equal(bOrder, want) {
+		t.Fatalf("building %d facts %v, want %v", bedID, bOrder, want)
+	}
+
+	bush, err := c.g.SpawnPlantSpecies("berry_bush", 4, 5, plant.DefOf(plant.BerryBush).GrowTicks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.drain()
+	plants := game.S1MapPlants(c.m())
+	p, _ := plants.Get(bush)
+	p.Designated = true
+	plants.Set(bush, p)
+	p.X = 5
+	plants.Set(bush, p)
+	var pChanges []event.Thing
+	for _, e := range only[event.Thing](c.drain()) {
+		if e.Verb == event.KindPlantChanged && e.ID == uint64(bush) {
+			pChanges = append(pChanges, e)
+		}
+	}
+	if len(pChanges) != 2 || !pChanges[0].PlantSiteUnchanged || pChanges[1].PlantSiteUnchanged {
+		t.Fatalf("plant site unchanged flags: %+v", pChanges)
+	}
+}
+
+func TestRaidDamageOrderAndZeroDamageSilence(t *testing.T) {
+	c := listen(t, flat(42, 32, 20), nil)
+	id := c.pawn(8, 10, "Ada")
+	c.g.RaidArmed(item.Club)
+	raider := game.S1MapRaiderIDs(c.m())[0]
+	c.drain()
+	c.g.Injure(id, 0)
+	if got := c.drain(); len(only[event.DamageResolved](got)) != 0 || len(only[event.PawnDownedByRaid](got)) != 0 {
+		t.Fatalf("zero-damage blow emitted %+v", got)
+	}
+	c.hub.Fact(game.S1Fact{Kind: game.S1FactHarm, Actor: raider, Target: id, Name: "pawn", Count: health.DownedInjury + 10, Left: health.MaxHP - (health.DownedInjury + 10), X: 8, Y: 10, Downed: true, Reason: health.CauseInjury.String()})
+	c.hub.Fact(game.S1Fact{Kind: game.S1FactPawnDied, Actor: raider, Target: id, Name: "Ada", Reason: health.CauseInjury.String()})
+	c.hub.Fact(game.S1Fact{Kind: game.S1FactHarm, Actor: raider, Target: id, Name: "pawn", Count: health.MaxHP + 10, Left: 0, X: 8, Y: 10, Killed: true, Reason: health.CauseInjury.String()})
+	all := c.drain()
+	downs, damage, deaths := only[event.PawnDownedByRaid](all), only[event.DamageResolved](all), only[event.PawnDied](all)
+	if len(downs) != 1 || len(damage) != 2 || len(deaths) != 1 {
+		t.Fatalf("counts downs=%+v damage=%+v deaths=%+v", downs, damage, deaths)
+	}
+	if !(downs[0].Meta().Sequence < damage[0].Meta().Sequence &&
+		damage[0].Meta().Sequence < deaths[0].Meta().Sequence &&
+		deaths[0].Meta().Sequence < damage[1].Meta().Sequence) {
+		t.Fatalf("out of order: downs=%+v damage=%+v deaths=%+v", downs, damage, deaths)
+	}
+	if again := c.drain(); len(only[event.PawnDownedByRaid](again)) != 0 || len(only[event.DamageResolved](again)) != 0 {
+		t.Fatalf("quiet drain re-emitted: %+v", again)
+	}
+}
+
+func TestConstructedOrderAndExistingSwapRebuildSuppression(t *testing.T) {
+	c := listen(t, flat(9, 32, 24), nil)
+	if !c.g.BuildNow("bed", "wood", "south", 9, 9) {
+		t.Fatal("no bed")
+	}
+	all := c.drain()
+	built := only[event.BuildingConstructed](all)
+	if len(built) != 1 {
+		t.Fatalf("built %+v", built)
+	}
+	id := entity.EntityID(built[0].BuildingID)
+	var addedSeq uint64
+	for _, e := range only[event.Thing](all) {
+		if e.Verb == event.KindBuildingAdded && e.ID == uint64(id) {
+			addedSeq = e.Meta().Sequence
+		}
+	}
+	if addedSeq == 0 || built[0].Meta().Sequence <= addedSeq {
+		t.Fatalf("added seq %d, constructed %+v", addedSeq, built[0])
+	}
+	// Clearing a building without S1FactDestroyed emits BuildingRemoved only.
+	if !c.g.BuildNow("bed", "wood", "south", 13, 9) {
+		t.Fatal("no second bed")
+	}
+	c.drain()
+	other := game.S1MapBldgIDs(c.m())[len(game.S1MapBldgIDs(c.m()))-1]
+	game.S1MapBldgs(c.m()).Delete(other)
+	all = c.drain()
+	if len(only[event.BuildingDestroyed](all)) != 0 || !slices.ContainsFunc(only[event.Thing](all), func(e event.Thing) bool { return e.Verb == event.KindBuildingRemoved && e.ID == uint64(other) }) {
+		t.Fatalf("ordinary removal: %+v", all)
+	}
+	// An existing non-rebuild swap frame on the tile must not emit BuildingRebuildCreated.
+	b, _ := game.S1MapBldgs(c.m()).Get(id)
+	frames := game.S1MapFrames(c.m())
+	frames.Set(888, construction.Frame{Kind: construction.Bed, Stuff: item.Steel, X: 9, Y: 9})
+	c.drain()
+	c.hub.Fact(game.S1Fact{Kind: game.S1FactDestroyed, Target: id, X: 9, Y: 9, Reason: "damage", Building: b})
+	game.S1MapBldgs(c.m()).Delete(id)
+	all = c.drain()
+	if len(only[event.BuildingDestroyed](all)) != 1 || len(only[event.BuildingRebuildCreated](all)) != 0 {
+		t.Fatalf("existing swap frame: %+v", all)
+	}
+}
+
+func TestItemTransactionsAcrossSaveLoadAndTrade(t *testing.T) {
+	c := listen(t, flat(23, 28, 20), nil)
+	worker := c.pawn(3, 3, "Worker")
+	c.stack(item.Wood, 7, 8, 8)
+	c.drain()
+	var buf bytes.Buffer
+	if err := c.g.Save(&buf, "transactions"); err != nil {
+		t.Fatal(err)
+	}
+	restored, _, err := game.Load(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc := listen(t, restored, nil)
+	restored.Step(1)
+	if made, used := rc.goods(rc.facts); len(made) != 0 || len(used) != 0 {
+		t.Fatalf("restore invented transactions: %+v %+v", made, used)
+	}
+	id := rc.stack(item.Wood, 1, 15, 8)
+	rc.drain()
+	rc.hub.Working(worker, "fuel")
+	game.S1MapStacks(rc.m()).Delete(id)
+	rc.hub.Working(0, "")
+	if made, used := rc.goods(rc.drain()); len(made) != 0 || len(used) != 1 || used[0].Count != 1 || used[0].Source != "fuel" {
+		t.Fatalf("post-restore transaction lost: %+v %+v", made, used)
+	}
+
+	// End-to-end trade: accepted offer reports exchange, rejected offer is silent.
+	g := scene.Landed(11, 80)
+	first := true
+	for i := range game.S1Ng1StateFactions(game.S1Ng(g)) {
+		f := &game.S1Ng1StateFactions(game.S1Ng(g))[i]
+		if !f.Type.Human() {
+			continue
+		}
+		f.Defeated, f.Relation = false, faction.Hostile
+		if first {
+			f.Relation, first = faction.Neutral, false
+		}
+	}
+	tc := listen(t, g, nil)
+	if !g.FireIncident("trader_caravan") {
+		t.Fatal("no caravan")
+	}
+	var trader entity.EntityID
+	var buyKind item.Kind
+	game.S1Caravans(game.S1Trade(g), func(car *game.S1TraderCaravan) {
+		trader = car.Trader
+		buyKind = car.Stock.Lines[0].Kind
+	})
+	if trader == 0 || buyKind == 0 {
+		t.Fatal("caravan has no trader or stock")
+	}
+	pos, _ := game.S1MapPositions(tc.m()).Get(trader)
+	neg := game.S1MapPawnIDs(tc.m())[0]
+	hx, hy := game.S1Home(g)
+	tc.g.SetWeather(weather.Clear, 0)
+	tc.do(command.Command{Kind: command.DesignateStockpile, X: hx - 2, Y: hy - 2, X2: hx + 2, Y2: hy + 2})
+	tc.stack(item.Silver, 900, hx, hy)
+	tc.stack(item.Components, 10, hx+1, hy)
+	game.S1MapPositions(tc.m()).Set(neg, game.Position{X: pos.X, Y: pos.Y})
+	tc.do(command.Command{Kind: command.Prioritize, Order: command.OrderTrade, Pawn: uint64(neg), X: pos.X, Y: pos.Y})
+	for i := 0; i < 600; i++ {
+		if _, ok := g.TradeView(); ok {
+			break
+		}
+		g.Step(1)
+	}
+	if _, ok := g.TradeView(); !ok {
+		t.Fatal("trade never opened")
+	}
+	tc.facts = nil
+	offer := []trade.Delta{{Kind: buyKind, Qty: 1}, {Kind: item.Components, Qty: -4}}
+	if buyKind > item.Components {
+		offer[0], offer[1] = offer[1], offer[0]
+	}
+	tc.do(command.Command{Kind: command.ProposeTrade, Name: trade.EncodeOffer(offer)})
+	if v, ok := g.TradeView(); !ok || v.Reason != "" {
+		t.Fatalf("accepted trade refused: %+v ok=%v", v, ok)
+	}
+	g.Step(1)
+	made, used := tc.goods(tc.facts)
+	var bought, sold bool
+	for _, v := range made {
+		if v.ItemKind == buyKind.String() && v.Count == 1 && v.ActorID == uint64(neg) && v.Source == "trade" {
+			bought = true
+		}
+	}
+	for _, v := range used {
+		if v.ItemKind == item.Components.String() && v.Count == 4 && v.ActorID == uint64(neg) && v.Source == "trade" {
+			sold = true
+		}
+	}
+	if !bought || !sold {
+		t.Fatalf("trade facts missing: bought=%v sold=%v made=%+v used=%+v", bought, sold, made, used)
+	}
+	tc.facts = nil
+	tc.do(command.Command{Kind: command.ProposeTrade, Name: trade.EncodeOffer([]trade.Delta{{Kind: item.Components, Qty: -1000000}})})
+	g.Step(1)
+	if m2, u2 := tc.goods(tc.facts); len(m2) != 0 || len(u2) != 0 {
+		t.Fatalf("rejected offer emitted transactions: %+v %+v", m2, u2)
+	}
+}
+
+func TestTraderCaravanDepartedAndLost(t *testing.T) {
+	for _, lost := range []bool{false, true} {
+		name := "departed"
+		if lost {
+			name = "lost"
+		}
+		t.Run(name, func(t *testing.T) {
+			g := scene.Landed(11, 80)
+			first := true
+			for i := range game.S1Ng1StateFactions(game.S1Ng(g)) {
+				f := &game.S1Ng1StateFactions(game.S1Ng(g))[i]
+				if !f.Type.Human() {
+					continue
+				}
+				f.Defeated, f.Relation = false, faction.Hostile
+				if first {
+					f.Relation, first = faction.Neutral, false
+				}
+			}
+			c := listen(t, g, nil)
+			if !g.FireIncident("trader_caravan") {
+				t.Fatal("no caravan")
+			}
+			var trader entity.EntityID
+			game.S1Caravans(game.S1Trade(g), func(car *game.S1TraderCaravan) { trader = car.Trader })
+			in := only[event.CaravanEntered](c.drain())
+			if len(in) != 1 || trader == 0 {
+				t.Fatalf("came %+v trader=%d", in, trader)
+			}
+			if lost {
+				g.Injure(trader, health.MaxHP)
+				g.Step(2)
+			} else {
+				for i := 0; i < 200 && len(only[event.CaravanLeft](c.facts)) == 0; i++ {
+					c.facts = nil
+					g.Step(1000)
+				}
+			}
+			out := only[event.CaravanLeft](c.facts)
+			if len(out) != 1 || out[0].CaravanID != in[0].CaravanID || out[0].FactionID != in[0].FactionID ||
+				out[0].CaravanKind != in[0].CaravanKind || out[0].Reason != name {
+				t.Fatalf("left %+v, want %s", out, name)
+			}
+			c.facts = nil
+			g.Step(5)
+			if again := only[event.CaravanLeft](c.facts); len(again) != 0 {
+				t.Fatalf("left twice: %+v", again)
+			}
+		})
+	}
+}
+
+func TestOrderSupplyDeliveryOriginalFrameAndSkippedStop(t *testing.T) {
+	for _, skip := range []bool{false, true} {
+		name := "delivered"
+		if skip {
+			name = "skipped"
+		}
+		t.Run(name, func(t *testing.T) {
+			g := flat(1, 30, 12)
+			g.SetGround(0, 0, 29, 11, "grass", "", "")
+			c := listen(t, g, orderKinds)
+			c.stack(item.Wood, 300, 3, 3)
+			id := c.pawn(6, 6, "Hauler")
+			game.S1Labor(g).Set(id, work.Mask(0).Set(work.Haul, true))
+			for x := 10; x <= 13; x++ {
+				c.do(command.Command{Kind: command.DesignateBuild, X: x, Y: 7, X2: x, Y2: 7, Build: uint8(construction.Wall), Stuff: uint8(item.Wood), Facing: uint8(construction.South)})
+			}
+			var first entity.EntityID
+			for _, fid := range game.S1MapFrameIDs(c.m()) {
+				if fr, ok := game.S1MapFrames(c.m()).Get(fid); ok && fr.X == 12 && fr.Y == 7 {
+					first = fid
+					break
+				}
+			}
+			if first == 0 {
+				t.Fatal("missing target frame at (12,7)")
+			}
+			before, _ := game.S1MapFrames(c.m()).Get(first)
+			cmd := behavior.Command{Kind: command.Prioritize, Pawn: uint64(id), Order: command.OrderSupply, X: 12, Y: 7, Provider: "test.supply", Request: 83}
+			c.hub.BeginCommand(0, cmd)
+			c.do(command.Command{Kind: cmd.Kind, Pawn: cmd.Pawn, Order: cmd.Order, X: cmd.X, Y: cmd.Y})
+			c.hub.EndCommand(true)
+			j, _ := game.S1MapJobs(c.m()).Get(id)
+			if !j.Forced || j.Kind != job.Haul || len(j.Route) < 2 || j.Route[0] != first {
+				t.Fatalf("actual supply route %+v (first=%d)", j, first)
+			}
+			if skip {
+				fr := before
+				fr.Wood = fr.Need
+				game.S1MapFrames(c.m()).Set(first, fr)
+			}
+			var buf bytes.Buffer
+			if err := g.Save(&buf, "tracked supply"); err != nil {
+				t.Fatal(err)
+			}
+			kept := c.hub.Orders()
+			h, _, err := game.Load(&buf)
+			if err != nil {
+				t.Fatal(err)
+			}
+			rc := listen(t, h, orderKinds)
+			rc.hub.SetOrders(kept)
+			var deliveries []event.OrderSupplyDelivered
+			var complete *event.OrderProgressFacts
+			for i := 0; i < 4000 && complete == nil; i++ {
+				h.Step(1)
+				for _, e := range rc.facts {
+					switch ev := e.(type) {
+					case event.OrderSupplyDelivered:
+						deliveries = append(deliveries, ev)
+					case event.OrderProgress:
+						if ev.Progress.Request == 83 && ev.Progress.Stage == "completed" {
+							v := ev.Progress
+							complete = &v
+						}
+					}
+				}
+				rc.facts = nil
+			}
+			if complete == nil || complete.Dest == uint64(first) || complete.Request != 83 {
+				t.Fatalf("route terminal did not advance %+v", complete)
+			}
+			after, _ := game.S1MapFrames(rc.m()).Get(first)
+			if skip {
+				if len(deliveries) != 0 || after.Wood != before.Need {
+					t.Fatalf("skipped frame credited %+v", deliveries)
+				}
+			} else {
+				if len(deliveries) != 1 {
+					t.Fatalf("actual original delivery count %d", len(deliveries))
+				}
+				d := deliveries[0].Progress
+				if d.Stage != "delivered" || d.Provider != cmd.Provider || d.Request != cmd.Request || d.Pawn != uint64(id) || d.CommandX != cmd.X || d.CommandY != cmd.Y ||
+					d.DeliveredFrame != uint64(first) || d.DeliveredStack == 0 || d.DeliveredKind != "wood" || d.DeliveredCount <= 0 || d.DeliveredBefore != before.Wood ||
+					d.DeliveredAfter != after.Wood || d.DeliveredAfter-d.DeliveredBefore != d.DeliveredCount {
+					t.Fatalf("actual first delivery mismatch %+v frame=%+v", d, after)
+				}
+			}
+		})
 	}
 }

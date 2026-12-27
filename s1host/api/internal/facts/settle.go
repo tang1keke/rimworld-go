@@ -139,7 +139,7 @@ func (p *place) look() {
 		s.pawns = map[entity.EntityID]pawnState{}
 		p.On(func() {
 			for _, id := range p.roster(nil) {
-				s.pawns[id] = p.pawnState(id)
+				s.pawns[id] = p.pawnState(id, nil)
 			}
 		})
 	}
@@ -571,7 +571,7 @@ type pawnState struct {
 	pack       inventory.Pack
 }
 
-func (p *place) pawnState(id entity.EntityID) (s pawnState) {
+func (p *place) pawnState(id entity.EntityID, prev []inventory.Entry) (s pawnState) {
 	g, w := p.G, p.h.wants
 	if w.recreation {
 		if joy, ok := game.S1Joy(g)[id]; ok {
@@ -595,7 +595,12 @@ func (p *place) pawnState(id entity.EntityID) (s pawnState) {
 		s.tendDue = game.S1NeedsTending(g, id)
 	}
 	if w.pack {
-		s.pack.Items = slices.Clone(game.S1Pack(g, id).Items)
+		cur := game.S1Pack(g, id).Items
+		if prev != nil && slices.EqualFunc(prev, cur, samePackEntry) {
+			s.pack.Items = prev
+		} else {
+			s.pack.Items = slices.Clone(cur)
+		}
 	}
 	return s
 }
@@ -629,11 +634,16 @@ func (p *place) listed(id entity.EntityID) bool {
 }
 
 func (p *place) settlePawn(id entity.EntityID) {
-	if !p.listed(id) {
+	resident := slices.Contains(game.S1MapPawnIDs(p.M), id)
+	if !resident && !slices.Contains(game.S1MapRaiderIDs(p.M), id) {
 		return
 	}
 	was, known := p.seen.pawns[id]
-	now := p.pawnState(id)
+	var prevPack []inventory.Entry
+	if known {
+		prevPack = was.pack.Items
+	}
+	now := p.pawnState(id, prevPack)
 	p.seen.pawns[id] = now
 	if !known {
 		return
@@ -644,7 +654,6 @@ func (p *place) settlePawn(id entity.EntityID) {
 	if raids && !record.Leaving && (!placed || facet.Fogged(p.M, pos.X, pos.Y)) {
 		return
 	}
-	resident := slices.Contains(game.S1MapPawnIDs(p.M), id)
 	present := placed && game.S1Names(p.G).Has(id) && game.S1Vital(p.G).Has(id)
 	tell := func(verb event.Kind) {
 		h.queue.PawnLife(event.PawnLife{Metadata: p.meta(), Verb: verb, PawnID: uint64(id)})
