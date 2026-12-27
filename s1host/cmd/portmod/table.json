@@ -1,0 +1,373 @@
+{
+  "target": "rimworld-go/api/internal/facet",
+  "host": [
+    "^native_",
+    "^behavior_",
+    "^mining_projection\\.go$"
+  ],
+  "hooks": [
+    "^observe[A-Z]",
+    "^capture[A-Z]",
+    "^markObservation",
+    "^markNative",
+    "^invalidate(Observation|Native|WorkFood)",
+    "^notifyObservation",
+    "^ensureObservation",
+    "^before[A-Z]",
+    "^bracketObservation",
+    "^observation[A-Z].*(Write|Writes|Written|Changed)$"
+  ],
+  "packages": {
+    "rimworld-go/internal/application/game/behavior": {
+      "to": "rimworld-go/pkg/behavior"
+    },
+    "rimworld-go/internal/domain/sim/event": {
+      "to": "rimworld-go/pkg/event"
+    },
+    "rimworld-go/internal/application/game/haul/read": {
+      "to": "rimworld-go/api/internal/haulread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/combat/read": {
+      "to": "rimworld-go/api/internal/combatread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/craft/read": {
+      "to": "rimworld-go/api/internal/craftread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/prison/read": {
+      "to": "rimworld-go/api/internal/prisonread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/roster/read": {
+      "to": "rimworld-go/api/internal/rosterread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/travel/read": {
+      "to": "rimworld-go/api/internal/travelread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/worldpawn/read": {
+      "to": "rimworld-go/api/internal/worldpawnread",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/lister": {
+      "to": "rimworld-go/api/internal/lister",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/nativeview": {
+      "to": "rimworld-go/api/internal/nativeview",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/workfacts": {
+      "to": "rimworld-go/api/internal/workfacts",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/facts": {
+      "to": "rimworld-go/api/internal/facts",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/combatjournal": {
+      "to": "rimworld-go/api/internal/combatjournal",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/historyjournal": {
+      "to": "rimworld-go/api/internal/historyjournal",
+      "move": true
+    },
+    "rimworld-go/internal/application/behaviorhost": {
+      "to": "rimworld-go/api/behaviorhost",
+      "move": true
+    },
+    "rimworld-go/internal/adapters/outbound/wasmhost": {
+      "to": "rimworld-go/api/internal/wasm",
+      "move": true
+    },
+    "rimworld-go/internal/adapters/outbound/wasmhost/wasmrewrite": {
+      "to": "rimworld-go/api/internal/wasm/wasmrewrite",
+      "move": true
+    },
+    "rimworld-go/pkg/wasmhost": {
+      "to": "rimworld-go/api/wasmhost",
+      "move": true
+    },
+    "rimworld-go/api/headless": {
+      "to": "rimworld-go/api/headless",
+      "move": true
+    },
+    "rimworld-go/internal/application/game/gameview": {
+      "to": "rimworld-go/internal/application/game"
+    },
+    "rimworld-go/internal/application/scripting": {
+      "to": "rimworld-go/api/scripting",
+      "move": true,
+      "files": [
+        "^(building_facts|dispatch|external_feed|external_port|queries_adapter|state|systems|world_adapter)\\.go$"
+      ]
+    },
+    "rimworld-go/internal/application/game/savefmt": {
+      "to": "rimworld-go/api/internal/hostsave",
+      "move": true,
+      "files": [
+        "^(trusted_modules|legacy)\\.go$"
+      ]
+    },
+    "rimworld-go/internal/domain/building/construction": {
+      "to": "rimworld-go/api/internal/hostbuild",
+      "move": true,
+      "files": [
+        "^architect\\.go$"
+      ]
+    }
+  },
+  "objects": {
+    "rimworld-go/internal/application/game/derive.CentiPoints": {
+      "to": "centiPoints"
+    },
+    "rimworld-go/internal/application/game/derive.CkAll": {
+      "to": "ckAll"
+    },
+    "rimworld-go/internal/application/game/derive.DousedIntensity": {
+      "to": "dousedIntensity"
+    },
+    "rimworld-go/internal/application/game/derive.FillDormantView": {
+      "to": "fillDormantView"
+    },
+    "rimworld-go/internal/application/game/derive.FootprintView": {
+      "to": "footprintView"
+    },
+    "rimworld-go/internal/application/game/derive.IsBody": {
+      "to": "isBody"
+    },
+    "rimworld-go/internal/application/game/derive.IsDiagonal": {
+      "to": "isDiagonal"
+    },
+    "rimworld-go/internal/application/game/derive.IsLightSource": {
+      "to": "isLightSource"
+    },
+    "rimworld-go/internal/application/game/derive.LeftFound": {
+      "to": "leftFound"
+    },
+    "rimworld-go/internal/application/game/derive.NoPriority": {
+      "to": "noPriority"
+    },
+    "rimworld-go/internal/application/game/derive.OreMetal": {
+      "to": "oreMetal"
+    },
+    "rimworld-go/internal/application/game/derive.SowMaxTemp": {
+      "to": "sowMaxTemp"
+    },
+    "rimworld-go/internal/application/game/derive.SowMinTemp": {
+      "to": "sowMinTemp"
+    },
+    "rimworld-go/internal/application/game/derive.WithID": {
+      "to": "withID"
+    },
+    "rimworld-go/internal/application/game/derive.WithoutID": {
+      "to": "withoutID"
+    },
+    "rimworld-go/internal/domain/building/construction.Building.Definition": {
+      "call": "{rimworld-go/internal/domain/building/construction}.DefOf($r.Kind)"
+    },
+    "rimworld-go/internal/domain/building/construction.Building.Footprint": {
+      "call": "{rimworld-go/internal/domain/building/construction}.Footprint($r.Kind, $r.Facing, $r.X, $r.Y)"
+    },
+    "rimworld-go/internal/domain/building/construction.Building.Key": {
+      "call": "$r.Kind.String()"
+    },
+    "rimworld-go/internal/domain/building/construction.Frame.Definition": {
+      "call": "{rimworld-go/internal/domain/building/construction}.DefOf($r.Kind)"
+    },
+    "rimworld-go/internal/domain/building/construction.Frame.Footprint": {
+      "call": "{rimworld-go/internal/domain/building/construction}.Footprint($r.Kind, $r.Facing, $r.X, $r.Y)"
+    },
+    "rimworld-go/internal/domain/building/construction.Frame.Key": {
+      "call": "$r.Kind.String()"
+    },
+    "rimworld-go/internal/domain/world/plant.Plant.Definition": {
+      "call": "{rimworld-go/internal/domain/world/plant}.DefOf($r.Species)"
+    },
+    "rimworld-go/internal/domain/world/plant.Plant.Key": {
+      "call": "$r.Species.String()"
+    }
+  },
+  "split": {
+    "Game.observationWorkFoodFields": "facet"
+  },
+  "splitConsts": "rimworld-go/pkg/modapi.ObservationFacet",
+  "leave": {
+    "Game.observationFields": "a slice calls its own reader",
+    "Game.observationFieldsSingle": "a slice calls its own reader"
+  },
+  "groups": [
+    {
+      "name": "journal",
+      "roots": [
+        "file:native_world_delta.go",
+        "file:native_observation_encode.go",
+        "file:native_observation_budget.go",
+        "file:native_observation_acquisition.go"
+      ]
+    },
+    {
+      "name": "stock",
+      "roots": [
+        "Game.observationItemFields",
+        "Game.observationMapStockFields",
+        "Game.observationFacilityStockStorageFields",
+        "Game.observationFacilityMaterialFields",
+        "Game.observationWorkFoodFields@ObservationFacetStockSource",
+        "file:behavior_stock_pages.go",
+        "file:behavior_native_haul.go",
+        "Game.BehaviorMaterialFacts"
+      ]
+    },
+    {
+      "name": "plants",
+      "roots": [
+        "Game.observationWorkFoodFields@ObservationFacetVisiblePlants",
+        "Game.observationWorkFoodFields@ObservationFacetFoodForage",
+        "Game.BehaviorWoodCutCensus",
+        "Game.BehaviorSelectedWoodRows",
+        "file:behavior_plant_census.go",
+        "file:native_observation_forage_continuity.go",
+        "file:native_observation_plant_roster.go",
+        "file:native_observation_selected_wood.go",
+        "file:native_observation_cultivation_scope.go"
+      ]
+    },
+    {
+      "name": "buildings",
+      "roots": [
+        "Game.observationWorkFoodFields@ObservationFacetConfiguration",
+        "file:native_observation_construction.go",
+        "file:native_observation_building_bills.go",
+        "file:behavior_construction.go",
+        "file:behavior_storage_config.go"
+      ]
+    },
+    {
+      "name": "cells",
+      "roots": [
+        "file:native_observation_masks.go",
+        "file:native_observation_home_reach.go",
+        "file:native_observation_home_distances.go",
+        "file:native_observation_mining_scope.go",
+        "file:native_observation_outdoor_ground.go",
+        "file:native_observation_resources.go",
+        "file:behavior_ground_facts.go",
+        "file:native_mining_candidates.go",
+        "file:behavior_mining_resources.go",
+        "nativeFacilityGroundSelection",
+        "Game.observationFacilityAreaFields"
+      ]
+    },
+    {
+      "name": "pawns",
+      "roots": [
+        "Game.observationWorkFoodFields@ObservationFacetFoodEaters",
+        "file:native_observation_roster.go",
+        "file:native_observation_operational_membership.go",
+        "file:native_observation_body_writer.go",
+        "file:native_observation_biography.go",
+        "file:behavior_native_pawn.go",
+        "file:behavior_pawn_snapshot.go",
+        "file:behavior_recreation_jobs.go",
+        "file:behavior_food_eaters.go",
+        "file:behavior_native_pawn_survival.go",
+        "file:behavior_native_schedule.go",
+        "file:behavior_pawn_roster.go"
+      ]
+    },
+    {
+      "name": "clinical",
+      "roots": [
+        "file:native_observation_clinical.go",
+        "file:behavior_pawn_clinical.go"
+      ]
+    },
+    {
+      "name": "work",
+      "roots": [
+        "Game.observationWorkFoodFields@ObservationFacetMapWork",
+        "Game.observationWorkFoodFields@ObservationFacetProduction",
+        "Game.observationWorkFoodFullFields"
+      ]
+    },
+    {
+      "name": "animals",
+      "roots": [
+        "file:behavior_animal_harvest.go",
+        "file:behavior_hunt_target_readiness.go"
+      ]
+    },
+    {
+      "name": "tactical",
+      "roots": [
+        "file:native_observation_tactical.go",
+        "file:native_observation_tactical_page.go",
+        "file:behavior_combat_evidence.go",
+        "file:behavior_combat_position.go",
+        "file:behavior_combat_step_floor.go"
+      ]
+    },
+    {
+      "name": "paths",
+      "roots": [
+        "file:behavior_pawn_paths.go",
+        "file:behavior_pawn_opinions.go",
+        "file:behavior_exit_access.go"
+      ]
+    },
+    {
+      "name": "placement",
+      "roots": [
+        "file:native_placement_access.go",
+        "file:behavior_placement_relation.go",
+        "file:behavior_power_plan_readiness.go",
+        "file:behavior_light_geometry.go",
+        "file:behavior_safe_sleep.go",
+        "file:native_observation_guest_care.go",
+        "nativeFacilityProbeSelection",
+        "nativeFacilityPlacementSelection"
+      ]
+    },
+    {
+      "name": "world",
+      "roots": [
+        "file:native_observation_world.go",
+        "file:native_observation_world_presence.go",
+        "file:native_observation_world_stash_scope.go",
+        "file:native_observation_trade.go",
+        "file:behavior_trade_order_readiness.go",
+        "file:behavior_trade_quote_selection.go",
+        "file:behavior_current_social.go"
+      ]
+    },
+    {
+      "name": "facts",
+      "roots": [
+        "package:rimworld-go/internal/application/game/facts"
+      ]
+    },
+    {
+      "name": "runner",
+      "roots": [
+        "package:rimworld-go/internal/application/behaviorhost"
+      ]
+    },
+    {
+      "name": "wasm",
+      "roots": [
+        "package:rimworld-go/internal/adapters/outbound/wasmhost"
+      ]
+    },
+    {
+      "name": "headless",
+      "roots": [
+        "package:rimworld-go/api/headless"
+      ]
+    }
+  ]
+}
