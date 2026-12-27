@@ -129,7 +129,8 @@ func (g *Game) followPlainOrder(id entity.EntityID, c command.Command) {
 
 // execOrder applies a move or prioritize order now; it returns why the
 // order couldn't start ("" when it did).
-func (g *Game) execOrder(id entity.EntityID, c *command.Command) string {
+func (g *Game) execOrder(id entity.EntityID, c *command.Command) (why string) { // s1
+	defer s1Ordered(g, id, &why) // s1
 	if !g.alive(id) || g.breaking(id) {
 		return ReasonIncapable
 	}

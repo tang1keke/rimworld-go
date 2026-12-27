@@ -40,15 +40,29 @@ type S1Fact struct {
 	Event  scripting.Event
 }
 
+// S1Due is a due command; Closed means that no open map takes it.
+type S1Due struct {
+	command.Command
+	Closed bool
+}
+
 // S1Host is the per-game host callback seam installed via UseS1Host. It is
 // never saved and never shared across games.
 type S1Host interface {
 	// EndTick runs once per tick after every map's phases, map flush and view
 	// reset, and before the clock advances.
 	EndTick(tick uint64)
-	// Command applies host command kinds (S1CommandKindBase..255) in queue
-	// order on the target map.
-	Command(mapID MapID, c command.Command)
+	// Due names the commands a map's command phase is about to take, with
+	// their envelopes and in queue order, among them those whose map is closed.
+	// Done ends that phase.
+	Due(cs []S1Due)
+	Done()
+	// Command is asked about every command before the core applies it, in queue
+	// order and on its map; true: the host has dealt with it. The core never
+	// applies a host kind (S1CommandKindBase..255) itself.
+	Command(mapID MapID, c command.Command) bool
+	// Ordered tells how an order of pawn id started: why is "" when it did.
+	Ordered(id entity.EntityID, why string)
 	// Fact receives attributed events emitted at their owners.
 	Fact(f S1Fact)
 	// Fatal runs before dieBy commits death; returning true averts the death
@@ -71,13 +85,36 @@ func s1EndTick(g *Game) {
 }
 
 func s1Command(g *Game, c command.Command) bool {
-	if c.Kind < S1CommandKindBase {
-		return false
+	h := g.scripts.s1
+	return h != nil && h.Command(MapID(g.mapState.id), c) || c.Kind >= S1CommandKindBase
+}
+
+func s1Nothing() {}
+
+// s1Due announces the commands the current map's phase takes; the result ends
+// the phase.
+func s1Due(g *Game) func() {
+	h := g.scripts.s1
+	if h == nil || g.cmds.Len() == 0 {
+		return s1Nothing
 	}
+	var due []S1Due
+	for _, c := range g.cmds.Items() {
+		if m := cmdMap(g, c); c.Tick <= uint64(g.clock.Now()) && (m == nil || m == g.mapState) {
+			due = append(due, S1Due{c, m == nil})
+		}
+	}
+	if due == nil {
+		return s1Nothing
+	}
+	h.Due(due)
+	return h.Done
+}
+
+func s1Ordered(g *Game, id entity.EntityID, why *string) {
 	if h := g.scripts.s1; h != nil {
-		h.Command(MapID(g.mapState.id), c)
+		h.Ordered(id, *why)
 	}
-	return true
 }
 
 func s1Fatal(g *Game, id entity.EntityID, cause health.Cause, killer entity.EntityID) bool {

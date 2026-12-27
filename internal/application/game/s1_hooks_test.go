@@ -42,7 +42,14 @@ func (h *recordingS1Host) EndTick(tick uint64) {
 	}
 }
 
-func (h *recordingS1Host) Command(mapID MapID, c command.Command) {
+func (h *recordingS1Host) Due([]S1Due)                     {}
+func (h *recordingS1Host) Done()                           {}
+func (h *recordingS1Host) Ordered(entity.EntityID, string) {}
+
+func (h *recordingS1Host) Command(mapID MapID, c command.Command) bool {
+	if c.Kind < S1CommandKindBase {
+		return false
+	}
 	h.commands = append(h.commands, struct {
 		mapID MapID
 		cmd   command.Command
@@ -50,6 +57,7 @@ func (h *recordingS1Host) Command(mapID MapID, c command.Command) {
 	if h.onCommand != nil {
 		h.onCommand(mapID, c)
 	}
+	return true
 }
 
 func (h *recordingS1Host) Fact(f S1Fact) {

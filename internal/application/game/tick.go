@@ -57,6 +57,7 @@ func (g *Game) phaseCommands() {
 		}
 		return commands.Drop // its map is closed
 	}
+	defer s1Due(g)() // s1
 	for _, c := range g.cmds.Take(uint64(g.clock.Now()), route) {
 		g.applyOne(c)
 	}
