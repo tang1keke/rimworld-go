@@ -30,6 +30,7 @@ import (
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
+	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/pawn/social"
 	"rimworld-go/internal/domain/pawn/trait"
 	"rimworld-go/internal/domain/sim/entity"
@@ -124,6 +125,8 @@ func S1IsLightSource(a0 construction.Kind) bool { return isLightSource(a0) }
 
 type S1ItemCounts = itemCounts
 
+func S1LastMealName(a0 *Game, a1 entity.EntityID) string { return lastMealName(a0, a1) }
+
 func S1LeftFound(a0 *item.Stack) bool { return leftFound(a0) }
 
 func S1MapByID(a0 *Game, a1 uint32) *mapState { return mapByID(a0, a1) }
@@ -208,9 +211,13 @@ func S1RoomStatsContents(v *roomStats) *room.Contents { return &v.contents }
 
 func S1SenseOf(a0 *Game) *sense.Sense { return senseOf(a0) }
 
+func S1SkillStateBios(v *skillState) map[entity.EntityID]pawngen.Pawn { return v.bios }
+
 func S1SkillStateContent(v *skillState) *Content { return &v.content }
 
 func S1SkillStateDiet(v *skillState) *diet.Book { return &v.diet }
+
+func S1SocialStateLogs(v *socialState) map[entity.EntityID][]socialLogEntry { return v.logs }
 
 const S1SolarMaxW = solarMaxW
 

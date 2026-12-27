@@ -12,6 +12,7 @@ import (
 	"rimworld-go/internal/application/game/letters"
 	gamequest "rimworld-go/internal/application/game/quest"
 	"rimworld-go/internal/domain/economy/item"
+	domainquest "rimworld-go/internal/domain/quest"
 	"rimworld-go/pkg/behavior"
 )
 
@@ -46,4 +47,15 @@ func (q QuestQueries) QuestIDs() iter.Seq[uint32] {
 			}
 		}
 	}
+}
+
+func (q QuestQueries) Quest(id uint32) (behavior.Quest, bool) {
+	if q.src.Root == nil || id == 0 {
+		return behavior.Quest{}, false
+	}
+	n, ok := q.src.Root.Get(domainquest.ID(id))
+	if !ok {
+		return behavior.Quest{}, false
+	}
+	return coreview.BehaviorQuest(q.src.Book, n, q.src.Letters), true
 }

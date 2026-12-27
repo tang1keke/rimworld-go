@@ -6,19 +6,24 @@
 package facet
 
 import (
+	"cmp"
 	"math"
 	"slices"
 
+	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/lister"
 	"rimworld-go/api/internal/worldpawnread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/store"
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/body"
+	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
@@ -26,6 +31,105 @@ import (
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 )
+
+// BehaviorTradeOrderReadiness reads bounded selected original native order
+// targets. It calls forcedJob exactly as Prioritize does, then runs the
+// original path search with the same forced area bypass as startJob. It
+// never starts the job, claims the target or changes an open session.
+func BehaviorTradeOrderReadiness(g *game.Game, pairs []behavior.TradeOrderPair) ([]behavior.TradeOrderReadiness, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || len(pairs) == 0 || len(pairs) > 32 {
+		return nil, false
+	}
+	seen := make(map[behavior.TradeOrderPair]bool, len(pairs))
+	for _, p := range pairs {
+		if p.Pawn == 0 || p.Target == 0 || p.Pawn == p.Target || seen[p] {
+			return nil, false
+		}
+		seen[p] = true
+	}
+	out := make([]behavior.TradeOrderReadiness, 0, len(pairs))
+	read := func() {
+		for _, p := range pairs {
+			out = append(out, tradeOrderReadiness(g, p))
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
+// BehaviorTradeQuoteSelection observes original Native TradeQuote results
+// without another market model. The visible identity checks deliberately
+// do not treat an unknown or fogged trader as a known refused candidate.
+func BehaviorTradeQuoteSelection(g *game.Game, requests []behavior.TradeQuoteRequest) ([]behavior.TradeQuoteResult, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || !behavior.ValidTradeQuoteRequests(requests) {
+		return nil, false
+	}
+	// Cache only inside this original read. Never retain state across K.
+	type pair struct{ buyer, trader entity.EntityID }
+	type input struct {
+		value tradeQuoteInput
+		ok    bool
+	}
+	type basisKey struct {
+		pair
+		gift bool
+	}
+	type reviewKey struct {
+		trader entity.EntityID
+		gift   bool
+	}
+	inputs := make(map[pair]input, len(requests))
+	reviews := make(map[reviewKey]string)
+	bases := make(map[basisKey]string, len(requests))
+	rows := make([]behavior.TradeQuoteResult, 0, len(requests))
+	for _, req := range requests {
+		row := behavior.TradeQuoteResult{TradeQuoteRequest: req}
+		buyer, trader := entity.EntityID(req.Buyer), entity.EntityID(req.Trader)
+		if visibleHomeResident(g, buyer) && (trader == 0 || visibleQuoteTrader(g, trader)) {
+			row.Known = true
+			k := pair{buyer, trader}
+			in, prepared := inputs[k]
+			if !prepared {
+				in.value, in.ok = quoteInput(g, buyer, trader)
+				inputs[k] = in
+			}
+			if !in.ok {
+				rows = append(rows, row)
+				continue
+			}
+			quote, ok := quoteFromInput(in.value, req.Offer, req.Gift)
+			row.Available = ok
+			if ok {
+				row.Quote = &quote
+				if !in.value.terms.Hostile {
+					key := basisKey{k, req.Gift}
+					basis, ready := bases[key]
+					if !ready {
+						basis = tradeQuoteBasis(g, buyer, trader, req.Gift, in.value)
+						bases[key] = basis
+					}
+					row.Basis = basis
+					rk := reviewKey{trader, req.Gift}
+					review, ready := reviews[rk]
+					if !ready {
+						review = tradeQuoteReviewBasis(g, trader, req.Gift, in.value)
+						reviews[rk] = review
+					}
+					row.ReviewBasis = review
+				}
+				if s := game.S1TradeStateSession(game.S1Trade(g)); s != nil && game.S1TradeSessionNegotiator(s) == buyer && game.S1TradeSessionTrader(s) == trader {
+					row.SessionMatch = true
+				}
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows, true
+}
 
 func visibleQuoteTrader(g *game.Game, trader entity.EntityID) bool {
 	if game.S1CaravanByTrader(game.S1Trade(g), trader) == nil || !game.S1Visitor(g, trader) {
@@ -36,6 +140,33 @@ func visibleQuoteTrader(g *game.Game, trader entity.EntityID) bool {
 }
 
 var nativeObsQuoteComputed = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Known")
+
+// Project only the requested TQ01 row and requested complete K2 families.
+// Reuse the original physical settlement preview and its existing public
+// Basis and ReviewBasis values. No new digest, census of offers, read cache,
+// session or grant. As with other Game-owned map reads, select the internal
+// map context for the duration of the read; never change g.view or ViewMap.
+func observationTradeQuoteFields(g *game.Game, m *game.S1MapState, req behavior.TradeQuoteRequest, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || game.S1MapId(m) != 0 {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsQuoteSelection != 0 {
+		fields["Buyer"], fields["Trader"], fields["Gift"], fields["Offer"] = req.Buyer, req.Trader, req.Gift, req.Offer
+	}
+	if mask&nativeObsQuoteComputed != 0 {
+		current := game.S1CurrentMap(g)
+		game.S1SetMap(g, m)
+		defer func() { game.S1SetMap(g, current) }()
+		rows, ok := BehaviorTradeQuoteSelection(g, []behavior.TradeQuoteRequest{req})
+		if ok && len(rows) == 1 && rows[0].Known {
+			r := rows[0]
+			fields["Known"], fields["Available"], fields["SessionMatch"] = r.Known, r.Available, r.SessionMatch
+			fields["Quote"], fields["Basis"], fields["ReviewBasis"] = r.Quote, r.Basis, r.ReviewBasis
+		}
+	}
+	return fields, len(fields) != 0
+}
 
 // PF67 requests are a global singleton. Their deadlines are absolute, so
 // advancing the clock without a queue mutation does not change the row.
@@ -49,9 +180,6 @@ func tradePendingAidViews(g *game.Game) []behavior.TradeRequestView {
 	}
 	return out
 }
-
-// PF67 session includes the native refusal reason, unlike PF68 quote.
-const nativeObsWorldTradeSession modapi.FamilyMask = 1 << 4
 
 // PF67 orbital includes ship presence, stock and actual purchased delivery rows.
 const nativeObsWorldTradeOrbital modapi.FamilyMask = 1 << 3
@@ -87,6 +215,79 @@ func (q *nativeWorldSelection) next(after uint64) (uint64, bool) {
 		return after + 1, true
 	}
 	return 0, false
+}
+
+func (q *nativeWorldSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || game.S1MapId(m) != 0 || id == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	fields := make(map[string]any)
+	if q.facet == modapi.ObservationFacetCaravanRoute {
+		if id != 1 {
+			return nil, false
+		}
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Member"], fields["Destination"] = q.member, q.destination
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			member := entity.EntityID(q.member)
+			present := visibleHomeResident(g, member) && game.S1Colonist(g, member)
+			if !present && game.S1WorldSt(g) != nil {
+				for _, caravan := range game.S1WorldStateCaravans(game.S1WorldSt(g)) {
+					if slices.Contains(caravan.C.Members, q.member) {
+						present = true
+						break
+					}
+				}
+			}
+			if _, _, located := worldLocation(g); present && located {
+				if p := game.S1WorldPlanet(g); p != nil && q.destination < p.TileCount() {
+					fields["Estimate"] = BehaviorCaravanRouteEstimate(g, q.member, q.destination)
+				}
+			}
+		}
+		return fields, len(fields) != 0
+	}
+	if id > uint64(len(q.pairs)) {
+		return nil, false
+	}
+	pair := q.pairs[id-1]
+	switch q.facet {
+	case modapi.ObservationFacetCommsPreview:
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Pawn"], fields["Target"] = pair.Pawn, pair.Target
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			rows, ok := BehaviorCommsPreviews(g, []behavior.TradeOrderPair{pair})
+			if ok && len(rows) == 1 && rows[0].Known {
+				fields["Known"], fields["Preview"] = rows[0].Known, rows[0].Preview
+			}
+		}
+	case modapi.ObservationFacetTradeOrderReadiness:
+		rows, ok := BehaviorTradeOrderReadiness(g, []behavior.TradeOrderPair{pair})
+		if !ok || len(rows) != 1 || !rows[0].Known {
+			return nil, false
+		}
+		row := rows[0]
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Pawn"], fields["Target"], fields["Order"] = row.Pawn, row.Target, row.Order
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			fields["Known"], fields["Ready"], fields["Reason"] = row.Known, row.Ready, row.Reason
+		}
+		if mask&nativeObsWorldTradeRoute != 0 {
+			fields["From"], fields["TargetCell"], fields["JobCell"], fields["End"], fields["Path"] = row.From, row.TargetCell, row.JobCell, row.End, row.Path
+		}
+		if mask&nativeObsWorldTradePreview != 0 {
+			fields["PreviewKnown"], fields["PreviewAvailable"] = row.PreviewKnown, row.PreviewAvailable
+		}
+	default:
+		return nil, false
+	}
+	return fields, len(fields) != 0
 }
 
 const (
@@ -132,6 +333,52 @@ func observationWorldPawnPresent(g *game.Game, id entity.EntityID) bool {
 		}
 	}
 	return true
+}
+
+func observationWorldPawnFields(g *game.Game, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if !observationWorldPawnPresent(g, entity.EntityID(id)) {
+		return nil, false
+	}
+	var parts worldpawnread.ProjectionParts
+	if mask&nativeObsWorldPawnWork != 0 {
+		parts |= worldpawnread.ProjectionWork
+	}
+	if mask&nativeObsWorldPawnGuard != 0 {
+		parts |= worldpawnread.ProjectionGuard
+	}
+	if mask&nativeObsWorldPawnHealth != 0 {
+		parts |= worldpawnread.ProjectionHealth
+	}
+	if mask&nativeObsWorldPawnPresence != 0 {
+		parts |= worldpawnread.ProjectionCaravan
+	}
+	if mask&nativeObsWorldPawnBiography != 0 {
+		parts |= worldpawnread.ProjectionBiography
+	}
+	row, ok := worldpawnread.ProjectOne(entity.EntityID(id), worldPawnReadHost{g}, parts)
+	if !ok {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsWorldPawnIdentity != 0 {
+		fields["WorldPawns.ID"], fields["WorldPawns.Name"], fields["WorldPawns.Colonist"], fields["WorldPawns.Prisoner"], fields["WorldPawns.Alive"], fields["WorldPawns.Faction"] = row.ID, row.Name, row.Colonist, row.Prisoner, row.Alive, row.Faction
+	}
+	if mask&nativeObsWorldPawnPresence != 0 {
+		fields["WorldPawns.State"], fields["WorldPawns.Stashed"], fields["WorldPawns.Holder"], fields["WorldPawns.CaravanID"], fields["WorldPawns.Map"], fields["WorldPawns.X"], fields["WorldPawns.Y"] = row.State, row.Stashed, row.Holder, row.CaravanID, row.Map, row.X, row.Y
+	}
+	if mask&nativeObsWorldPawnWork != 0 {
+		fields["WorldPawns.Native"] = row.Native
+	}
+	if mask&nativeObsWorldPawnGuard != 0 {
+		fields["WorldPawns.FatalGuardKnown"], fields["WorldPawns.FatalGuardMode"] = row.FatalGuardKnown, row.FatalGuardMode
+	}
+	if mask&nativeObsWorldPawnBiography != 0 {
+		fields["WorldPawns.BioKnown"], fields["WorldPawns.AgeDays"], fields["WorldPawns.BiologicalAgeRate"], fields["WorldPawns.TraitKeys"] = row.BioKnown, row.AgeDays, row.BiologicalAgeRate, row.TraitKeys
+	}
+	if mask&nativeObsWorldPawnHealth != 0 {
+		fields["WorldPawns.Health"] = row.Health
+	}
+	return fields, true
 }
 
 var nativeObsQuoteSelection = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Buyer")
@@ -185,6 +432,10 @@ func tradeRadioFacilities(g *game.Game) []behavior.TradeFacilityView {
 	return out
 }
 
+func tradeInventoryFromGoods(g *game.Game, stockpile, beacon store.TradeGoods) behavior.TradeInventoryView {
+	return behavior.TradeInventoryView{Stockpile: tradeStackViews(g, stockpile.Stacks()), StockpileCounts: coreview.TradeCountViews(game.S1SkillStateContent(game.S1Sk(g)).Items, stockpile.Counts()), Beacon: tradeStackViews(g, beacon.Stacks()), BeaconCounts: coreview.TradeCountViews(game.S1SkillStateContent(game.S1Sk(g)).Items, beacon.Counts())}
+}
+
 // CommsPreview projects the same native radio dialog before UseComms opens
 // a session. It reports the live faction action costs/refusals and orbital
 // call state; Comms* commands still revalidate when they are applied.
@@ -216,6 +467,25 @@ func CommsPreview(g *game.Game, operator, console entity.EntityID) (game.CommsVi
 	return v, true
 }
 
+func tradeStackViews(g *game.Game, stacks []trade.GiftStack) []behavior.TradeStackView {
+	out := make([]behavior.TradeStackView, 0, len(stacks))
+	book := game.S1SkillStateContent(game.S1Sk(g)).Items
+	for _, entry := range stacks {
+		st := entry.Stack
+		free := min(st.Qty, max(0, game.S1MapReserve(game.S1CurrentMap(g)).Free(entity.EntityID(entry.ID), st.Qty)))
+		out = append(out, behavior.TradeStackView{
+			ID: entry.ID, Kind: book.Name(st.Kind), KindID: uint8(st.Kind), Category: book.Category(st.Kind),
+			Building: coreview.BuildingKey(st.Building), BuildingID: st.Building, Qty: st.Qty,
+			FreeCount: free, ReservedCount: st.Qty - free, X: st.X, Y: st.Y,
+			UnitValue: book.StackValue(st), Stuff: coreview.ItemKey(book, st.Stuff),
+			Quality: int(st.Quality), Wear: st.Wear, Unclaimed: st.Unclaimed,
+			Reserved: free < st.Qty, GiftIndividual: trade.GiftIndividual(st),
+		})
+	}
+	slices.SortFunc(out, func(a, b behavior.TradeStackView) int { return cmp.Compare(a.ID, b.ID) })
+	return out
+}
+
 // tradeQuoteInput is the exact native input of the public quote. The item
 // book is frozen for a run. One bounded list may share the same input for
 // many different offers; no read opens a session or commits a settlement.
@@ -243,6 +513,72 @@ func quoteInput(g *game.Game, negotiator, trader entity.EntityID) (tradeQuoteInp
 		return tradeQuoteInput{}, false
 	}
 	return tradeQuoteInput{party: p, terms: game.S1TermsFor(g, negotiator, game.S1TradePartyF(&p)), book: game.S1SkillStateContent(game.S1Sk(g)).Items, goods: game.S1ColonyGoods(g, trader == 0)}, true
+}
+
+func quoteFromInput(in tradeQuoteInput, offer string, gift bool) (behavior.TradeQuote, bool) {
+	p := in.party
+	deltas, err := trade.DecodeOffer(in.book, offer)
+	if err != nil || gift && game.S1TradePartyF(&p) == nil {
+		return behavior.TradeQuote{Reject: game.ReasonOfferBroken}, true
+	}
+	terms := in.terms
+	if terms.Hostile {
+		return behavior.TradeQuote{}, false
+	}
+	if gift {
+		terms.Inspired = false
+	}
+	gd := in.goods
+	res, _, valid := trade.SettlePhysical(in.book, deltas, gd.Counts(), *game.S1TradePartyStock(&p), terms, gift, gd.Stacks())
+	if !valid {
+		return behavior.TradeQuote{Reject: game.ReasonOfferBroken}, true
+	}
+	q := behavior.TradeQuote{OK: res.OK(), Reject: res.Reject.String(), SilverCenti: res.SilverCenti, Silver: res.Silver, Goodwill: res.Goodwill}
+	for _, l := range res.Buy {
+		q.Buy = append(q.Buy, behavior.TradeCountView{Kind: in.book.Name(l.Kind), KindID: uint8(l.Kind), Qty: l.Qty})
+	}
+	for _, l := range res.Sell {
+		q.Sell = append(q.Sell, behavior.TradeCountView{Kind: in.book.Name(l.Kind), KindID: uint8(l.Kind), Qty: l.Qty})
+	}
+	return q, true
+}
+
+// The quote basis is a content fingerprint, not a signature. All of its
+// inputs are taken from the same native owner as quoteFromInput. A
+// continuation may compare it only with an authenticated earlier source
+// from the same world/lease/epoch and exact buyer/trader/gift tuple. The
+// final command must still revalidate the actual current quote and session.
+func tradeQuoteBasis(g *game.Game, buyer, trader entity.EntityID, gift bool, in tradeQuoteInput) string {
+	fields := tradeQuoteMarketFields(g, trader, gift, in)
+	fields["buyer"], fields["terms"] = buyer, in.terms
+	return tradeQuoteFingerprint("TQB1", fields)
+}
+
+// ReviewBasis represents all potential visible home-resident quote owners,
+// not just the requested window. Every buyer's native eligibility and actual
+// terms are captured from the same quote owner. It is independent of offer
+// and selected buyer, but deliberately not of trader, gift, or session.
+func tradeQuoteReviewBasis(g *game.Game, trader entity.EntityID, gift bool, in tradeQuoteInput) string {
+	type residentTerms struct {
+		ID       entity.EntityID
+		Eligible bool
+		Terms    trade.Terms
+	}
+	cohort := make([]residentTerms, 0, len(game.S1MapPawnIDs(game.S1CurrentMap(g))))
+	for _, id := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
+		if !visibleHomeResident(g, id) {
+			continue
+		}
+		row := residentTerms{ID: id}
+		if p, ok := quoteParty(g, id, trader); ok {
+			row.Eligible = true
+			row.Terms = game.S1TermsFor(g, id, game.S1TradePartyF(&p))
+		}
+		cohort = append(cohort, row)
+	}
+	fields := tradeQuoteMarketFields(g, trader, gift, in)
+	fields["cohort"] = cohort
+	return tradeQuoteFingerprint("TQC1", fields)
 }
 
 func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in tradeQuoteInput) map[string]any {
@@ -304,6 +640,43 @@ func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in 
 }
 
 type visitMemberReader struct{ g *game.Game }
+
+func (h visitMemberReader) Member(id entity.EntityID, departed bool) behavior.VisitMember {
+	g := h.g
+	mem := behavior.VisitMember{Present: game.S1OnMap(g, id) && !departed}
+	need, _ := game.S1Need(g).Get(id)
+	mem.Hunger, mem.Ate, mem.LastMeal = need.Hunger, game.S1AteAt(g)[id], game.S1LastMealName(g, id)
+	vital, ok := game.S1Vital(g).Get(id)
+	mem.Alive = ok && vital.Status != health.Dead
+	if p := game.S1PersonOf(g, id); p != nil && p.HasBio {
+		mem.Name, mem.AgeYears = game.S1PersonName(g, id), p.Bio.AgeYears()
+		for kind := range skill.NumSkills {
+			mem.Skills = append(mem.Skills, behavior.VisitSkill{
+				Key: kind.Key(), Level: p.Bio.Skills[kind].Level, Passion: uint8(p.Bio.Skills[kind].Passion),
+			})
+		}
+	}
+	if mem.Present {
+		j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		mem.Busy, mem.Strolling, mem.Eating = j.Active(), j.Kind == job.Visit, j.Kind.Eating()
+		mem.Carried = game.S1Care(g).Carry.Carrier(id) != 0
+		_, mem.MentalBreak = game.S1Breaks(g)[id]
+		if game.S1Visitor(g, id) {
+			pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+			if !game.S1Fogged(g, pos.X, pos.Y) {
+				mem.SocialKnown = true
+				mem.Relations = behaviorVisitRelations(g, id)
+				for _, letter := range game.S1Letters(g).List() {
+					if letter.Join == id && true {
+						mem.JoinLetterID = letter.ID
+						break
+					}
+				}
+			}
+		}
+	}
+	return mem
+}
 
 func worldLocation(g *game.Game) (planet.Params, int, bool) {
 	if game.S1HasSetup(g) && game.S1Ng1StateSetup(game.S1Ng(g)).World.Coverage > 0 {
@@ -388,6 +761,17 @@ func BehaviorCaravanRouteEstimate(g *game.Game, memberID uint64, destination int
 }
 
 type worldPawnReadHost struct{ g *game.Game }
+
+func (h worldPawnReadHost) Person(id entity.EntityID, biography bool) (worldpawnread.Person, bool) {
+	p, ok := h.personIdentity(id)
+	if !ok {
+		return p, false
+	}
+	if biography {
+		p.BioKnown, p.AgeDays, p.BiologicalAgeRate, p.TraitKeys = nativeBiography(h.g, id)
+	}
+	return p, true
+}
 
 func (h worldPawnReadHost) Work(id entity.EntityID) behavior.ResidentWork {
 	return BehaviorResidentWork(h.g, id)

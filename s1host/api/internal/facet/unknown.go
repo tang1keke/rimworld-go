@@ -12,10 +12,14 @@ import (
 // Unknown are the families of a facet that no reader can answer yet. A page
 // names them as unknown; their fields are never sent empty.
 func Unknown(facet modapi.FacetID) modapi.FamilyMask {
-	if facet == modapi.ObservationFacetBedDemand {
+	switch facet {
+	case modapi.ObservationFacetBedDemand:
 		// Nobody in the core looks for a cell that is safe to sleep in; that
 		// comes with the PR on cold and heat.
 		return nativeObservationFamily(facet, "SafeSleepDeficit")
+	case modapi.ObservationFacetTradeState:
+		// The host counts trade sessions in slice 22.
+		return nativeObservationFamily(facet, "Trade")
 	}
 	return 0
 }
