@@ -70,6 +70,10 @@ func S1EdgeDir(v *edge, a0 entity.EntityID) int { return v.dir(a0) }
 
 func S1EdgeFriend(v *edge) *[2]bool { return &v.friend }
 
+func S1EdgeHi(v *edge) entity.EntityID { return v.hi }
+
+func S1EdgeLo(v *edge) entity.EntityID { return v.lo }
+
 func S1EdgePair(v *edge) *social.Pair { return &v.pair }
 
 func S1EdgeRival(v *edge) *[2]bool { return &v.rival }
@@ -84,11 +88,15 @@ func S1FireStateFires(v *fireState) []fire.Fire { return v.fires }
 
 func S1FireStateRt(v *fireState) *fireRuntime { return &v.rt }
 
+func S1FireStateVer(v *fireState) uint64 { return v.ver }
+
 func S1FleetOf(a0 *Game) maps.Fleet { return fleetOf(a0) }
 
 type S1FogState = fogState
 
 func S1FogStateHidden(v *fogState) []uint64 { return v.hidden }
+
+func S1FogStateVer(v *fogState) uint64 { return v.ver }
 
 func S1FootprintView(a0 construction.Kind, a1 construction.Facing, a2 int, a3 int) (int, int, int, int, bool) {
 	return footprintView(a0, a1, a2, a3)
@@ -133,6 +141,8 @@ const S1MaxOperations = maxOperations
 func S1MealFor(a0 *Game, a1 entity.EntityID, a2 entity.EntityID) (entity.EntityID, int, int, bool) {
 	return mealFor(a0, a1, a2)
 }
+
+func S1NewCareBedsG(a0 *Game) *careBeds { return &careBeds{g: a0} }
 
 func S1NewDietEatersG(a0 *Game) *dietEaters { return &dietEaters{g: a0} }
 
@@ -206,6 +216,8 @@ func S1SkillStateContent(v *skillState) *Content { return &v.content }
 
 func S1SkillStateDiet(v *skillState) *diet.Book { return &v.diet }
 
+func S1SocialStateEdges(v *socialState) map[pairKey]*edge { return v.edges }
+
 const S1SolarMaxW = solarMaxW
 
 func S1StashCmp(a0 stashRec, a1 entity.EntityID) int { return stashCmp(a0, a1) }
@@ -235,6 +247,8 @@ func S1TradeStateAid(v *tradeState) []visit.Call { return v.aid }
 func S1TradeStateComms(v *tradeState) *commsSession { return v.comms }
 
 func S1TradeStateSession(v *tradeState) *tradeSession { return v.session }
+
+type S1TraderCaravan = traderCaravan
 
 func S1TraitsOf(a0 *Game) trait.Book { return traitsOf(a0) }
 

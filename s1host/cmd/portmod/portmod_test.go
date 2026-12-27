@@ -765,3 +765,35 @@ func behaviorD() int           { return 2 }
 	wantText(t, facet(files), "func BehaviorA", "func behaviorD")
 	wantNone(t, facet(files), "func behaviorB", "behaviorC")
 }
+
+func TestHandWrittenConstructorNeedsKeepAccessor(t *testing.T) {
+	t.Parallel()
+	p, _ := runFixture(t, tableFor("", "Game.BehaviorA"), map[string]string{reader: `package game
+
+func (g *Game) BehaviorA() int { return 1 }
+`}, nil)
+	dir := t.TempDir()
+	hand := filepath.Join(dir, "s1host/api/internal/facts")
+	if err := os.MkdirAll(hand, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := "package facts\n\nimport \"rimworld-go/internal/application/game\"\n\nfunc use(g *game.Game) int { return game.S1NewFinderG(g).Find(1) }\n"
+	if err := os.WriteFile(filepath.Join(hand, "use.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.readHand(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.close(); err != nil {
+		t.Fatal(err)
+	}
+	files, err := p.generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := files["internal/application/game/s1_port_other_gen.go"]
+	if other == nil {
+		t.Fatal("s1_port_other_gen.go was not generated")
+	}
+	wantText(t, other.text, "func S1NewFinderG(a0 *Game) *finder { return &finder{g: a0} }")
+}

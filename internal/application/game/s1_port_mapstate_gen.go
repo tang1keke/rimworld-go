@@ -15,6 +15,7 @@ import (
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/incident"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/area"
@@ -68,11 +69,15 @@ func S1MapId(v *mapState) uint32 { return v.id }
 
 func S1MapIdx(v *mapState) *indexes { return &v.idx }
 
+func S1MapIncidents(v *mapState) *incident.State { return &v.incidents }
+
 func S1MapItemIDs(v *mapState) []entity.EntityID { return v.itemIDs }
 
 func S1MapJobs(v *mapState) *component.Store[job.Record] { return v.jobs }
 
 func S1MapMines(v *mapState) map[[2]int]bool { return v.mines }
+
+func S1MapMinesVer(v *mapState) uint64 { return v.minesVer }
 
 func S1MapPawnIDs(v *mapState) []entity.EntityID { return v.pawnIDs }
 
@@ -103,6 +108,8 @@ func S1MapRoomDirty(v *mapState) bool { return v.roomDirty }
 func S1MapRoomGrid(v *mapState) []int { return v.roomGrid }
 
 func S1MapRooms(v *mapState) []roomStats { return v.rooms }
+
+func S1MapSmooths(v *mapState) map[[2]int]bool { return v.smooths }
 
 func S1MapStacks(v *mapState) *component.Store[item.Stack] { return v.stacks }
 

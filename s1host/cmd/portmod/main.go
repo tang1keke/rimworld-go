@@ -70,7 +70,8 @@ func run(oldDir, newDir, tab, report string, doWrite, clean bool, slicesWanted [
 	}
 	new, err := load(source{newDir, []string{"./internal/application/...", "./internal/domain/...", "./internal/platform/pool",
 		"./internal/adapters/outbound/wasmhost", "./pkg/..."}},
-		source{filepath.Join(newDir, "s1host/pkg"), []string{"./behavior", "./modapi", "./event", "./diag"}})
+		source{filepath.Join(newDir, "s1host/pkg"), []string{"./behavior", "./modapi", "./event", "./diag"}},
+		source{filepath.Join(newDir, "s1host/api"), []string{"./internal/observe"}})
 	if restoreErr := oldGen.restore(); err == nil {
 		err = restoreErr
 	}
@@ -297,6 +298,8 @@ func (p *port) readHand(newDir string) error {
 	for _, k := range sortedKeys(p.moved) {
 		targets = append(targets, p.moved[k])
 	}
+	// Written by hand, but they too say which parts of the core have to open.
+	targets = append(targets, "rimworld-go/api/internal/watch", "rimworld-go/api/internal/observe", "rimworld-go/api/internal/facts")
 	for _, path := range targets {
 		found := map[string]bool{}
 		p.hand[path] = found
@@ -507,6 +510,10 @@ func (p *port) generate() (map[string]*written, error) {
 			p.accessorOf(gamePath + ".Game.mapState").use(p.needed[k])
 		case o != nil:
 			if a := p.accessorOf(p.new.key(o)); a != nil {
+				a.use(p.needed[k])
+			}
+		default:
+			if a := p.neededConstructor(k); a != nil {
 				a.use(p.needed[k])
 			}
 		}

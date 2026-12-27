@@ -72,7 +72,9 @@ func load(sources ...source) (*tree, error) {
 		}
 	}
 	for _, p := range order {
-		if q := t.pkgs[p]; q.own && len(q.errs) > 0 {
+		// What the host wrote by hand needs the generated files, which are set
+		// aside now: checkFiles looks at it with the new ones.
+		if q := t.pkgs[p]; q.own && !strings.HasPrefix(p, ownPrefix+"api/") && len(q.errs) > 0 {
 			return nil, fmt.Errorf("%s does not type-check: %s", p, q.errs[0])
 		}
 	}

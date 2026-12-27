@@ -279,6 +279,83 @@ func (p *port) constructor(t *types.TypeName, fields []string) *accessor {
 	})
 }
 
+// neededConstructor resolves a constructor name used by a hand-written file.
+func (p *port) neededConstructor(k string) *accessor {
+	if p.taken[k] {
+		return nil
+	}
+	dot := strings.LastIndex(k, ".")
+	if dot <= 0 {
+		return nil
+	}
+	pkgPath, name := k[:dot], k[dot+1:]
+	if !strings.HasPrefix(name, "S1New") {
+		return nil
+	}
+	rest := strings.TrimPrefix(name, "S1New")
+	pkgPrefix := pkgPath + "."
+	for _, key := range sortedKeys(p.new.byKey) {
+		if !strings.HasPrefix(key, pkgPrefix) || strings.Contains(key[len(pkgPrefix):], ".") {
+			continue
+		}
+		tn, ok := p.new.byKey[key].(*types.TypeName)
+		if !ok || tn.Exported() || tn.IsAlias() {
+			continue
+		}
+		if named, ok := tn.Type().(*types.Named); ok && named.TypeParams().Len() > 0 {
+			continue
+		}
+		st, ok := tn.Type().Underlying().(*types.Struct)
+		if !ok {
+			continue
+		}
+		prefix := title(tn.Name())
+		if !strings.HasPrefix(rest, prefix) {
+			continue
+		}
+		if fields, ok := matchStructFields(st, strings.TrimPrefix(rest, prefix)); ok {
+			return p.constructor(tn, fields)
+		}
+	}
+	return nil
+}
+
+func matchStructFields(st *types.Struct, rest string) ([]string, bool) {
+	if rest == "" {
+		return nil, true
+	}
+	var fields []string
+	used := map[int]bool{}
+	var walk func(string) bool
+	walk = func(s string) bool {
+		if s == "" {
+			return true
+		}
+		for i := range st.NumFields() {
+			if used[i] {
+				continue
+			}
+			f := st.Field(i)
+			part := title(f.Name())
+			if !strings.HasPrefix(s, part) {
+				continue
+			}
+			used[i] = true
+			fields = append(fields, f.Name())
+			if walk(strings.TrimPrefix(s, part)) {
+				return true
+			}
+			fields = fields[:len(fields)-1]
+			used[i] = false
+		}
+		return false
+	}
+	if walk(rest) {
+		return fields, true
+	}
+	return nil, false
+}
+
 // setMap is the one write a reader may do: which map is current.
 func (p *port) setMap() *accessor {
 	return p.accessor(gamePath+".Game.mapState=", gamePath, "S1SetMap", "game", func(a *accessor) {
