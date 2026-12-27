@@ -55,6 +55,9 @@ type table struct {
 	Bring []string `json:"bring"`
 	Below string   `json:"below"`
 	Stay  []string `json:"stay"` // patterns of old objects that never move, whatever Host and Bring say
+	// Renumbered are patterns of constants whose number may be another one
+	// now: only their names count.
+	Renumbered []string `json:"renumbered"`
 	// Types spells an old type the way the new tree does: "*<path>.Set" -> "map[[2]int]bool".
 	Types map[string]string `json:"types"`
 	// Judged says, per old function whose body differs, what was decided by
@@ -70,6 +73,7 @@ type table struct {
 	Groups      []group           `json:"groups"`
 	host, hks   []*regexp.Regexp
 	bring, stay []*regexp.Regexp
+	renumbered  []*regexp.Regexp
 }
 
 func readTable(path string) (*table, error) {
@@ -107,6 +111,9 @@ func parseTable(b []byte) (*table, error) {
 		return nil, err
 	}
 	if c.stay, err = compile(c.Stay); err != nil {
+		return nil, err
+	}
+	if c.renumbered, err = compile(c.Renumbered); err != nil {
 		return nil, err
 	}
 	for k, r := range c.Packages {

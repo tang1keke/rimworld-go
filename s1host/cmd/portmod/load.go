@@ -116,12 +116,14 @@ func (t *tree) load(path string) (*pkg, error) {
 	if p := t.pkgs[path]; p != nil {
 		return p, nil
 	}
-	if t.meta[path] == nil && !isOwn(path) && len(t.dirs) > 0 {
-		if _, err := t.list(source{t.dirs[0], []string{path}}); err != nil {
-			return nil, err
-		}
+	var err error
+	for i := 0; i < len(t.dirs) && t.meta[path] == nil && !isOwn(path); i++ {
+		_, err = t.list(source{t.dirs[i], []string{path}})
 	}
 	l := t.meta[path]
+	if l == nil && err != nil {
+		return nil, err
+	}
 	if l == nil {
 		return nil, fmt.Errorf("package %s is not listed", path)
 	}

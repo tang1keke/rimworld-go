@@ -278,6 +278,10 @@ func S1Ng(v *Game) *ng1State { return &v.ng }
 
 func S1NoRegions(v *Game) bool { return v.noRegions() }
 
+func S1NoticePort(v *Game, a0 int, a1 int, a2 entity.EntityID, a3 string, a4 ...any) {
+	v.notice(a0, a1, a2, a3, a4...)
+}
+
 func S1OnMap(v *Game, a0 entity.EntityID) bool { return v.onMap(a0) }
 
 func S1OpBlocked(v *Game, a0 entity.EntityID, a1 entity.EntityID, a2 *body.Body, a3 body.Operation, a4 bool) (string, opFetch) {

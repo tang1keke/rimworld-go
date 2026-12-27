@@ -7,10 +7,13 @@ import (
 	"fmt"
 	"io"
 
+	"rimworld-go/api/behaviorhost"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/modding"
 	"rimworld-go/internal/domain/pawn/schedule"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/world/temperature"
+	"rimworld-go/pkg/modapi"
 )
 
 // Read-model and configuration aliases exposed to callers.
@@ -21,7 +24,11 @@ type (
 	Climate        = temperature.Climate
 )
 
-// Config describes a new game.
+// GameVersion is the version modules' Game compatibility is checked against.
+const GameVersion = "0.1.0"
+
+// Config describes a new game. Modules are all enabled, in the mod system's
+// load order.
 type Config struct {
 	Seed          uint64
 	Width, Height int
@@ -38,13 +45,45 @@ type Config struct {
 	Calendar CalendarPolicy
 	Climate  *Climate
 	// Pool runs path searches on shared worker lanes when non-nil.
-	Pool *Pool
+	Pool    *Pool
+	Modules []modapi.Module
 }
 
-// Session wraps one authoritative game.Game.
+// Session is one authoritative game and the runner of its modules.
 type Session struct {
-	g *game.Game
-	m game.S1Map
+	g       *game.Game
+	m       game.S1Map
+	run     *behaviorhost.Runner
+	journal []JournalEntry
+}
+
+// selection runs the modules through the mod system: the content and the
+// modules in load order.
+func selection(modules []modapi.Module) (game.Content, []modapi.Module, error) {
+	found, err := behaviorhost.Plugins(modules)
+	if err != nil {
+		return game.Content{}, nil, err
+	}
+	enabled := make([]string, len(found))
+	for i, p := range found {
+		enabled[i] = p.Manifest.ID
+	}
+	cat, problems := modding.Build(found, enabled, GameVersion)
+	for _, problem := range problems {
+		if !problem.Warn {
+			return game.Content{}, nil, fmt.Errorf("mods: %s", problem)
+		}
+	}
+	return behaviorhost.ContentOf(cat), behaviorhost.Selected(modules, cat.Order), nil
+}
+
+// open attaches the runner to g and wraps both.
+func open(g *game.Game, saved *behaviorhost.Saved, modules []modapi.Module) (*Session, error) {
+	run, err := behaviorhost.Attach(g, behaviorhost.Sources{}, saved, modules...)
+	if err != nil {
+		return nil, err
+	}
+	return &Session{g: g, m: game.S1MapOf(g), run: run}, nil
 }
 
 // New creates a new simulation session.
@@ -76,7 +115,12 @@ func New(cfg Config) (*Session, error) {
 		}
 		climate = &cl
 	}
+	content, selected, err := selection(cfg.Modules)
+	if err != nil {
+		return nil, err
+	}
 	gc := game.Config{
+		Content:  content,
 		Seed:     cfg.Seed,
 		Width:    cfg.Width,
 		Height:   cfg.Height,
@@ -142,11 +186,10 @@ func New(cfg Config) (*Session, error) {
 	if initSched != nil {
 		game.S1ApplyInitialSchedule(g, *initSched)
 	}
-	m := game.S1MapOf(g)
 	if needsPool && cfg.Pool != nil {
-		m.SetPool(cfg.Pool)
+		game.S1MapOf(g).SetPool(cfg.Pool)
 	}
-	return &Session{g: g, m: m}, nil
+	return open(g, nil, selected)
 }
 
 // Load restores a session from a saved game.
@@ -160,11 +203,10 @@ func LoadWithPool(r io.Reader, p *Pool) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
-	m := game.S1MapOf(g)
 	if p != nil {
-		m.SetPool(p)
+		game.S1MapOf(g).SetPool(p)
 	}
-	return &Session{g: g, m: m}, nil
+	return open(g, nil, nil)
 }
 
 // Step advances the simulation n ticks.
@@ -190,3 +232,47 @@ func (s *Session) Residents() []PawnView { return s.m.Residents() }
 
 // World is the home map's read model.
 func (s *Session) World() WorldView { return s.g.World() }
+
+// Failures are the providers' recorded failures.
+func (s *Session) Failures() []modapi.Failure { return s.run.Failures() }
+
+// CommandReceiptObservation is a copy of the result of a command.
+type CommandReceiptObservation = behaviorhost.CommandReceiptObservation
+
+// ObserveCommandReceipts calls fn with every result a provider is told, for
+// diagnosis only; nil stops it. fn must not change the session.
+func (s *Session) ObserveCommandReceipts(fn func(CommandReceiptObservation)) {
+	s.run.ObserveCommandReceipts(fn)
+}
+
+// ReadView is the read view a provider gets now. It is out of date after the
+// next step or command.
+func (s *Session) ReadView() modapi.ReadView { return s.run.ReadView() }
+
+// ModuleIDs are the core and the selected modules.
+func (s *Session) ModuleIDs() []string { return s.run.ModuleIDs() }
+
+// ModuleState is a copy of a module's own state.
+func (s *Session) ModuleState(id string) ([]byte, bool) { return s.run.ModuleState(id) }
+
+// SetModuleState replaces a module's own state.
+func (s *Session) SetModuleState(id string, data []byte) error { return s.run.SetModuleState(id, data) }
+
+// ProviderState is a copy of the state of provider id ("s1.colony").
+func (s *Session) ProviderState(id string) ([]byte, bool) { return s.run.ProviderState(id) }
+
+// SetProviderState replaces provider id's state. The journal keeps it, so that
+// a replay sets it at the same tick.
+func (s *Session) SetProviderState(id string, data []byte) error {
+	if err := s.run.SetProviderState(id, data); err != nil {
+		return err
+	}
+	s.journal = append(s.journal, JournalEntry{Tick: s.Tick(), Provider: id, State: append([]byte(nil), data...)})
+	return nil
+}
+
+// DeliverRecordedModInput hands the receiving provider of module an input that
+// the embedding application recorded for tick, see the runner.
+func (s *Session) DeliverRecordedModInput(module string, tick uint64, stage func() error) error {
+	return s.run.DeliverRecordedModInput(module, tick, stage)
+}

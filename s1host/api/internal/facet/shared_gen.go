@@ -19,6 +19,7 @@ import (
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/api/internal/powerplan"
 	"rimworld-go/api/internal/rosterread"
+	"rimworld-go/api/internal/visitread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/cadence"
 	"rimworld-go/internal/application/game/care"
@@ -53,10 +54,18 @@ import (
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/internal/domain/world/region"
+	"rimworld-go/internal/domain/world/roof"
 	"rimworld-go/internal/domain/world/terrain"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 )
+
+func visibleAnimalHarvest(g *game.Game, id entity.EntityID, a animal.State, visible bool) behavior.AnimalHarvestFacts {
+	if !visible || a.Dead() {
+		return behavior.AnimalHarvestFacts{}
+	}
+	return animalHarvestFacts(g, id, a)
+}
 
 // combatEvidenceRead is a synchronous native adapter, not a simulation.
 type combatEvidenceRead struct{ *game.Game }
@@ -751,6 +760,50 @@ func exitAccessWitness(g *game.Game, r behavior.PawnPathRequest, ids []uint64) b
 	return row
 }
 
+// boundHuntRefusal is the Native late-command gate for an explicit
+// single target. The caller chooses the target and expected mark count;
+// the old rectangle operation (Target==0) is not restricted by this gate.
+func boundHuntRefusal(g *game.Game, c behavior.Command) string {
+	if c.Target == 0 || c.X != c.X2 || c.Y != c.Y2 || c.Count < 0 {
+		return "hunt_target_shape"
+	}
+	id := entity.EntityID(c.Target)
+	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(id)
+	pos, located := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+	if !ok || !located || !observationEcologyAnimalVisible(game.S1CurrentMap(g), id, ok) || pos.X != c.X || pos.Y != c.Y || a.Dead() || a.Tame || a.Designated || a.TameMark {
+		return "hunt_target_changed"
+	}
+	if _, claimed := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(id); claimed {
+		return "hunt_target_reserved"
+	}
+	now := uint64(game.S1Clock(g).Now())
+	facts := observationHuntAnimal(g, id, a, pos, combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, id, now), a.Enraged(now), game.S1RevengePct(g, animal.DefOf(a.Species).Revenge), visibleAnimalHarvest(g, id, a, true))
+	if facts.Penned || facts.Bonded || facts.Hostile || facts.Manhunter || facts.Downed || facts.Mech || facts.Dormant || facts.Leaving || facts.Revenge != 0 || facts.TargetID != 0 || !facts.HarvestKnown || !facts.Edible || facts.Predator || facts.Explosive || facts.MeatPotential <= 0 {
+		return "hunt_target_unsafe"
+	}
+	occupied, marks := 0, 0
+	for _, other := range game.S1MapAnimalIDs(game.S1CurrentMap(g)) {
+		b, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(other)
+		p, positioned := game.S1MapPositions(game.S1CurrentMap(g)).Get(other)
+		if !ok || !positioned || game.S1Fogged(g, p.X, p.Y) {
+			continue
+		}
+		if p == pos {
+			occupied++
+		}
+		if b.Designated && !b.Tame {
+			marks++
+		}
+	}
+	if occupied != 1 {
+		return "hunt_target_cell_changed"
+	}
+	if marks != c.Count {
+		return "hunt_mark_count_changed"
+	}
+	return ""
+}
+
 // BehaviorMaterialFacts uses the existing native free-stock admission,
 // frame demand and delivery slots. Incoming shares remain separate from
 // actually delivered material, including every extra slot.
@@ -1405,6 +1458,29 @@ func behaviorPublicPawn(g *game.Game, id entity.EntityID, x, y int) bool {
 		slices.Contains(game.S1MapRaiderIDs(game.S1CurrentMap(g)), id) && (!game.S1IsRaider(g, id) || !game.S1Fogged(g, x, y))
 }
 
+// BehaviorItemsReadOnly returns the COMPLETE original Native ItemView rows
+// without letting a cold stack-temperature lookup rebuild saved RoomGrid,
+// roof or thermo state. ItemView.RotRate -> temperatureAt -> roomAt is an
+// actual original read writer on unsettled maps. The same detached Native
+// shadow already used for Pawn reads prevents a passive source observation
+// from changing Game.StateHash/Save while preserving all fields verbatim.
+func BehaviorItemsReadOnly(g *game.Game) []game.ItemView {
+	if g == nil || game.S1CurrentMap(g) == nil {
+		return nil
+	}
+	if !game.S1MapRoomDirty(game.S1CurrentMap(g)) && game.S1MapRoomGrid(game.S1CurrentMap(g)) != nil {
+		return BehaviorReadItems(g)
+	}
+	var result []game.ItemView
+	game.S1ReadRooms(g, func() { result = BehaviorReadItems(g) })
+	return result
+}
+
+func BehaviorReadItems(g *game.Game) []game.ItemView {
+	var counts game.S1ItemCounts
+	return game.S1AppendItemViews(g, nil, &counts)
+}
+
 // The power projection evaluates live generators, which may consult cold
 // room/roof facts. Keep that derived work on the existing detached shadow.
 func behaviorPowerNetsReadOnly(g *game.Game) (out []game.PowerNetView) {
@@ -2054,6 +2130,38 @@ func peerPackFoodNutrition(g *game.Game, donor entity.EntityID, mask []uint8) in
 	return n
 }
 
+// A rock can be removed when every affected constructed roof retains an
+// actual boundary or column within the Native roof support radius.
+func minePreservesRoofSupport(g *game.Game, x, y int) bool {
+	w, h := game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height()
+	const r = roof.SupportRange
+	cols := game.S1BuildingCells(g, construction.Column)
+	for ry := max(0, y-r); ry <= min(h-1, y+r); ry++ {
+		for rx := max(0, x-r); rx <= min(w-1, x+r); rx++ {
+			cell := game.S1RoofAt(g, rx, ry)
+			if cell&(roof.Built|roof.PlanBuild) == 0 || cell.Has(roof.Natural) {
+				continue
+			}
+			supported := false
+			for sy := max(0, ry-r); sy <= min(h-1, ry+r) && !supported; sy++ {
+				for sx := max(0, rx-r); sx <= min(w-1, rx+r); sx++ {
+					if sx == x && sy == y || game.S1MapMines(game.S1CurrentMap(g))[[2]int{sx, sy}] {
+						continue
+					}
+					if game.S1IsBoundary(g, sx, sy) || game.S1TileSetHas(cols, sy*w+sx) {
+						supported = true
+						break
+					}
+				}
+			}
+			if !supported {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // behaviorMiningFreeReachableStock projects currently usable physical stock.
 func behaviorMiningFreeReachableStock(g *game.Game, homeReachable []uint8) []behavior.MiningMaterialStock {
 	return haulread.FreeReachableStock(homeReachable, game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), game.S1SkillStateContent(game.S1Sk(g)).Items, mapSupplyHost{g})
@@ -2337,6 +2445,19 @@ func observationEcologyAnimalVisible(m *game.S1MapState, id entity.EntityID, pre
 	}
 	pos, positioned := game.S1MapPositions(m).Get(id)
 	return positioned && game.S1MapGrid(m).InBounds(pos.X, pos.Y) && !fogAt(game.S1MapFog(m), game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height(), pos.X, pos.Y)
+}
+
+// observationHuntAnimal is the one compact physical projection used by
+// both the visible census and an exact current selected hunt target.
+func observationHuntAnimal(g *game.Game, e entity.EntityID, a animal.State, p game.Position, hostile, manhunter bool, revenge int, harvest behavior.AnimalHarvestFacts) behavior.ObservationHuntAnimal {
+	return behavior.ObservationHuntAnimal{
+		ID: uint64(e), X: p.X, Y: p.Y, Species: a.Species.String(), Tame: a.Tame, TameMark: a.TameMark, Designated: a.Designated,
+		Penned: animal.Penned(&a), Bonded: a.Tame && (a.Master != 0 || a.Bond != 0),
+		Hostile: hostile, Manhunter: manhunter, Downed: a.Downed, Mech: animal.IsMech(a.Species),
+		Dormant: a.Dormant, Leaving: a.Leaving || a.Mode == animal.Leave, Revenge: revenge, TargetID: uint64(game.S1RageOf(g).ChaseTarget(a)),
+		HarvestKnown: harvest.HarvestKnown, Edible: harvest.Edible, Predator: harvest.Predator, Explosive: harvest.Explosive,
+		MeatKind: harvest.MeatKind, MeatPotential: harvest.MeatPotential,
+	}
 }
 
 var nativeObsLivestockIdentity = nativeObservationFamily(modapi.ObservationFacetLivestock, "Animals.ID")
@@ -2953,6 +3074,52 @@ func livestockBestHandler(g *game.Game) int {
 		}
 	}
 	return best
+}
+
+func behaviorVisitGroupsForMap(g *game.Game, mapID uint32) []behavior.VisitGroup {
+	if game.S1WorldSt(g) == nil || mapID != 0 {
+		return nil
+	}
+	return visitread.ProjectGroups(game.S1WorldStateVisitGroups(game.S1WorldSt(g)), game.S1WorldStateVisitors(game.S1WorldSt(g)), mapID, visitMemberReader{g})
+}
+
+type visitMemberReader struct{ g *game.Game }
+
+func (h visitMemberReader) Member(id entity.EntityID, departed bool) behavior.VisitMember {
+	g := h.g
+	mem := behavior.VisitMember{Present: game.S1OnMap(g, id) && !departed}
+	need, _ := game.S1Need(g).Get(id)
+	mem.Hunger, mem.Ate, mem.LastMeal = need.Hunger, game.S1AteAt(g)[id], game.S1LastMealName(g, id)
+	vital, ok := game.S1Vital(g).Get(id)
+	mem.Alive = ok && vital.Status != health.Dead
+	if p := game.S1PersonOf(g, id); p != nil && p.HasBio {
+		mem.Name, mem.AgeYears = game.S1PersonName(g, id), p.Bio.AgeYears()
+		for kind := range skill.NumSkills {
+			mem.Skills = append(mem.Skills, behavior.VisitSkill{
+				Key: kind.Key(), Level: p.Bio.Skills[kind].Level, Passion: uint8(p.Bio.Skills[kind].Passion),
+			})
+		}
+	}
+	if mem.Present {
+		j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		mem.Busy, mem.Strolling, mem.Eating = j.Active(), j.Kind == job.Visit, j.Kind.Eating()
+		mem.Carried = game.S1Care(g).Carry.Carrier(id) != 0
+		_, mem.MentalBreak = game.S1Breaks(g)[id]
+		if game.S1Visitor(g, id) {
+			pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+			if !game.S1Fogged(g, pos.X, pos.Y) {
+				mem.SocialKnown = true
+				mem.Relations = behaviorVisitRelations(g, id)
+				for _, letter := range game.S1Letters(g).List() {
+					if letter.Join == id && true {
+						mem.JoinLetterID = letter.ID
+						break
+					}
+				}
+			}
+		}
+	}
+	return mem
 }
 
 func whereKey(w game.S1Where) string {

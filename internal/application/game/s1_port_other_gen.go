@@ -296,3 +296,7 @@ func S1WorldStateQuests(v *worldState) *gamequest.Quests { return v.quests }
 func S1WorldStateSense(v *worldState) *sense.Sense { return v.sense }
 
 func S1WorldStateStashed(v *worldState) []stashRec { return v.stashed }
+
+func S1WorldStateVisitGroups(v *worldState) []visit.Group { return v.visitGroups }
+
+func S1WorldStateVisitors(v *worldState) []visit.Rec { return v.visitors }

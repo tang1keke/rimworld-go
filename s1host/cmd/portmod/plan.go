@@ -177,7 +177,17 @@ func (p *port) mapKey(o types.Object) string {
 		return p.c.Objects[best].To + k[len(best):]
 	}
 	if q := o.Pkg(); q != nil {
-		return p.mapPath(o) + strings.TrimPrefix(k, q.Path())
+		path, name := splitKey(k)
+		if path == q.Path() {
+			return p.mapPath(o) + "." + name
+		}
+		// A field that a type of another package took over with its definition.
+		if to := p.moved[path]; to != "" {
+			path = to
+		} else if r, ok := p.c.Packages[path]; ok && !r.Move {
+			path = r.To
+		}
+		return path + "." + name
 	}
 	return k
 }
@@ -218,7 +228,7 @@ func (p *port) resolve(o types.Object) (types.Object, *issue) {
 	case k == "":
 		return o, nil // a member of an unnamed type
 	case n == nil:
-		if p.c.Below != "" && strings.HasPrefix(mk, p.c.Below+".") || strings.HasPrefix(mk, p.c.Target+".") {
+		if p.c.Below != "" && strings.HasPrefix(mk, p.c.Below+".") || strings.HasPrefix(mk, p.c.Target+".") || p.handAway(o, mk) {
 			return o, nil // written by hand in the package code goes to
 		}
 		bad = &issue{Kind: missing, Old: shortKey(k), Detail: p.hint(o, mk)}
@@ -236,7 +246,7 @@ func (p *port) resolve(o types.Object) (types.Object, *issue) {
 			bad = &issue{Kind: kindOther, Old: shortKey(k), Detail: ok + ", now " + nk}
 		case ot != nt:
 			bad = &issue{Kind: typeOther, Old: shortKey(k), Detail: short(ot) + ", now " + short(nt)}
-		case ov != nv:
+		case ov != nv && !anyMatch(p.c.renumbered, shortKey(k)):
 			bad = &issue{Kind: valueOther, Old: shortKey(k), Detail: ov + ", now " + nv}
 		}
 	}
@@ -249,6 +259,23 @@ func (p *port) resolve(o types.Object) (types.Object, *issue) {
 	}
 	p.resolved[o] = resolution{n, bad}
 	return n, bad
+}
+
+// handAway: the table sends o to a name written by hand outside of the target
+// package.
+func (p *port) handAway(o types.Object, mk string) bool {
+	path, name := splitKey(mk)
+	return p.hand[path][name] && path != p.mapPath(o)
+}
+
+// splitKey divides "<package path>.<name>[.<member>]".
+func splitKey(k string) (path, name string) {
+	at := strings.LastIndex(k, "/") + 1
+	i := strings.Index(k[at:], ".")
+	if i < 0 {
+		return k, ""
+	}
+	return k[:at+i], k[at+i+1:]
 }
 
 func receiver(o types.Object) types.Type {
@@ -383,7 +410,17 @@ func (p *port) closure(g group) (map[*decl]bool, error) {
 					if r := p.c.Packages[path].files; r != nil && !anyMatch(r, p.old.t.pkgs[path].names[i]) {
 						continue
 					}
-					queue = append(queue, p.follow(p.old.t.pkgs[path], f, nil)...)
+					for _, n := range f.Decls {
+						if g, ok := n.(*ast.GenDecl); ok {
+							for _, s := range g.Specs {
+								if !p.specLeftOut(path, s) {
+									queue = append(queue, p.follow(p.old.t.pkgs[path], s, nil)...)
+								}
+							}
+						} else if !p.leftOut(p.old.t.pkgs[path], n) {
+							queue = append(queue, p.follow(p.old.t.pkgs[path], n, nil)...)
+						}
+					}
 				}
 			}
 			continue

@@ -427,6 +427,52 @@ func (g *Game) BehaviorA(x int) (fact.Row, bool) { return haulread.Row(x), deriv
 	wantText(t, files["s1host/api/haulread/read_gen.go"].text, "package haulread", `"rimworld-go/pkg/fact"`, "// Row is one row.")
 }
 
+func TestNumbersLeftOutNamesAndFieldsOfATakenDefinition(t *testing.T) {
+	t.Parallel()
+	extra := `"packages": {
+		"rimworld-go/internal/application/game/haul/read": {"to": "rimworld-go/api/haulread", "move": true},
+		"rimworld-go/internal/domain/fact": {"to": "rimworld-go/pkg/fact"},
+		"rimworld-go/internal/domain/note": {"to": "rimworld-go/pkg/note"}},
+		"renumbered": ["^domain/fact\\."],
+		"leave": {"application/game/haul/read.Old": "gone", "application/game/haul/read.Gone": "gone"},`
+	core := map[string]string{
+		"pkg/fact/fact.go": "package fact\n\ntype Row struct{ ID int }\n\nconst Kind = 200\n",
+		"pkg/note/note.go": "package note\n\nimport \"rimworld-go/pkg/fact\"\n\ntype Note fact.Row\n",
+	}
+	p, files := runFixture(t, tableFor(extra, "Game.BehaviorA"), map[string]string{
+		"internal/domain/fact/fact.go": "package fact\n\ntype Row struct{ ID int }\n\nconst Kind = 80\n",
+		"internal/domain/note/note.go": "package note\n\nimport \"rimworld-go/internal/domain/fact\"\n\ntype Note fact.Row\n",
+		"internal/application/game/haul/read/read.go": `package read
+
+import (
+	"rimworld-go/internal/domain/fact"
+	"rimworld-go/internal/domain/note"
+)
+
+func Old() int { return Gone }
+
+const (
+	Gone = 1
+	Kept = 2
+)
+
+func ID(n note.Note) int { return n.ID + fact.Kind + Kept }
+`,
+		reader: `package game
+
+import (
+	haulread "rimworld-go/internal/application/game/haul/read"
+	"rimworld-go/internal/domain/note"
+)
+
+func (g *Game) BehaviorA(n note.Note) int { return haulread.ID(n) }
+`}, core)
+	wantClean(t, p)
+	text := files["s1host/api/haulread/read_gen.go"].text
+	wantText(t, text, "n.ID + fact.Kind + Kept", "Kept = 2")
+	wantNone(t, text, "Old", "Gone")
+}
+
 func TestPartOfAPackageMovesAndCallsAreRewritten(t *testing.T) {
 	t.Parallel()
 	extra := `"packages": {"rimworld-go/internal/domain/item": {"to": "rimworld-go/api/hostitem", "move": true, "files": ["^extra"]}},
