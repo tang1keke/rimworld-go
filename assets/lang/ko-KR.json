@@ -1331,6 +1331,7 @@
   "Bills pick the ingredients closest to going off, wherever they are stored.": "제작 작업은 보관 위치와 관계없이 가장 먼저 상할 재료를 선택합니다.",
   "Bio": "인물 정보",
   "Biological age %d, chronological age %d: the body does not age in stasis": "생물학적 나이 %d세, 실제 나이 %d세: 동면 중에는 몸이 늙지 않습니다",
+  "Biological aging rate": "생물학적 노화 속도",
   "Biome": "생물군계",
   "Biomes": "생물군계",
   "Bisexual": "양성애자",

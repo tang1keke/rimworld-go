@@ -35,6 +35,7 @@ const (
 	Comfort           // sitting/lying comfort of furniture
 	RestEffectiveness // how fast sleeping on it restores rest
 	Beauty            // tile beauty contribution, thousandths of a beauty point
+	BiologicalAgeRate // permille; 0 stops biological ageing
 	NumStats
 )
 
@@ -83,6 +84,7 @@ var meta = [NumStats]struct {
 	Comfort:               {"Comfort", unitRate},
 	RestEffectiveness:     {"Rest effectiveness", unitRate},
 	Beauty:                {"Beauty", unitRate},
+	BiologicalAgeRate:     {"Biological aging rate", unitRate},
 }
 
 // Label is the display name of a stat.
@@ -97,8 +99,8 @@ func (id ID) Label() string {
 func Base() Sheet {
 	var s Sheet
 	for _, id := range []ID{WorkSpeed, MoveSpeed, HungerRate, RestRate, AimCooldown, LearnRate, RecreationRate,
-		SocialImpact, NegotiationAbility, TradePriceImprovement, ArrestSuccess, RestEffectiveness} {
-		s[id] = 1000
+		SocialImpact, NegotiationAbility, TradePriceImprovement, ArrestSuccess, RestEffectiveness, BiologicalAgeRate} {
+		s[id] = 1000 // original tuning
 	}
 	return s
 }

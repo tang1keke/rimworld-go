@@ -12,6 +12,7 @@ var keys = [NumStats]string{
 	SocialImpact: "social_impact", NegotiationAbility: "negotiation_ability",
 	TradePriceImprovement: "trade_price_improvement", ArrestSuccess: "arrest_success",
 	Comfort: "comfort", RestEffectiveness: "rest_effectiveness", Beauty: "beauty",
+	BiologicalAgeRate: "biological_age_rate",
 }
 
 // Key is the stable name ("work_speed"); "" for an unknown stat.

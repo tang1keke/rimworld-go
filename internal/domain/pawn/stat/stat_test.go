@@ -84,7 +84,29 @@ func TestFurnitureStats(t *testing.T) {
 			t.Fatalf("label %d = %q", id, id.Label())
 		}
 	}
-	if ArrestSuccess+1 != Comfort || Comfort+1 != RestEffectiveness || RestEffectiveness+1 != Beauty || Beauty+1 != NumStats {
+	if ArrestSuccess+1 != Comfort || Comfort+1 != RestEffectiveness || RestEffectiveness+1 != Beauty || Beauty+1 != BiologicalAgeRate || BiologicalAgeRate+1 != NumStats {
 		t.Fatal("append-only order")
+	}
+}
+
+func TestBiologicalAgeRateStat(t *testing.T) {
+	t.Parallel()
+	if got := Base()[BiologicalAgeRate]; got != 1000 {
+		t.Fatalf("default biological age rate = %d, want 1000", got)
+	}
+	if BiologicalAgeRate.Label() != "Biological aging rate" {
+		t.Fatalf("label = %q", BiologicalAgeRate.Label())
+	}
+	if BiologicalAgeRate.Key() != "biological_age_rate" {
+		t.Fatalf("key = %q", BiologicalAgeRate.Key())
+	}
+	if id, ok := ParseKey("biological_age_rate"); !ok || id != BiologicalAgeRate {
+		t.Fatalf("ParseKey = %v, %v", id, ok)
+	}
+	if got := Format(Mod{Stat: BiologicalAgeRate, Mul: 500}); got != "Biological aging rate -50%" {
+		t.Fatalf("Format mul = %q", got)
+	}
+	if got := Format(Mod{Stat: BiologicalAgeRate, Add: 1500}); got != "Biological aging rate +150%" {
+		t.Fatalf("Format add = %q", got)
 	}
 }
