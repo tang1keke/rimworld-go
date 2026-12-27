@@ -363,16 +363,22 @@ func (ms *Mechs) EMP(x, y int, d explosion.Def, now uint64) {
 		ms.recs[id] = r
 		a := ms.w.Animal(id)
 		a.Path, a.PathI = nil, 0
-		wake(&a, now)
+		Wake(&a, now)
 		ms.w.SetAnimal(id, a)
 	}
 }
 
-// wake rouses a dormant mechanoid: from now on it fights.
-func wake(a *animal.State, now uint64) {
-	if !a.Dormant {
-		return
+// Wake rouses a dormant mechanoid or hive insect (a vault's defender, a
+// hive's brood): from now on it hunts colonists and never calms down by
+// itself.
+func Wake(a *animal.State, now uint64) {
+	if a.Dormant {
+		rouse(a, now)
 	}
+}
+
+// rouse sets an insect or a guard, asleep or not, on the colony for good.
+func rouse(a *animal.State, now uint64) {
 	a.Dormant = false
 	a.Manhunter, a.Mode = HiveForever, animal.Attack
 	a.NextThink, a.NextDecide = now, now

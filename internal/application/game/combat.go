@@ -8,6 +8,7 @@ import (
 	"rimworld-go/internal/application/game/evlog"
 	"rimworld-go/internal/application/game/hit"
 	"rimworld-go/internal/application/game/quest"
+	"rimworld-go/internal/application/game/raid"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/attack"
@@ -74,10 +75,13 @@ func (g *Game) harm(target entity.EntityID, bl hit.Blow, by entity.EntityID, cau
 		g.woundAnimal(target, &a, dmg, kind, bl.Split, by, now) // animal_health.go (MED-09): a wound on its body
 		a.Attacker = by
 		was := rageOf(g).ChaseTarget(a)
-		g.wakeDormant(&a) // vault.go: a hurt vault sleeper wakes
+		raid.Wake(&a, now) // raid/mech.go: a hurt sleeper wakes
 		rageOf(g).Provoked(target, &a, by)
 		g.animalHurt(target, &a, by, now) // animal_needs.go: wakes it, then it fights back or runs
 		g.animals.Set(target, a)
+		if animal.DefOf(a.Species).Hive {
+			g.raid.Hives.Struck(target, now) // raid/nest.go: its whole brood hunts
+		}
 		if t := rageOf(g).ChaseTarget(a); t != 0 && t != was && !a.Dead() {
 			rageOf(g).NoteChase(target, t) // rage/chase.go: it turned on a colonist
 		}

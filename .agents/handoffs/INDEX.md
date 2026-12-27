@@ -117,6 +117,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | CBT-4-guard-attack-holds | An undrafted colonist's attack holds between foe scans | 2026-12-26 | [DEF.md](DEF.md#cbt-4-guard-attack-holds) |
 | CBT-5-explosions-and-combat-ui | Explosions and combat UI | 2026-10-30 | [DEF.md](DEF.md#cbt-5-explosions-and-combat-ui) |
 | CBT-10-prisoner-state | Prisoner state's escape behaviour was already live (CBT-4); proved through the tick and ticked | 2026-11-25 | [DEF.md](DEF.md#cbt-10-prisoner-state) |
+| CBT-11-hive-brood-guard | A hive's brood guards its hive instead of hunting the whole map | 2026-12-26 | [DEF.md](DEF.md#cbt-11-hive-brood-guard) |
 | CBT-269-animal-split-room | An animal's split blow stops at its own hit points, not the body's lost-part total | 2026-11-24 | [DEF.md](DEF.md#cbt-269-animal-split-room) |
 | CBT-269-core-placement-accounting | Reconcile upstream owner-room split accounting with physical placements | 2026-11-25 | [DEF.md](DEF.md#cbt-269-core-placement-accounting) |
 | CBT-272-dedupe-loss-damage | One loop for body damage and the animal death rule | 2026-11-23 | [DEF.md](DEF.md#cbt-272-dedupe-loss-damage) |

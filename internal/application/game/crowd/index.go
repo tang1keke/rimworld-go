@@ -199,6 +199,21 @@ func (ix *Index) Nearest(h Host, x, y, r int, kinds uint8, keep func(id entity.E
 	return best.id, best.x, best.y, best.id != 0
 }
 
+// Any reports whether a creature of a kind in kinds within Chebyshev
+// radius r of (x, y) passes keep, stopping at the first that does.
+func (ix *Index) Any(h Host, x, y, r int, kinds uint8, keep func(id entity.EntityID, x, y int) bool) bool {
+	check, found := h.SelfCheck(), false
+	ix.each(h, x, y, r, func(e Entry) bool {
+		px, py, _, ok := match(h, e, x, y, r, kinds)
+		found = ok && keep(e.ID, px, py)
+		return !found
+	})
+	if check {
+		ix.verify(h, x, y, r, kinds, "Any")
+	}
+	return found
+}
+
 // Within calls fn, in ascending id order, for every creature of a kind in
 // kinds within Chebyshev radius r of (x, y).
 func (ix *Index) Within(h Host, x, y, r int, kinds uint8, fn func(id entity.EntityID, x, y int)) {

@@ -22,6 +22,11 @@ import (
 // marks it at once (no search), the animal waits, and on its next look it
 // takes any reachable foe instead (TestUnreachableFoeIsSkipped).
 //
+// A hive insect roused by an intruder looks only at foes on its hive's
+// ground (Fight.Guards); a struck one, or one with no hive, at the map. The
+// ground is asked for only when it chooses, so it may follow a foe off it
+// until its next look, which drops the foe with its path and its bash.
+//
 // Hysteresis: the foe is locked (Memory.Lock); it switches only when the
 // foe is gone, or when, once lockTicks have passed since the lock, another
 // is retargetMargin tiles closer (TestManhunterRetargetNoFlap). A rage
@@ -43,10 +48,16 @@ func foeRings() [4]int { return [4]int{12, 32, 96, 1 << 14} }
 const foeKinds = Pawns | Raiders | Animals
 
 // isFoe keeps a foe of enraged animal s.Self: a standing person, or a
-// living, standing tame animal other than itself.
+// living, standing tame animal other than itself, on the ground s.Self
+// keeps to.
 func isFoe(s Sight, o entity.EntityID) bool {
 	if o == s.Self || o == 0 {
 		return false
+	}
+	if s.Reach > 0 {
+		if p := s.R.pos(o); weapon.Distance(p.X, p.Y, s.Post.X, s.Post.Y) > s.Reach {
+			return false
+		}
 	}
 	if a, ok := s.R.h.Animal(o); ok {
 		if a.Dead() || a.Downed || a.Dormant {
@@ -94,15 +105,15 @@ func breachableFoe(s Sight, o entity.EntityID) bool {
 	return r.ReachesFoe(true, r.pos(s.Self), r.pos(o))
 }
 
-// pickFoe is the nearest foe id at pos can reach, else (a door breaker)
-// the nearest it could reach through doors, else the nearest at all (0:
-// none on the map); reach reports one of the first two.
-func pickFoe(r *Rage, id entity.EntityID, pos Pos, now uint64) (f entity.EntityID, reach bool) {
-	s := Sight{R: r, Self: id, Now: now, Keep: reachableFoe}
+// pickFoe is the nearest foe s.Self at pos can reach, else (a door
+// breaker) the nearest it could reach through doors, else the nearest at
+// all (0: none it hunts); reach reports one of the first two.
+func pickFoe(r *Rage, s Sight, pos Pos) (f entity.EntityID, reach bool) {
+	s.Keep = reachableFoe
 	if f = nearestFoe(r, pos, s, true); f != 0 {
 		return f, true
 	}
-	if me, ok := r.h.Animal(id); ok && !me.Tame && !animal.DefOf(me.Species).Hive {
+	if me, ok := r.h.Animal(s.Self); ok && !me.Tame && !animal.DefOf(me.Species).Hive {
 		s.Keep = breachableFoe
 		if f = nearestFoe(r, pos, s, true); f != 0 {
 			return f, true
@@ -138,13 +149,22 @@ func (r *Rage) ThinkManhunter(id entity.EntityID, a *animal.State, now uint64) b
 		return false
 	}
 	look := (now+uint64(id))%animal.DecideEvery == 0
-	if !isFoe(Sight{R: r, Self: id}, a.Target) {
+	s := Sight{R: r, Self: id, Now: now}
+	held := isFoe(s, a.Target)
+	if (look || !held && a.Mode == animal.Attack) && animal.DefOf(a.Species).Hive {
+		s.Post.X, s.Post.Y, s.Reach = r.h.Guards(id, a.Manhunter)
+		if held && !isFoe(s, a.Target) { // off its ground: the chase ends, way and bash with it
+			held, a.Path, a.PathI = false, nil, 0
+			r.m.Forget(id)
+		}
+	}
+	if !held {
 		a.Target = 0
 		if a.Mode == animal.Attack || look { // a foe just fell: look at once; nobody about: on the decision beat
-			retarget(r, id, a, now)
+			retarget(r, s, a)
 		}
 	} else if look && (now >= r.m.Lock[id].Until || r.m.unreachable(id, a.Target, now)) {
-		closer(r, id, a, now)
+		closer(r, s, a)
 	}
 	if a.Target == 0 {
 		a.Mode = animal.Wander
@@ -154,9 +174,10 @@ func (r *Rage) ThinkManhunter(id entity.EntityID, a *animal.State, now uint64) b
 	return true
 }
 
-// retarget locks the nearest foe (pickFoe) for animal id.
-func retarget(r *Rage, id entity.EntityID, a *animal.State, now uint64) {
-	a.Target, _ = pickFoe(r, id, r.pos(id), now)
+// retarget locks the nearest foe (pickFoe) for animal s.Self.
+func retarget(r *Rage, s Sight, a *animal.State) {
+	id, now := s.Self, s.Now
+	a.Target, _ = pickFoe(r, s, r.pos(id))
 	if a.Target != 0 {
 		a.Path, a.PathI = nil, 0
 		r.m.lock(id, Lock{Foe: a.Target, Until: now + lockTicks})
@@ -166,12 +187,13 @@ func retarget(r *Rage, id entity.EntityID, a *animal.State, now uint64) {
 	}
 }
 
-// closer switches animal id to another foe retargetMargin tiles closer
+// closer switches animal s.Self to another foe retargetMargin tiles closer
 // than its own, if there is one, or to any reachable one while its own is
 // marked unreachable (bash.go).
-func closer(r *Rage, id entity.EntityID, a *animal.State, now uint64) {
+func closer(r *Rage, s Sight, a *animal.State) {
+	id, now := s.Self, s.Now
 	pos := r.pos(id)
-	f, reach := pickFoe(r, id, pos, now)
+	f, reach := pickFoe(r, s, pos)
 	if f == 0 || f == a.Target {
 		return
 	}

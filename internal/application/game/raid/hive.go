@@ -14,7 +14,8 @@ import (
 // hive insects break out of the rock face nearest the colony (or come in
 // at a map edge when there is no rock). They are hostile from the moment
 // they appear and stay so: they hunt colonists like manhunters, never
-// flee, are never tamed, and their rage never runs out.
+// flee, are never tamed, and their rage never runs out. A swarm with a hive
+// is its brood and guards it instead (nest.go).
 
 const (
 	hiveMin = 3
@@ -122,7 +123,11 @@ func (hv *Hives) swarm(fallback bool) bool {
 				brutes++
 			}
 			a := hv.w.Animal(id)
-			a.Manhunter, a.Mode = HiveForever, animal.Attack
+			if nested {
+				a.Dormant = true // guards its hive (nest.go)
+			} else {
+				a.Manhunter, a.Mode = HiveForever, animal.Attack
+			}
 			hv.w.SetAnimal(id, a)
 			spawned++
 			brood = append(brood, id)

@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/domain/animal"
+	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/mathx"
@@ -22,6 +23,19 @@ import (
 // live on). How often a hive breeds and spreads is not published:
 // hiveBreedEvery, hiveSpreadEvery and hiveBrood are original tuning.
 // The brood waits dormant (the animal brain leaves it be) until woken.
+//
+// Guarding. wiki: Infestation: a colonist within 10 tiles of the hive
+// rouses its brood, which takes on only foes within hiveAggro + hiveRelease
+// of it and lets go once no colonist is (hysteresis:
+// TestHiveBroodFightsIntruderNoFlap). A blow on the hive or on one of its
+// insects sends the brood after the colonists wherever they are, until it
+// has taken no blow and seen nobody within 100 tiles for hiveAnger. Then it
+// walks home and lies dormant again. The brood
+// of a destroyed hive hunts for a day, then wanders like any animal. An
+// insect's Manhunter deadline tells the two apart: HiveForever against an
+// intruder (each look decides), a tick that passes once struck. That tick
+// is one look past hiveAnger, so a look always ends the hunt, never the
+// clock between two: whoever came into sight since the last look counts.
 
 // Nest is what hive mounds need from the game (value only).
 type Nest interface {
@@ -32,6 +46,9 @@ type Nest interface {
 	InfestationWeight(x, y int) int
 	// PlaceHive raises a hive mound on (x, y) (0: no room).
 	PlaceHive(x, y int) entity.EntityID
+	// PersonSeen: somebody (a colonist, a visitor, a raider) stands within
+	// Chebyshev r of (x, y) in clear sight of it.
+	PersonSeen(x, y, r int) bool
 	// HiveStands: hive mound id still stands.
 	HiveStands(id entity.EntityID) bool
 }
@@ -47,6 +64,15 @@ const (
 	// hiveAggro: the brood wakes when a colonist comes this close (wiki:
 	// Infestation, 10).
 	hiveAggro = 10
+	// hiveSight: a struck brood hunts on while an insect sees anybody this
+	// close (wiki: Infestation, 100).
+	hiveSight = 100
+	// hiveRelease is how far past hiveAggro a roused brood still fights;
+	// hiveAnger the ticks a struck brood hunts with nobody in sight;
+	// hiveHome how near its hive an insect lies down. original tuning
+	hiveRelease = 4
+	hiveAnger   = 600
+	hiveHome    = 3
 	// hiveBrood is the insects a hive keeps; hiveBreedEvery the ticks
 	// between two (plus up to half again); hiveSpreadEvery the ticks
 	// between spreads (plus up to a day). original tuning
@@ -165,15 +191,17 @@ func (hv *Hives) apart(x, y int) bool {
 }
 
 // Step runs the hive mounds (the threat phase, once a tick): each on its
-// paced look drops a destroyed hive, forgets dead insects, wakes the
-// brood when a colonist comes near, breeds and spreads.
+// paced look drops a destroyed hive, forgets dead insects, rouses the
+// brood or sends it home, breeds and spreads.
 func (hv *Hives) Step(now uint64) {
 	hv.now = now
 	for i := 0; i < len(hv.hives); i++ {
 		if (now+uint64(hv.hives[i].ID))%hiveEvery != 0 {
 			continue
 		}
+		hv.prune(&hv.hives[i])
 		if !hv.n.HiveStands(hv.hives[i].ID) {
+			hv.enrage(hv.hives[i].Brood, now, now+animal.ManhunterTicks)
 			hv.hives = slices.Delete(hv.hives, i, i+1) // destroyed: no more insects from it
 			i--
 			continue
@@ -182,19 +210,118 @@ func (hv *Hives) Step(now uint64) {
 	}
 }
 
-// look is one paced look of hive hr.
-func (hv *Hives) look(hr *Hive, now uint64) {
+// Struck is a blow on id, a hive mound or an insect: its brood goes after
+// the colonists, wherever they are.
+func (hv *Hives) Struck(id entity.EntityID, now uint64) {
+	for i := range hv.hives {
+		if hr := &hv.hives[i]; hr.ID == id || slices.Contains(hr.Brood, id) {
+			hv.prune(hr)
+			hv.enrage(hr.Brood, now, now+hiveAnger+hiveEvery)
+			return
+		}
+	}
+}
+
+// prune forgets hive hr's dead insects.
+func (hv *Hives) prune(hr *Hive) {
 	hr.Brood = slices.DeleteFunc(hr.Brood, func(id entity.EntityID) bool {
 		_, _, ok := hv.h.Pos(id)
 		return !ok || hv.w.Animal(id).Dead()
 	})
-	if hv.m != nil && hv.m.ColonistNear(hr.X, hr.Y, hiveAggro) {
-		for _, id := range hr.Brood {
-			if a := hv.w.Animal(id); a.Dormant {
-				wake(&a, now)
-				hv.w.SetAnimal(id, a)
+}
+
+// enrage sets the insects ids on the colony until tick until (a downed one
+// hunts once it stands, so it sleeps no more either).
+func (hv *Hives) enrage(ids []entity.EntityID, now, until uint64) {
+	for _, id := range ids {
+		a := hv.w.Animal(id)
+		if !a.Downed && !a.Enraged(now) {
+			rouse(&a, now)
+		}
+		a.Dormant, a.Manhunter = false, until
+		hv.w.SetAnimal(id, a)
+	}
+}
+
+// Guards is the ground insect id, enraged until tick until, keeps to:
+// within r of its hive on (x, y), when an intruder roused it (r 0: the
+// whole map).
+func (hv *Hives) Guards(id entity.EntityID, until uint64) (x, y, r int) {
+	if until == HiveForever {
+		for i := range hv.hives {
+			if hr := &hv.hives[i]; slices.Contains(hr.Brood, id) {
+				return hr.X, hr.Y, hiveAggro + hiveRelease
 			}
 		}
+	}
+	return 0, 0, 0
+}
+
+// guard rouses hive hr's brood or sends it home. A downed insect sees
+// nobody, but a struck one's deadline still counts: it hunts on if it gets
+// up before then.
+func (hv *Hives) guard(hr *Hive, now uint64) {
+	fresh := now + hiveAnger + hiveEvery
+	anger, reach := uint64(0), hiveAggro
+	for _, id := range hr.Brood {
+		a := hv.w.Animal(id)
+		if !a.Enraged(now) {
+			continue
+		}
+		struck := a.Manhunter != HiveForever
+		if struck {
+			anger = max(anger, a.Manhunter)
+		}
+		if a.Downed {
+			continue
+		}
+		reach = hiveAggro + hiveRelease
+		if struck && anger < fresh {
+			if x, y, _ := hv.h.Pos(id); hv.n.PersonSeen(x, y, hiveSight) {
+				anger = fresh
+			}
+		}
+	}
+	switch {
+	case anger > now+hiveEvery: // still so on the next look
+		hv.enrage(hr.Brood, now, anger)
+	case hv.m.ColonistNear(hr.X, hr.Y, reach):
+		hv.enrage(hr.Brood, now, HiveForever)
+	default:
+		for _, id := range hr.Brood {
+			if a := hv.w.Animal(id); !a.Dormant {
+				hv.w.SetAnimal(id, hv.settle(id, a, hr, now))
+			}
+		}
+	}
+}
+
+// settle calms insect id (state a), walks it home to hive hr and lays it
+// down there (a downed one once it stands).
+func (hv *Hives) settle(id entity.EntityID, a animal.State, hr *Hive, now uint64) animal.State {
+	if a.Manhunter != 0 {
+		a.Manhunter, a.Path, a.PathI = now, nil, 0 // lapsed: the brain drops its foe (rage/target.go)
+		return a
+	}
+	if a.Downed {
+		return a
+	}
+	x, y, _ := hv.h.Pos(id)
+	if weapon.Distance(x, y, hr.X, hr.Y) <= hiveHome {
+		a.Dormant, a.Path, a.PathI = true, nil, 0
+		return a
+	}
+	homeward := a.PathI < len(a.Path) && weapon.Distance(a.GoalX, a.GoalY, hr.X, hr.Y) <= hiveHome
+	if !homeward && now >= a.RetryAt {
+		a = hv.m.GoTo(id, a, hr.X, hr.Y)
+	}
+	return a
+}
+
+// look is one paced look of hive hr.
+func (hv *Hives) look(hr *Hive, now uint64) {
+	if hv.m != nil {
+		hv.guard(hr, now)
 	}
 	if now >= hr.Breed {
 		hr.Breed = now + hiveBreedEvery + uint64(hv.h.Roll(hiveBreedEvery/2))

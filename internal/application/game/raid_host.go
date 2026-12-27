@@ -242,8 +242,7 @@ func (h raidMech) MechsNear(x, y, r int, buf []entity.EntityID) []entity.EntityI
 	return buf
 }
 func (h raidMech) ColonistNear(x, y, r int) bool {
-	_, _, ok := h.g.nearestWhere(x, y, r, ckPawn, func(o entity.EntityID, _ Position) bool { return h.g.standingPawn(o) })
-	return ok
+	return h.g.wl.idx.Any(crowdHost(h), x, y, r, ckPawn, func(o entity.EntityID, _, _ int) bool { return h.g.standingPawn(o) })
 }
 func (h raidMech) PlaceShipPart(x, y int) (entity.EntityID, bool) {
 	id := placeAncient(h.g, construction.ShipPart, x, y)
@@ -330,6 +329,11 @@ func (h raidNest) InfestationWeight(x, y int) int {
 }
 func (h raidNest) PlaceHive(x, y int) entity.EntityID {
 	return placeAncient(h.g, construction.HiveMound, x, y)
+}
+func (h raidNest) PersonSeen(x, y, r int) bool {
+	return h.g.wl.idx.Any(crowdHost(h), x, y, r, ckPawn|ckRaider, func(o entity.EntityID, px, py int) bool {
+		return h.g.standingPawn(o) && h.g.combat.Sight.Line(x, y, px, py)
+	})
 }
 func (h raidNest) HiveStands(id entity.EntityID) bool {
 	b, ok := h.g.bldgs.Get(id)

@@ -182,7 +182,7 @@ func (sp *ShipParts) wakeAll(p *ShipPart, now uint64) {
 		}
 		a := sp.w.Animal(g)
 		if a.Dormant {
-			wake(&a, now)
+			Wake(&a, now)
 			sp.w.SetAnimal(g, a)
 		}
 		woke++

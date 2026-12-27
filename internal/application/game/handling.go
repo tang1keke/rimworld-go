@@ -471,6 +471,10 @@ func (h rageAct) Strike(attacker, target entity.EntityID, wk weapon.Kind) {
 	h.g.combat.Strikes.Strike(attacker, target, wk)
 }
 
+func (h rageAct) Guards(id entity.EntityID, until uint64) (x, y, r int) {
+	return h.g.raid.Hives.Guards(id, until)
+}
+
 func (h rageAct) TameHuntOn(id, target entity.EntityID, tp rage.Pos) bool {
 	return h.g.tameHuntOn(id, target, Position(tp))
 }

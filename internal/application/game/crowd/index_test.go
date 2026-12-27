@@ -50,6 +50,9 @@ func queryAll(t *testing.T, rng *rand.Rand, ix *Index, f *fakeHost, rm *fakeRoom
 				t.Fatalf("%s: Nearest %v %v, scan %v", where, found{id, bx, by}, ok, want)
 			}
 		}
+		if got, want := ix.Any(f, x, y, r, kinds, keep), oracleNearest(f, x, y, r, kinds, keep).id != 0; got != want {
+			t.Fatalf("%s: Any %v, scan %v", where, got, want)
+		}
 		if got, want := collectWithin(ix, f, x, y, r, kinds), oracleWithin(f, x, y, r, kinds); !slices.Equal(got, want) {
 			t.Fatalf("%s: Within %v, scan %v", where, got, want)
 		}

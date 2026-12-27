@@ -103,6 +103,9 @@ type Sight struct {
 	Self entity.EntityID
 	Now  uint64
 	Keep func(s Sight, o entity.EntityID) bool
+	// Post and Reach: isFoe keeps only foes within Reach of Post (0: any).
+	Post  Pos
+	Reach int
 }
 
 // Ground is sight and the walk: the creature index and the paths. The
@@ -149,6 +152,9 @@ type Fight interface {
 	Strike(attacker, target entity.EntityID, wk weapon.Kind)
 	// TameHuntOn: tame hunter id may still hunt target at tp (PLAY-017).
 	TameHuntOn(id, target entity.EntityID, tp Pos) bool
+	// Guards is the ground hive insect id, enraged until tick until, keeps
+	// to: only foes within r of (x, y) are its foes (r 0: any on the map).
+	Guards(id entity.EntityID, until uint64) (x, y, r int)
 }
 
 // Siege is breaking through (EAI-001): the doors and walls between a

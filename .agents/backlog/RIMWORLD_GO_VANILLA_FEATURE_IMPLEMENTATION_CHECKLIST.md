@@ -1968,7 +1968,7 @@ Use original names rather than copying RimWorld storyteller characters.
     -   Can emerge in valid under-mountain/dark/warm areas according to
         independently implemented rules.
 -   [x] **Hive reproduction** (CBT-4: hive mounds breed and spread at original rates)
--   [x] **Insect hostile AI** (SIM-019: hostile from spawn, never flee, never tameable)
+-   [x] **Insect hostile AI** (SIM-019: hostile from spawn, never flee, never tameable; CBT-11: a hive's brood wakes for a colonist within 10 tiles of it, then takes on foes within 14, and hunts map-wide only once struck)
 
 ## 24.7 Manhunter threat
 
