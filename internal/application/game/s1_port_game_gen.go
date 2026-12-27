@@ -6,6 +6,7 @@
 package game
 
 import (
+	"rimworld-go/internal/application/game/animalview"
 	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/haul"
@@ -17,15 +18,18 @@ import (
 	gameresearch "rimworld-go/internal/application/game/research"
 	"rimworld-go/internal/application/game/rest"
 	"rimworld-go/internal/application/game/snow"
+	"rimworld-go/internal/application/game/store"
 	"rimworld-go/internal/application/game/tradeview"
 	"rimworld-go/internal/application/game/viewmodel"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/ai/work"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/exposure"
@@ -35,7 +39,6 @@ import (
 	"rimworld-go/internal/domain/pawn/schedule"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/pawn/social"
-	"rimworld-go/internal/domain/pawn/stat"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
@@ -50,7 +53,17 @@ func S1Acting(v *Game, a0 entity.EntityID, a1 job.Record) (string, int, int) { r
 
 func S1ActionOf(v *Game, a0 entity.EntityID, a1 job.Record) string { return v.actionOf(a0, a1) }
 
+func S1AimTicksFor(v *Game, a0 entity.EntityID, a1 int) int { return v.aimTicksFor(a0, a1) }
+
 func S1Alive(v *Game, a0 entity.EntityID) bool { return v.alive(a0) }
+
+func S1AnimalAt(v *Game, a0 int, a1 int) entity.EntityID { return v.animalAt(a0, a1) }
+
+func S1AnimalGoTo(v *Game, a0 entity.EntityID, a1 *animal.State, a2 int, a3 int) {
+	v.animalGoTo(a0, a1, a2, a3)
+}
+
+func S1AnimalViews(v *Game) []animalview.View { return v.animalViews() }
 
 func S1Apparel(v *Game) map[entity.EntityID]craft.Outfit { return v.apparel }
 
@@ -61,6 +74,8 @@ func S1AppendItemViews(v *Game, a0 []viewmodel.ItemView, a1 *itemCounts) []viewm
 func S1AreaAllows(v *Game, a0 entity.EntityID, a1 int, a2 int) bool { return v.areaAllows(a0, a1, a2) }
 
 func S1AreaRef(v *Game, a0 entity.EntityID) int { return v.areaRef(a0) }
+
+func S1AreaRejects(v *Game, a0 entity.EntityID, a1 job.Record) bool { return v.areaRejects(a0, a1) }
 
 func S1Asleep(v *Game, a0 entity.EntityID) bool { return v.asleep(a0) }
 
@@ -96,8 +111,6 @@ func S1BuildLocked(v *Game, a0 construction.Kind) bool { return v.buildLocked(a0
 
 func S1BuildingCells(v *Game, a0 ...construction.Kind) tileSet { return v.buildingCells(a0...) }
 
-func S1BusyBy(v *Game, a0 entity.EntityID, a1 entity.EntityID) string { return v.busyBy(a0, a1) }
-
 func S1CanPlaceStuffAt(v *Game, a0 construction.Kind, a1 item.Kind, a2 construction.Facing, a3 int, a4 int) (bool, string) {
 	return v.canPlaceStuffAt(a0, a1, a2, a3, a4)
 }
@@ -114,11 +127,15 @@ func S1Clock(v *Game) *clock.Clock { return v.clock }
 
 func S1Colonist(v *Game, a0 entity.EntityID) bool { return v.colonist(a0) }
 
+func S1ColonyGoods(v *Game, a0 bool) store.TradeGoods { return v.colonyGoods(a0) }
+
 func S1ColonyTile(v *Game) int { return v.colonyTile() }
 
 func S1CommsFaction(v *Game, a0 faction.Faction, a1 bool, a2 int, a3 uint64) tradeview.Faction {
 	return v.commsFaction(a0, a1, a2, a3)
 }
+
+func S1ConsciousEnough(v *Game, a0 entity.EntityID) bool { return v.consciousEnough(a0) }
 
 func S1ConsoleUsable(v *Game, a0 entity.EntityID) bool { return v.consoleUsable(a0) }
 
@@ -127,8 +144,6 @@ func S1Craft(v *Game) *craft.Craft { return v.craft }
 func S1CurrentMap(v *Game) *mapState { return v.mapState }
 
 func S1DiffYield(v *Game, a0 int, a1 int) int { return v.diffYield(a0, a1) }
-
-func S1DifficultyMods(v *Game) []stat.Mod { return v.difficultyMods() }
 
 func S1Draft(v *Game) map[entity.EntityID]bool { return v.draft }
 
@@ -140,27 +155,19 @@ func S1EnsureRooms(v *Game) { v.ensureRooms() }
 
 func S1Entities(v *Game) *entity.Allocator { return v.entities }
 
-func S1FactionByID(v *Game, a0 int) *faction.Faction { return v.factionByID(a0) }
-
-func S1FactionOf(v *Game, a0 int) *faction.Faction { return v.factionOf(a0) }
-
 func S1FightsBack(v *Game, a0 entity.EntityID) bool { return v.fightsBack(a0) }
 
 func S1FillFleeView(v *Game, a0 *viewmodel.PawnView, a1 entity.EntityID) { v.fillFleeView(a0, a1) }
 
 func S1FillPowerView(v *Game, a0 *WorldView) { v.fillPowerView(a0) }
 
-func S1FindPathVia(v *Game, a0 entity.EntityID, a1 pathing.Query, a2 bool, a3 int, a4 int, a5 int, a6 int) ([]pathing.Point, bool) {
-	return v.findPathVia(a0, a1, a2, a3, a4, a5, a6)
-}
-
 func S1FireAt(v *Game, a0 int, a1 int) int { return v.fireAt(a0, a1) }
-
-func S1FireNear(v *Game, a0 int, a1 int, a2 int) bool { return v.fireNear(a0, a1, a2) }
 
 func S1Fogged(v *Game, a0 int, a1 int) bool { return v.fogged(a0, a1) }
 
 func S1FriendOf(v *Game, a0 entity.EntityID, a1 entity.EntityID) bool { return v.friendOf(a0, a1) }
+
+func S1Fuel(v *Game) map[entity.EntityID]int { return v.fuel }
 
 func S1GenOutput(v *Game, a0 entity.EntityID) int { return v.genOutput(a0) }
 
@@ -208,6 +215,8 @@ func S1IsStashed(v *Game, a0 entity.EntityID) bool { return v.isStashed(a0) }
 
 func S1ItemAt(v *Game, a0 int, a1 int) entity.EntityID { return v.itemAt(a0, a1) }
 
+func S1Joy(v *Game) map[entity.EntityID]int { return v.joy }
+
 func S1KinOf(v *Game, a0 entity.EntityID, a1 entity.EntityID) []social.Kind { return v.kinOf(a0, a1) }
 
 func S1Lab(v *Game) *gameresearch.Lab { return v.lab }
@@ -222,23 +231,27 @@ func S1LayerBldgAt(v *Game, a0 int, a1 int, a2 construction.Layer) entity.Entity
 
 func S1Letters(v *Game) *letters.State { return &v.letters }
 
-func S1LightSources(v *Game) *lightSrcList { return v.lightSources() }
-
 func S1LiveOutput(v *Game, a0 entity.EntityID) int { return v.liveOutput(a0) }
 
 func S1Maps(v *Game) []*mapState { return v.maps }
 
 func S1Mind(v *Game) *mind.Mind { return v.mind }
 
+func S1MineList(v *Game) [][2]int { return v.mineList() }
+
 func S1MineWorkAt(v *Game, a0 int, a1 int) int { return v.mineWorkAt(a0, a1) }
 
 func S1MiningYieldPermil(v *Game, a0 entity.EntityID) int { return v.miningYieldPermil(a0) }
+
+func S1MotionOf(v *Game, a0 entity.EntityID) motionRec { return v.motionOf(a0) }
 
 func S1Name(v *Game, a0 entity.EntityID) string { return v.name(a0) }
 
 func S1Names(v *Game) *component.Store[string] { return v.names }
 
 func S1Need(v *Game) *component.Store[needs.Pair] { return v.need }
+
+func S1NeedsComfort(v *Game, a0 entity.EntityID) bool { return v.needsComfort(a0) }
 
 func S1NeedsTending(v *Game, a0 entity.EntityID) bool { return v.needsTending(a0) }
 
@@ -256,6 +269,10 @@ func S1OperationsOf(v *Game, a0 entity.EntityID) []body.Operation { return v.ope
 
 func S1Opinion(v *Game, a0 entity.EntityID, a1 entity.EntityID) int32 { return v.opinion(a0, a1) }
 
+func S1OpinionTermsWithKin(v *Game, a0 entity.EntityID, a1 entity.EntityID, a2 bool, a3 func() []social.Kind) (int32, []social.Term) {
+	return v.opinionTermsWithKin(a0, a1, a2, a3)
+}
+
 func S1OrbitalView(v *Game, a0 uint64) tradeview.Orbital { return v.orbitalView(a0) }
 
 func S1OrderDue(v *Game, a0 entity.EntityID) bool { return v.orderDue(a0) }
@@ -272,6 +289,14 @@ func S1PathTo(v *Game, a0 entity.EntityID, a1 int, a2 int) ([]pathing.Point, boo
 	return v.pathTo(a0, a1, a2)
 }
 
+func S1PathToVia(v *Game, a0 entity.EntityID, a1 int, a2 int, a3 bool) ([]pathing.Point, bool) {
+	return v.pathToVia(a0, a1, a2, a3)
+}
+
+func S1PenHerds(v *Game) map[entity.EntityID][]entity.EntityID { return v.penHerds() }
+
+func S1PenRegion(v *Game, a0 entity.EntityID) *penCache { return v.penRegion(a0) }
+
 func S1People(v *Game) *peopleRegistry { return v.people }
 
 func S1PersonBio(v *Game, a0 entity.EntityID) (pawngen.Pawn, bool) { return v.personBio(a0) }
@@ -281,6 +306,8 @@ func S1PersonOf(v *Game, a0 entity.EntityID) *person { return v.personOf(a0) }
 func S1PlanDelivery(v *Game, a0 entity.EntityID, a1 Position) (job.Record, []haul.Share, bool) {
 	return v.planDelivery(a0, a1)
 }
+
+func S1PosOf(v *Game, a0 entity.EntityID) Position { return v.posOf(a0) }
 
 func S1PowerGraph(v *Game) *powerCache { return v.powerGraph() }
 
@@ -296,6 +323,10 @@ func S1PrioOf(v *Game, a0 entity.EntityID) work.Priorities { return v.prioOf(a0)
 
 func S1Prison(v *Game) *prison.Prison { return v.prison }
 
+func S1RaidPoints(v *Game, a0 int) int { return v.raidPoints(a0) }
+
+func S1RaiderAt(v *Game, a0 int, a1 int) entity.EntityID { return v.raiderAt(a0, a1) }
+
 func S1Reachable(v *Game, a0 entity.EntityID, a1 int, a2 int) bool { return v.reachable(a0, a1, a2) }
 
 func S1ReachableSpot(v *Game, a0 entity.EntityID, a1 int, a2 int, a3 ...bool) (int, int, bool) {
@@ -307,6 +338,8 @@ func S1RefAllows(v *Game, a0 int, a1 int, a2 int) bool { return v.refAllows(a0, 
 func S1RefContains(v *Game, a0 int, a1 int, a2 int) bool { return v.refContains(a0, a1, a2) }
 
 func S1RegionsNow(v *Game) *region.Map { return v.regionsNow() }
+
+func S1RelDay(v *Game, a0 uint64) int { return v.relDay(a0) }
 
 func S1ReplaceTarget(v *Game, a0 construction.Kind, a1 int, a2 int) entity.EntityID {
 	return v.replaceTarget(a0, a1, a2)
@@ -320,15 +353,13 @@ func S1Rest(v *Game) *rest.Sleep { return v.rest }
 
 func S1RestrictedRef(v *Game, a0 entity.EntityID) int { return v.restrictedRef(a0) }
 
+func S1RevengePct(v *Game, a0 int) int { return v.revengePct(a0) }
+
 func S1RivalOf(v *Game, a0 entity.EntityID, a1 entity.EntityID) bool { return v.rivalOf(a0, a1) }
 
 func S1RoofAt(v *Game, a0 int, a1 int) roof.Cell { return v.roofAt(a0, a1) }
 
 func S1RoomAt(v *Game, a0 int, a1 int) int { return v.roomAt(a0, a1) }
-
-func S1RoomFilth(v *Game, a0 int) (int, int) { return v.roomFilth(a0) }
-
-func S1RoomRoofed(v *Game, a0 int) int { return v.roomRoofed(a0) }
 
 func S1RoomViews(v *Game) []mapview.Room { return v.roomViews() }
 
@@ -341,8 +372,6 @@ func S1Sched(v *Game) *schedule.Grid { return &v.sched }
 func S1Searcher(v *Game) *pathing.Searcher { return v.searcher() }
 
 func S1Season(v *Game, a0 uint64) string { return v.season(a0) }
-
-func S1SessionBusy(v *Game, a0 entity.EntityID) string { return v.sessionBusy(a0) }
 
 func S1SetMap(v *Game, m *mapState) { v.mapState = m }
 
@@ -370,11 +399,13 @@ func S1SolarFlare(v *Game) bool { return v.solarFlare() }
 
 func S1SowableIgnoringPlant(v *Game, a0 int, a1 int) bool { return v.sowableIgnoringPlant(a0, a1) }
 
+func S1Standing(v *Game, a0 entity.EntityID) bool { return v.standing(a0) }
+
 func S1StandingPawn(v *Game, a0 entity.EntityID) bool { return v.standingPawn(a0) }
 
 func S1StandingRaider(v *Game, a0 entity.EntityID) bool { return v.standingRaider(a0) }
 
-func S1StatOf(v *Game, a0 entity.EntityID, a1 stat.ID) int32 { return v.statOf(a0, a1) }
+func S1StandingWalker(v *Game, a0 entity.EntityID) bool { return v.standingWalker(a0) }
 
 func S1StoneAt(v *Game, a0 int, a1 int) geology.Stone { return v.stoneAt(a0, a1) }
 
@@ -392,6 +423,10 @@ func S1SwapFrameFor(v *Game, a0 entity.EntityID) entity.EntityID { return v.swap
 
 func S1TemperatureAt(v *Game, a0 int, a1 int) temperature.Temp { return v.temperatureAt(a0, a1) }
 
+func S1TermsFor(v *Game, a0 entity.EntityID, a1 *faction.Faction) trade.Terms {
+	return v.termsFor(a0, a1)
+}
+
 func S1ThermoTarget(v *Game, a0 entity.EntityID) int { return v.thermoTarget(a0) }
 
 func S1ThoughtLevel(v *Game, a0 entity.EntityID) int { return v.thoughtLevel(a0) }
@@ -399,6 +434,8 @@ func S1ThoughtLevel(v *Game, a0 entity.EntityID) int { return v.thoughtLevel(a0)
 func S1Trade(v *Game) *tradeState { return &v.trade }
 
 func S1TraderOpen(v *Game, a0 entity.EntityID) bool { return v.traderOpen(a0) }
+
+func S1TroughFill(v *Game, a0 entity.EntityID) int { return v.troughFill(a0) }
 
 func S1UnderSky(v *Game, a0 int, a1 int) bool { return v.underSky(a0, a1) }
 
@@ -413,6 +450,8 @@ func S1Visitor(v *Game, a0 entity.EntityID) bool { return v.visitor(a0) }
 func S1Vital(v *Game) *component.Store[health.Record] { return v.vital }
 
 func S1WarmSpot(v *Game, a0 entity.EntityID) (int, int, bool) { return v.warmSpot(a0) }
+
+func S1WeatherSlow(v *Game, a0 int, a1 int, a2 int) int { return v.weatherSlow(a0, a1, a2) }
 
 func S1WorkSpot(v *Game, a0 entity.EntityID, a1 int, a2 int) (int, int) {
 	return v.workSpot(a0, a1, a2)
