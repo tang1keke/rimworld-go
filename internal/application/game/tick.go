@@ -72,6 +72,9 @@ func cmdMap(g *Game, c command.Command) *mapState {
 }
 
 func (g *Game) applyOne(c command.Command) {
+	if s1Command(g, c) { // s1
+		return // s1
+	} // s1
 	if scriptVetoed(g, c) { // scripts.go: a plugin's validate_command
 		return
 	}
@@ -178,7 +181,7 @@ func (g *Game) applyOne(c command.Command) {
 		}
 		if !g.buildLocked(kind) {
 			g.placeFrameStuff(kind, stuff, construction.ParseFacing(c.Facing), c.X, c.Y)
-			construction.TintFrame(g.frames.Ref(g.layerFrameAt(c.X, c.Y, construction.LayerFloor)), c.Index) // AX-3: a carpet floor's colour
+			s1TintFrame(g, c.X, c.Y, c.Index) // s1
 		}
 	case command.DesignateCut:
 		g.markCut(c.X, c.Y, c.X2, c.Y2, true)

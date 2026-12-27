@@ -124,6 +124,9 @@ func (g *Game) die(id entity.EntityID, cause health.Cause) { g.dieBy(id, cause, 
 
 // dieBy kills pawn id; killer is who dealt the last blow (0: none).
 func (g *Game) dieBy(id entity.EntityID, cause health.Cause, killer entity.EntityID) {
+	if s1Fatal(g, id, cause, killer) { // s1
+		return // s1
+	} // s1
 	adaptationLoss(g, id, cause, true)
 	g.stainDeath(id) // stains.go
 	g.interrupt(id, job.Cancelled)
@@ -156,6 +159,7 @@ func (g *Game) dieBy(id entity.EntityID, cause health.Cause, killer entity.Entit
 		g.apparel[id] = o.Taint(id)
 		careGear{g}.StripGear(id)
 	}
+	s1PawnDied(g, id, cause, killer) // s1
 }
 
 // dissolveEquippedGear destroys the weapon currently held and worn apparel.
