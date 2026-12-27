@@ -787,10 +787,11 @@ func (g *Game) SpawnStack(kind item.Kind, qty, x, y int) (entity.EntityID, error
 	}
 	id := g.entities.Next()
 	g.itemIDs = append(g.itemIDs, id)
-	g.putStack(id, item.Stack{Kind: kind, Qty: qty, X: x, Y: y})
+	st := item.Stack{Kind: kind, Qty: qty, X: x, Y: y} // s1
 	if kind.IsBook() {
-		books.Mint(g.stacks.Ref(id), g.streams.seed, uint64(id), g.lab.Done) // game/books (A7): quality and title, hashed
+		books.Mint(&st, g.streams.seed, uint64(id), g.lab.Done) // s1
 	}
+	g.putStack(id, st) // s1
 	if kind.IsApparel() {
 		g.noteApparel(id) // apparel.go: the free-clothes index
 	}
@@ -892,6 +893,7 @@ func (g *Game) Step(n int) {
 		g.mapState = g.maps[0]
 		mapsFlush(g) // world_state.go: game/maps opens, enters and closes maps (MAP-01..04)
 		g.mapState = g.view
+		s1EndTick(g) // s1
 		g.clock.Advance(1)
 	}
 }

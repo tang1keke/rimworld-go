@@ -44,6 +44,7 @@ type scriptRun struct {
 	ordered []entity.EntityID
 	orderAt uint64
 	gen     scripting.MapGen // a new game's home map, until map_generated fires (W 0: none)
+	s1      S1Host           // s1
 }
 
 // UseScripts sets the scripts g runs (nil: none). The composition root
@@ -208,6 +209,7 @@ func pluginPanelViews(ps []scripting.Panel) []PluginPanelView {
 // emitEvent hands ev to the plugins subscribed to its kind (none: no
 // call at all).
 func emitEvent(g *Game, ev scripting.Event) {
+	s1ScriptEvent(g, ev) // s1
 	x := g.scripts.ext
 	if x == nil || !x.Subscribed(ev.Kind) {
 		return
@@ -283,6 +285,7 @@ func scriptFired(g *Game, id incident.ID, fired *bool) {
 
 // scriptIncident runs on_incident for incident id, which just fired.
 func scriptIncident(g *Game, id incident.ID) {
+	s1Incident(g, id) // s1
 	if g.scripts.host == nil {
 		return
 	}

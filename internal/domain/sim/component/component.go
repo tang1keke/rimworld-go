@@ -38,6 +38,7 @@ type Store[T any] struct {
 	// saved, never read by the simulation; nil in production; set only
 	// between ticks (SetProbe); read only when Probing (-race builds).
 	probe *Probe
+	obs   *storeObserver[T] // s1
 }
 
 // NewStore returns an empty Store.
@@ -134,6 +135,10 @@ func (s *Store[T]) dropIndex(id entity.EntityID) {
 
 // Set assigns v to id, overwriting any existing value.
 func (s *Store[T]) Set(id entity.EntityID, v T) {
+	if s.obs != nil { // s1
+		s.setObserved(id, v) // s1
+		return               // s1
+	} // s1
 	s.ver++
 	if idx, ok := s.slot(id); ok {
 		s.denseValues[idx] = v
@@ -173,6 +178,10 @@ func (s *Store[T]) Ref(id entity.EntityID) *T {
 
 // Delete removes id from the store via swap-remove, preserving density.
 func (s *Store[T]) Delete(id entity.EntityID) {
+	if s.obs != nil { // s1
+		s.deleteObserved(id) // s1
+		return               // s1
+	} // s1
 	idx, ok := s.slot(id)
 	if !ok {
 		return
