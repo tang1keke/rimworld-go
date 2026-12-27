@@ -29,6 +29,35 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
+// BehaviorTradeOrderReadiness reads bounded selected original native order
+// targets. It calls forcedJob exactly as Prioritize does, then runs the
+// original path search with the same forced area bypass as startJob. It
+// never starts the job, claims the target or changes an open session.
+func BehaviorTradeOrderReadiness(g *game.Game, pairs []behavior.TradeOrderPair) ([]behavior.TradeOrderReadiness, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || len(pairs) == 0 || len(pairs) > 32 {
+		return nil, false
+	}
+	seen := make(map[behavior.TradeOrderPair]bool, len(pairs))
+	for _, p := range pairs {
+		if p.Pawn == 0 || p.Target == 0 || p.Pawn == p.Target || seen[p] {
+			return nil, false
+		}
+		seen[p] = true
+	}
+	out := make([]behavior.TradeOrderReadiness, 0, len(pairs))
+	read := func() {
+		for _, p := range pairs {
+			out = append(out, tradeOrderReadiness(g, p))
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
 // BehaviorTradeQuoteSelection observes original Native TradeQuote results
 // without another market model. The visible identity checks deliberately
 // do not treat an unknown or fogged trader as a known refused candidate.
@@ -186,6 +215,79 @@ func (q *nativeWorldSelection) next(after uint64) (uint64, bool) {
 		return after + 1, true
 	}
 	return 0, false
+}
+
+func (q *nativeWorldSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || game.S1MapId(m) != 0 || id == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	fields := make(map[string]any)
+	if q.facet == modapi.ObservationFacetCaravanRoute {
+		if id != 1 {
+			return nil, false
+		}
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Member"], fields["Destination"] = q.member, q.destination
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			member := entity.EntityID(q.member)
+			present := visibleHomeResident(g, member) && game.S1Colonist(g, member)
+			if !present && game.S1WorldSt(g) != nil {
+				for _, caravan := range game.S1WorldStateCaravans(game.S1WorldSt(g)) {
+					if slices.Contains(caravan.C.Members, q.member) {
+						present = true
+						break
+					}
+				}
+			}
+			if _, _, located := worldLocation(g); present && located {
+				if p := game.S1WorldPlanet(g); p != nil && q.destination < p.TileCount() {
+					fields["Estimate"] = BehaviorCaravanRouteEstimate(g, q.member, q.destination)
+				}
+			}
+		}
+		return fields, len(fields) != 0
+	}
+	if id > uint64(len(q.pairs)) {
+		return nil, false
+	}
+	pair := q.pairs[id-1]
+	switch q.facet {
+	case modapi.ObservationFacetCommsPreview:
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Pawn"], fields["Target"] = pair.Pawn, pair.Target
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			rows, ok := BehaviorCommsPreviews(g, []behavior.TradeOrderPair{pair})
+			if ok && len(rows) == 1 && rows[0].Known {
+				fields["Known"], fields["Preview"] = rows[0].Known, rows[0].Preview
+			}
+		}
+	case modapi.ObservationFacetTradeOrderReadiness:
+		rows, ok := BehaviorTradeOrderReadiness(g, []behavior.TradeOrderPair{pair})
+		if !ok || len(rows) != 1 || !rows[0].Known {
+			return nil, false
+		}
+		row := rows[0]
+		if mask&nativeObsWorldSelected != 0 {
+			fields["Pawn"], fields["Target"], fields["Order"] = row.Pawn, row.Target, row.Order
+		}
+		if mask&nativeObsWorldComputed != 0 {
+			fields["Known"], fields["Ready"], fields["Reason"] = row.Known, row.Ready, row.Reason
+		}
+		if mask&nativeObsWorldTradeRoute != 0 {
+			fields["From"], fields["TargetCell"], fields["JobCell"], fields["End"], fields["Path"] = row.From, row.TargetCell, row.JobCell, row.End, row.Path
+		}
+		if mask&nativeObsWorldTradePreview != 0 {
+			fields["PreviewKnown"], fields["PreviewAvailable"] = row.PreviewKnown, row.PreviewAvailable
+		}
+	default:
+		return nil, false
+	}
+	return fields, len(fields) != 0
 }
 
 const (

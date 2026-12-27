@@ -13,8 +13,10 @@ import (
 	"rimworld-go/internal/application/game/letters"
 	"rimworld-go/internal/application/game/recreate"
 	"rimworld-go/internal/application/game/sense"
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/pawn/body"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
@@ -133,5 +135,28 @@ func TestS1ReadPensSavesNothing(t *testing.T) {
 	}
 	if len(g.pens) != pens || g.pen.synced || g.StateHash() != before {
 		t.Error("the read wrote the settings")
+	}
+}
+
+// TestS1ReadAreaBypassRestoresPathFree checks that a forced-job path read
+// temporarily lifts the pawn's area restriction and puts pathFree back.
+func TestS1ReadAreaBypassRestoresPathFree(t *testing.T) {
+	t.Parallel()
+	g := NewColony(Config{Seed: 3, Width: 32, Height: 32})
+	id := g.pawnIDs[0]
+	g.Enqueue(command.Command{Kind: command.CreateArea})
+	g.Enqueue(command.Command{Kind: command.AssignArea, Pawn: uint64(id), Index: 1})
+	g.ApplyPending()
+
+	before := g.StateHash()
+	var active bool
+	S1ReadAreaBypass(g, id, job.Record{Kind: job.Trade, Forced: true}, func() {
+		active = g.areaPathFree(id)
+	})
+	if !active {
+		t.Fatal("area bypass was not active during read")
+	}
+	if g.worldSt.pathFree != 0 || g.StateHash() != before {
+		t.Fatalf("pathFree=%d or state hash changed", g.worldSt.pathFree)
 	}
 }

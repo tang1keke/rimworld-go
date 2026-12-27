@@ -40,6 +40,7 @@ import (
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/pawn/social"
 	"rimworld-go/internal/domain/sim/clock"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/geology"
@@ -164,6 +165,10 @@ func S1FillPowerView(v *Game, a0 *WorldView) { v.fillPowerView(a0) }
 func S1FireAt(v *Game, a0 int, a1 int) int { return v.fireAt(a0, a1) }
 
 func S1Fogged(v *Game, a0 int, a1 int) bool { return v.fogged(a0, a1) }
+
+func S1ForcedJob(v *Game, a0 entity.EntityID, a1 command.Order, a2 int, a3 int, a4 construction.Layer) (job.Record, string) {
+	return v.forcedJob(a0, a1, a2, a3, a4)
+}
 
 func S1FriendOf(v *Game, a0 entity.EntityID, a1 entity.EntityID) bool { return v.friendOf(a0, a1) }
 

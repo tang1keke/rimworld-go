@@ -15,9 +15,11 @@ import (
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/setupview"
 	"rimworld-go/internal/application/game/tradeview"
+	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/body"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 )
@@ -135,6 +137,80 @@ func BehaviorCommsPreviews(g *game.Game, pairs []behavior.TradeOrderPair) ([]beh
 		read()
 	}
 	return rows, true
+}
+
+func tradeOrderReadiness(g *game.Game, p behavior.TradeOrderPair) behavior.TradeOrderReadiness {
+	unknown := behavior.TradeOrderReadiness{Pawn: p.Pawn, Target: p.Target}
+	id, target := entity.EntityID(p.Pawn), entity.EntityID(p.Target)
+	if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !game.S1StandingPawn(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 {
+		return unknown
+	}
+	var order command.Order
+	var x, y int
+	if c := game.S1CaravanByTrader(game.S1Trade(g), target); c != nil {
+		pos, ok := game.S1MapPositions(game.S1CurrentMap(g)).Get(target)
+		if !ok {
+			return unknown
+		}
+		order, x, y = command.OrderTrade, pos.X, pos.Y
+	} else if b, ok := game.S1MapBldgs(game.S1CurrentMap(g)).Get(target); ok && b.Kind == construction.RadioConsole {
+		order, x, y = command.OrderUseComms, b.X, b.Y
+	} else {
+		return unknown
+	}
+	if game.S1Fogged(g, x, y) {
+		return unknown
+	}
+	pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+	row := unknown
+	row.Known = true
+	row.Order = uint8(order)
+	row.From = behavior.Cell{X: pos.X, Y: pos.Y}
+	row.TargetCell = behavior.Cell{X: x, Y: y}
+	if order == command.OrderTrade {
+		row.PreviewKnown = true
+		_, row.PreviewAvailable = TradePreview(g, id, target)
+	}
+	// Trade resolves the selected identity at execution. The stationary
+	// console still requires its exact original building at the cell.
+	if order == command.OrderUseComms && game.S1LayerBldgAt(g, x, y, construction.LayerObject) != target {
+		row.Reason = game.ReasonGone
+		return row
+	}
+	rec, reason := game.S1ForcedJob(g, id, order, x, y, construction.LayerObject)
+	if reason != "" {
+		row.Reason = reason
+		return row
+	}
+	if rec.Target != target {
+		row.Reason = game.ReasonGone
+		return row
+	}
+	row.JobCell = behavior.Cell{X: rec.TX, Y: rec.TY}
+	if game.S1Fogged(g, rec.TX, rec.TY) {
+		return unknown
+	}
+	rec.Forced = true
+	var path []pathing.Point
+	var ok bool
+	game.S1ReadAreaBypass(g, id, rec, func() {
+		path, ok = game.S1PathTo(g, id, rec.TX, rec.TY)
+	})
+	if !ok {
+		row.Reason = game.ReasonUnreachable
+		return row
+	}
+	row.Path = make([]behavior.Cell, len(path))
+	row.End = row.From
+	for i, point := range path {
+		if game.S1Fogged(g, point.X, point.Y) {
+			return unknown
+		}
+		row.Path[i] = behavior.Cell{X: point.X, Y: point.Y}
+		row.End = row.Path[i]
+	}
+	row.Ready = true
+	return row
 }
 
 // tradeQuoteFingerprint hashes a stable encoding of the named fields with
