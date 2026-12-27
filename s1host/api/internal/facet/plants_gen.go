@@ -211,30 +211,6 @@ func (row nativeWorkFoodForageAccess) fields() map[string]any {
 	return map[string]any{"Candidates.Reachable": row.reachable, "Candidates.HomeReachable": row.home, "Candidates.ReachablePawns": row.pawns}
 }
 
-// VisiblePlants exposes the same visible physical facts as Ecology, with
-// scalar row paths instead of the aggregate Plants prefix. Reuse the actual
-// Ecology writer family mask and physical field projection rather than
-// recalculating growth/designation/disease at two separate writers.
-func nativeObservationPlantFamilyAliases(mask modapi.FamilyMask, toVisible bool) modapi.FamilyMask {
-	var out modapi.FamilyMask
-	for _, pair := range [...]struct{ ecology, visible modapi.FamilyMask }{
-		{nativeObsPlantIdentity, nativeObsVisiblePlantIdentity},
-		{nativeObsPlantPosition, nativeObsVisiblePlantPosition},
-		{nativeObsPlantGrowth, nativeObsVisiblePlantGrowth},
-		{nativeObsPlantDesignation, nativeObsVisiblePlantDesignation},
-		{nativeObsPlantDisease, nativeObsVisiblePlantDisease},
-	} {
-		from, to := pair.ecology, pair.visible
-		if !toVisible {
-			from, to = to, from
-		}
-		if mask&from != 0 {
-			out |= to
-		}
-	}
-	return out
-}
-
 func observationForageEligible(m *game.S1MapState, p *plant.Wild, visible bool, grow uint16) bool {
 	if p == nil || !visible || !game.S1MapGrid(m).InBounds(p.X, p.Y) || p.Zone || grow != 0 {
 		return false
@@ -263,13 +239,3 @@ func observationWorkFoodFieldsFoodForage(g *game.Game, m *game.S1MapState, facet
 	return fields, true
 
 }
-
-var nativeObsPlantIdentity = nativeObservationFamily(modapi.ObservationFacetEcology, "Plants.ID")
-
-var nativeObsPlantPosition = nativeObservationFamily(modapi.ObservationFacetEcology, "Plants.X")
-
-var nativeObsPlantGrowth = nativeObservationFamily(modapi.ObservationFacetEcology, "Plants.Harvestable")
-
-var nativeObsPlantDesignation = nativeObservationFamily(modapi.ObservationFacetEcology, "Plants.Designated")
-
-var nativeObsPlantDisease = nativeObservationFamily(modapi.ObservationFacetEcology, "Plants.Blighted")
