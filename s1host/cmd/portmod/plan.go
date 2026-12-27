@@ -29,6 +29,7 @@ type decl struct {
 	lines         int // in the old file
 	written, open int // in the new one: all, and with an open point
 	issues        []issue
+	waits         bool // it uses one with an open point, directly or not
 }
 
 // issue is one thing the tool did not decide.
@@ -651,7 +652,10 @@ func (p *port) sorted() []*decl {
 		if a.site.file != b.site.file {
 			return a.site.p.names[a.site.file] < b.site.p.names[b.site.file]
 		}
-		return a.site.node.Pos() < b.site.node.Pos()
+		if a.site.node != b.site.node {
+			return a.site.node.Pos() < b.site.node.Pos()
+		}
+		return a.key < b.key // variants of one function
 	})
 	return out
 }

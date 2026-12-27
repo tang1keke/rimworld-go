@@ -141,6 +141,20 @@ func (p *port) accessorOf(k string) *accessor {
 	}
 }
 
+// generic: o belongs to a type with type parameters, which no accessor covers.
+func (p *port) generic(o types.Object) bool {
+	k := p.new.key(o)
+	for i := strings.LastIndex(k, "."); i > strings.LastIndex(k, "/"); i = strings.LastIndex(k, ".") {
+		k = k[:i]
+		if t, ok := p.new.byKey[k].(*types.TypeName); ok {
+			if n, ok := t.Type().(*types.Named); ok && n.TypeParams().Len() > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // fieldAccessor returns the core's own field: the value itself where that is
 // a word or a reference, a pointer where it is a struct or an array.
 func (p *port) fieldAccessor(f *types.Var) *accessor {

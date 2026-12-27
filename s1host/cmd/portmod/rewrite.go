@@ -434,6 +434,9 @@ func (w *writer) findPlace(e ast.Expr) (text string, ptr bool) {
 	if n == nil {
 		return "", false
 	}
+	if w.p.generic(n) {
+		return w.inner(s) + w.list(s.Sel.Pos(), issue{Kind: unsupport, Old: shortKey(w.p.old.key(f)), Detail: "generic"}), false
+	}
 	note := ""
 	if bad != nil {
 		note = w.list(s.Sel.Pos(), *bad)
@@ -729,6 +732,9 @@ func (w *writer) method(e *ast.SelectorExpr, sel *types.Selection, f *types.Func
 		s := w.operand(e.X) + "." + n.Name()
 		return s, "", note, false
 	}
+	if w.p.generic(n) {
+		return w.inner(e), "", note + w.list(e.Sel.Pos(), issue{Kind: unsupport, Old: shortKey(w.p.old.key(o)), Detail: "generic"}), false
+	}
 	if types.IsInterface(sel.Recv()) {
 		a := w.p.methodAccessor(n.(*types.Func))
 		a.use(w.user)
@@ -868,6 +874,9 @@ func (w *writer) literal(c *ast.CompositeLit, address bool) string {
 	n, bad := w.p.resolve(tn)
 	if bad != nil {
 		return amp + w.copy(c) + w.list(c.Pos(), *bad)
+	}
+	if nt, ok := n.Type().(*types.Named); ok && nt.TypeParams().Len() > 0 {
+		return amp + w.copy(c) + w.list(c.Pos(), issue{Kind: unsupport, Old: shortKey(w.p.old.key(tn)), Detail: "generic"})
 	}
 	var fields, values []string
 	for i, el := range c.Elts {

@@ -42,7 +42,7 @@ func (p *port) count(files map[string]*written) {
 	}
 }
 
-type tally struct{ decls, clean, lines, open int }
+type tally struct{ decls, clean, lines, open, ready int }
 
 func (t *tally) add(d *decl) {
 	t.decls++
@@ -50,6 +50,9 @@ func (t *tally) add(d *decl) {
 	t.open += d.open
 	if len(d.issues) == 0 {
 		t.clean++
+		if !d.waits {
+			t.ready += d.written
+		}
 	}
 }
 
@@ -58,7 +61,7 @@ func (t tally) String() string {
 	if t.lines > 0 {
 		share = 100 * float64(t.lines-t.open) / float64(t.lines)
 	}
-	return fmt.Sprintf("%d | %d | %d | %d | %.1f %%", t.decls, t.clean, t.lines, t.open, share)
+	return fmt.Sprintf("%d | %d | %d | %d | %.1f %% | %d", t.decls, t.clean, t.lines, t.open, share, t.ready)
 }
 
 func (p *port) report() string {
@@ -66,9 +69,10 @@ func (p *port) report() string {
 	pf := func(f string, a ...any) { fmt.Fprintf(&b, f+"\n", a...) }
 	all := p.sorted()
 	pf("# portmod report\n")
-	pf("Lines are written lines that are not blank. \"Open\" lines carry a marker or a compiler error.\n")
+	waiting := p.held(append(slices.Clone(all), p.whole...))
+	pf("Lines are written lines that are not blank. \"Open\" lines carry a marker or a compiler error. \"Ready\" lines are in a declaration that has none and uses none that does: -clean writes them.\n")
 	pf("## Slices\n")
-	pf("| Slice | Declarations | Without an open point | Lines | Open lines | Done |\n|---|---|---|---|---|---|")
+	pf("| Slice | Declarations | Without an open point | Lines | Open lines | Done | Ready lines |\n|---|---|---|---|---|---|---|")
 	for _, g := range p.c.Groups {
 		var t tally
 		for d := range p.groups[g.Name] {
@@ -134,7 +138,7 @@ func (p *port) report() string {
 
 	pf("\n## What holds back most\n\nLines without an open point of their own that use the declaration, directly or through others.\n")
 	pf("| Lines held back | Open declaration | Slice | Its open points |\n|---|---|---|---|")
-	for _, h := range p.held(append(all, p.whole...)) {
+	for _, h := range waiting {
 		var why []string
 		for _, i := range h.d.issues {
 			if s := i.Kind + ": " + cell(i.Old); !slices.Contains(why, s) {
@@ -256,7 +260,7 @@ func (p *port) held(all []*decl) []held {
 		for len(queue) > 0 {
 			for _, u := range users[queue[0]] {
 				if !seen[u] {
-					seen[u] = true
+					seen[u], u.waits = true, true
 					queue = append(queue, u)
 					if len(u.issues) == 0 {
 						h.lines += u.written

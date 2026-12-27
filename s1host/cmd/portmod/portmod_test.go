@@ -675,3 +675,33 @@ func TestStayAndWhatWaitsForIt(t *testing.T) {
 		t.Errorf("held back: %+v", h)
 	}
 }
+
+func TestVariantsKeepTheirOrder(t *testing.T) {
+	t.Parallel()
+	table := tableFor(`"split": {"Game.fields": "f"}, "splitConsts": "rimworld-go/internal/domain/item.Kind", `, "Game.fields@Wood", "Game.fields@KindSteel", "Game.fields@KindBeer")
+	kinds := coreItem + "\nconst (\n\tKindSteel Kind = 5\n\tKindBeer  Kind = 6\n)\n"
+	src := map[string]string{itemFile: kinds, reader: "package game\n\nimport \"rimworld-go/internal/domain/item\"\n\nfunc (g *Game) fields(f item.Kind, x int) int {\n\tif f == item.Wood {\n\t\treturn 1\n\t}\n\treturn x\n}\n"}
+	_, first := runFixture(t, table, src, map[string]string{itemFile: kinds})
+	for range 8 {
+		if _, again := runFixture(t, table, src, map[string]string{itemFile: kinds}); facet(again) != facet(first) {
+			t.Fatal("the order of the variants changes between runs")
+		}
+	}
+}
+
+func TestGenericTypesGetNoAccessor(t *testing.T) {
+	t.Parallel()
+	core := coreGame + "\ntype entry[T any] struct{ v T }\n\nfunc (e entry[T]) get() T { return e.v }\n"
+	p, _ := runFixture(t, tableFor("", "Game.BehaviorA"), map[string]string{
+		gameFile: core,
+		reader:   "package game\n\nfunc (g *Game) BehaviorA(x int) int { e := entry[int]{v: x}; return e.v + e.get() }\n",
+	}, map[string]string{gameFile: core})
+	for _, i := range p.all() {
+		if i.Kind != unsupport && i.Kind != compiler {
+			t.Errorf("open point %+v", i)
+		}
+	}
+	if len(p.all()) == 0 {
+		t.Error("a generic type passes")
+	}
+}
