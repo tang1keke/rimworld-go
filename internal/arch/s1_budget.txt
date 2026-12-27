@@ -1,4 +1,4 @@
 # Host-layer SOLID budget deltas applied on top of solid_budget.txt.
 # One line per entry: `rule key +delta`.
 files rimworld-go/internal/application/game +10
-lines rimworld-go/internal/application/game +1720
+lines rimworld-go/internal/application/game +1692

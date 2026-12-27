@@ -177,27 +177,40 @@ func (h *Runner) apply(c behavior.Command, tickBatch bool) behavior.CommandRecei
 		}
 		game.S1SetMap(h.g, id)
 	}
+	held := 0
+	if c.Kind == command.RecoverCargoToCaravan {
+		held = h.stackQty(c.Target)
+	}
 	var created uint64
 	if reason == "" {
 		objects := facet.CreationSource(h.g)
 		before := behavior.BeforeCommand(c, h.wants(scripting.OnCommandResult), objects)
+		f := h.src.Facts
+		if c.Provider == "" {
+			f = nil
+		}
+		if f != nil {
+			f.BeginCommand(game.S1MapId(game.S1CurrentMap(h.g)), c)
+		}
 		if reason = h.applyOwner(c); reason == "" {
 			created = behavior.CreatedByCommand(c, before, objects)
 			reason = behavior.CreationRefused(c, created)
+		}
+		if f != nil {
+			f.EndCommand(reason == "")
 		}
 		if reason == "" {
 			h.tellPlayerEdit(c, tickBatch)
 		}
 	}
+	if c.Kind == command.RecoverCargoToCaravan {
+		h.tellCargoRecovery(c, reason, held-h.stackQty(c.Target))
+	}
 	return h.answer(c, reason, created)
 }
 
 // applyOwner hands c to the module or to the core.
-func (h *Runner) applyOwner(c behavior.Command) (reason string) {
-	if f := h.src.Facts; f != nil && c.Provider != "" {
-		f.BeginCommand(game.S1MapId(game.S1CurrentMap(h.g)), c)
-		defer func() { f.EndCommand(reason == "") }()
-	}
+func (h *Runner) applyOwner(c behavior.Command) string {
 	if c.Kind == behavior.ModCommand {
 		err := h.ApplyModCommand(c.Module, c.Name, c.ModKind, []byte(c.Payload))
 		if err == nil {
@@ -246,6 +259,22 @@ func (h *Runner) answer(c behavior.Command, reason string, created uint64) behav
 			Provider: c.Provider, Request: c.Request, Kind: c.Kind, Applied: out.Applied, Reason: reason, Created: created}})
 	}
 	return out
+}
+
+func (h *Runner) stackQty(id uint64) int {
+	st, _ := game.S1MapStacks(game.S1CurrentMap(h.g)).Get(entity.EntityID(id))
+	return st.Qty
+}
+
+// tellCargoRecovery reports a recovery to everybody who listens to incident
+// results; when it worked, the reason holds what was moved.
+func (h *Runner) tellCargoRecovery(c behavior.Command, reason string, moved int) {
+	info := reason
+	if reason == "" {
+		info = fmt.Sprintf(`{"caravan_id":%d,"package_id":%d,"source_root":%q,"quantity":%d}`, c.Zone, c.Target, c.Name, moved)
+	}
+	h.fire(scripting.Event{Hook: scripting.OnIncidentResult, Tick: uint64(h.g.Tick()), Result: scripting.IncidentResult{
+		Key: "native_cargo_recovery_result", Request: c.Request, Fired: reason == "", Reason: info, Letter: c.Zone, Pawns: []uint64{c.Target}}})
 }
 
 // tellPlayerCommand reports a player's command before anything can refuse it.

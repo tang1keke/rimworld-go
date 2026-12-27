@@ -4,6 +4,7 @@
 package facet
 
 import (
+	"fmt"
 	"strings"
 
 	"rimworld-go/api/internal/scripting"
@@ -50,6 +51,10 @@ func CommandRefusal(g *game.Game, c behavior.Command) string {
 	case command.RecoverCargoToCaravan:
 		if !c.Enabled || !c.MapSet || c.Count < 0 || c.Zone == 0 || c.Target == 0 || c.Name == "" {
 			return "invalid_cargo_recovery"
+		}
+		st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(entity.EntityID(c.Target))
+		if !ok || uint64(st.Carrier) != c.Pawn || c.Name != fmt.Sprintf("core:map:%d:stack:%d", c.Map, c.Target) {
+			return "cargo_source_missing_or_stale"
 		}
 	case command.ScriptSpawn:
 		if c.Count < 1 || c.Count > scripting.MaxSpawn {

@@ -278,3 +278,6 @@ func S1LastTalks(g *Game, id entity.EntityID) map[entity.EntityID]uint64 {
 	}
 	return out
 }
+
+// S1Seed is the seed of the world's random streams.
+func S1Seed(g *Game) uint64 { return g.streams.seed }
