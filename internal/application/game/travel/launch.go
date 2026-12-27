@@ -44,6 +44,9 @@ func (o pods) LaunchReason(pod entity.EntityID, dest int, mode uint8) (string, i
 	if load.empty() {
 		return "The pods are empty: load them first.", 0
 	}
+	if o.loadGrams(gr) > capKg(gr)*1000 { // a pod that shared the load is gone
+		return "Too heavy for the pods.", 0
+	}
 	dist := p.Hops(home, dest, caravan.PodMaxRange+1)
 	if r, _ := o.rangeOf(gr); dist > r {
 		return fmt.Sprintf("Out of range: %d tiles away, the fuel reaches %d.", dist, r), dist

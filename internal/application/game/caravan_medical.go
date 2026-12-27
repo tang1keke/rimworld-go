@@ -9,8 +9,10 @@ import (
 
 	"rimworld-go/internal/application/game/travel"
 	"rimworld-go/internal/domain/ai/work"
+	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/medcare"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/entity"
 )
@@ -18,15 +20,17 @@ import (
 // Medicine on the road (WS-M). A colonist away on a caravan keeps its
 // body: the patients index steps its wounds, bleeding and conditions
 // hourly like anyone's, and outbreaks can strike it (diseaseCandidates).
-// No doctor at home can reach it, so the caravan's best medic (the member
-// with the highest Medicine skill who can doctor and stands) tends what is
-// due on its fellow members and itself, once an hour on the road: the
+// No doctor at home can reach it, so each member with a tend due gets the
+// caravan's best medic for it (the member with the highest Medicine skill
+// who can doctor, stands and may tend it), once an hour on the road: the
 // conditions once per tend window, each open wound once (body.TendAll).
-// It works without a bed and without medicine (caravans carry none), at
-// the self-tend factor on itself; a member whose care level is "No care"
-// (or with self-tend off, for the medic) is left alone. Any medical death
-// goes through dieMedical: off the map that is dieAway (world_state.go):
-// no corpse, the caravan loses the member, a letter.
+// It works without a bed, with the medicine among the caravan's goods the
+// patient's care level allows (wiki: Caravan, Doctoring), at the
+// self-tend factor on itself; a member whose care level is "No care"
+// is left alone, and a medic with self-tend off waits for another one
+// (Fleet.Medic). Any medical death goes through dieMedical: off the map
+// that is dieAway (world_state.go): no corpse, the caravan loses the
+// member, a letter.
 
 // dieMedical kills id of a medical cause: away on a caravan it dies there
 // (dieAway), anyone else where it is (die).
@@ -126,13 +130,27 @@ func (h mapsRoad) MayTend(medic, id entity.EntityID) bool {
 	return h.g.care.Level(id).Tends()
 }
 
-// Tend has medic tend what is due on id on the road: no bed, no
-// medicine, its manipulation and sight, x0.7 on itself.
-func (h mapsRoad) Tend(medic, id entity.EntityID, now uint64) {
+// takeMedicine takes the dose for a tend of id out of caravan cid's goods:
+// the first tier a doctor at home would fetch (medicineTiers) that id's
+// care level allows and the caravan carries, or noMedicine.
+func (h mapsRoad) takeMedicine(cid uint64, id entity.EntityID) item.Kind {
+	pol := h.g.care.Level(id)
+	for _, k := range h.g.medicineTiers(id) {
+		if medcare.Allows(pol, k) && travelOf(h.g).Yield(cid, k, 1) {
+			return k
+		}
+	}
+	return noMedicine
+}
+
+// Tend has medic tend what is due on id in caravan cid: no bed, one dose
+// of its medicine (true: it used one), the medic's manipulation and
+// sight, x0.7 on itself.
+func (h mapsRoad) Tend(cid uint64, medic, id entity.EntityID, now uint64) bool {
 	g, b := h.g, h.g.bodies[id]
 	v, _ := g.vital.Get(id)
 	in := body.TendInput{Skill: int(g.skillOf(medic, skill.Medicine).Level), Manip: 1000, Sight: 1000,
-		Medicine: noMedicine, Self: medic == id, Roll: g.stream(streamMedical).IntN}
+		Medicine: h.takeMedicine(cid, id), Self: medic == id, Roll: g.stream(streamMedical).IntN}
 	if mb := g.bodies[medic]; mb != nil {
 		in.Manip, in.Sight = mb.Capacity(body.Manipulation), mb.Capacity(body.Sight)
 	}
@@ -140,6 +158,7 @@ func (h mapsRoad) Tend(medic, id entity.EntityID, now uint64) {
 		g.bodyChanged(id, b, &v) // body.go: bleeding stops, stats follow
 		g.updateDowned(id, b, &v)
 	}
+	return in.Medicine != noMedicine
 }
 
 // caravanMemberFacts uses only live authoritative need and sampled mood values;

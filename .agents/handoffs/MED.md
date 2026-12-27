@@ -199,3 +199,11 @@ Age conditions start on biological birthdays · 2026-12-20 · this commit
 - Changed: artery blockage, carcinoma, frail, cataract, bad back, dementia, hearing loss and alzheimers roll their onset once per biological birthday (wiki: Ailments) instead of every day; a pawn whose biological age stands still develops none. The daily roll keeps only heart attacks and dementia wander.
 - Decisions: one roll at the new age per part the condition can start on (one for a carcinoma, part by coverage), at the yearly ‰ chance of `OnsetPerYear`; `OnsetPerDay` removed. Medical stream draw order changes on birthdays and no longer draws daily onset rolls.
 - Boxes: vanilla **Biological aging** stays [-], text updated to the birthday roll.
+
+## MED-11-caravan-road-care
+Caravan medicine and a medic per patient · 2026-12-26 · this commit
+- Changed: a tend on the road uses one dose of the caravan's own medicine when the patient's care level allows one, and without any it is tended as before (wiki: Caravan, Doctoring). It used to tend without medicine whatever the caravan carried.
+- Changed: the medic is chosen per patient among the members who may tend it, so a best medic with self-tend off is tended by the next one. It used to go untended.
+- Decisions: the tier order is the one doctors use at home (`medicineTiers`: best first for a severe injury or an infection, cheapest first otherwise). One dose covers one tend, as on the map; the caravan's pace follows the lighter load at once. The tend still draws one medical roll; no new save fields.
+- Boxes: checklist **Health/disease progression** (28.3) stays [x], text updated.
+- UI: none new; the caravan's goods and the members' health tooltips show the dose used and the tend.

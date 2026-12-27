@@ -243,9 +243,8 @@ func (s *Shop) Nearest(id entity.EntityID, in recipe.Input) (entity.EntityID, it
 	return s.p.nearest(id, in)
 }
 
-// nearest is Nearest: lying free, not forbidden, enough of it unclaimed
-// by other pawns (RES-1), not rotten (a rotten body still burns on a
-// pyre).
+// nearest is Nearest: loose, and enough of it unclaimed by other pawns
+// (RES-1).
 func (p planner) nearest(id entity.EntityID, in recipe.Input) (entity.EntityID, item.Stack) {
 	px, py, _ := p.h.Pos(id)
 	var best entity.EntityID
@@ -253,7 +252,7 @@ func (p planner) nearest(id entity.EntityID, in recipe.Input) (entity.EntityID, 
 	bestD, rb := 1<<30, p.book()
 	for _, iid := range p.h.ItemIDs() {
 		st, ok := p.h.Stack(iid)
-		if !ok || st.Carrier != 0 || st.Forbidden || st.Qty < in.Qty || !rb.TakesStack(in, st) || st.Rotten() && st.Kind != item.CorpseHuman {
+		if !ok || st.Qty < in.Qty || !p.loose(rb, in, st) {
 			continue
 		}
 		if p.h.Claims().FreeFor(id, iid, st.Qty) < in.Qty {
@@ -264,6 +263,41 @@ func (p planner) nearest(id entity.EntityID, in recipe.Input) (entity.EntityID, 
 		}
 	}
 	return best, bst
+}
+
+// Load is the free stack that gives pawn id most of a load of n of kind k,
+// ties by distance, then id, its cell and how many it gives (0 when none):
+// goods for caravans and transport pods may lie in several smaller stacks
+// (wiki: Caravan, Transport pod; the order is original tuning, for the
+// fewest trips). A stack another pawn has claimed any of is left alone:
+// a loader claims its stack whole. So is one id may not go to or cannot
+// reach, or it would hide the smaller ones behind it; that is asked last,
+// only of a stack better than the best so far.
+func (s *Shop) Load(id entity.EntityID, k item.Kind, n int) (best entity.EntityID, x, y, give int) {
+	p := s.p
+	px, py, _ := p.h.Pos(id)
+	bestD, in, rb := 0, recipe.Input{Kind: k}, p.book()
+	for _, iid := range p.h.ItemIDs() {
+		st, ok := p.h.Stack(iid)
+		if !ok || !p.loose(rb, in, st) || st.Qty <= 0 {
+			continue
+		}
+		g, d := min(n, st.Qty), pathing.Dist(px, py, st.X, st.Y)
+		if g < give || g == give && (d > bestD || d == bestD && iid > best) || p.h.Claims().FreeFor(id, iid, st.Qty) < st.Qty {
+			continue
+		}
+		if !p.h.Allowed(id, st.X, st.Y) || !p.h.Reachable(id, st.X, st.Y) {
+			continue
+		}
+		best, x, y, give, bestD = iid, st.X, st.Y, g, d
+	}
+	return best, x, y, give
+}
+
+// loose reports a stack lying free that in takes: not carried, forbidden
+// or rotten (a rotten body still burns on a pyre).
+func (p planner) loose(rb recipe.Book, in recipe.Input, st item.Stack) bool {
+	return st.Carrier == 0 && !st.Forbidden && rb.TakesStack(in, st) && (!st.Rotten() || st.Kind == item.CorpseHuman)
 }
 
 // available reports whether bill bl at a bench with work spot spot can

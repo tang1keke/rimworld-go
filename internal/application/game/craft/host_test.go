@@ -239,6 +239,7 @@ func (f *fakeHost) PathTo(id entity.EntityID, x, y int) ([]pathing.Point, bool) 
 	return []pathing.Point{{X: x, Y: y}}, true
 }
 func (f *fakeHost) Reachable(id entity.EntityID, x, y int) bool { return !f.unreach }
+func (f *fakeHost) Allowed(id entity.EntityID, x, y int) bool   { return true }
 
 func (f *fakeHost) SkillLevel(id entity.EntityID, sk skill.ID) uint8 {
 	if f.noSkill {

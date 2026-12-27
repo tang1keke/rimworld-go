@@ -142,16 +142,16 @@ func (f Fleet) Land(members, animals []uint64, t int) uint64 {
 	return c.C.ID
 }
 
-// Medic is c's best medic: a standing member able to doctor with the
-// highest Medicine level (at least 1; ties to the lowest id); 0 when there
-// is none.
-func (f Fleet) Medic(c *Caravan) entity.EntityID {
+// Medic is c's best medic for member patient: a standing member able to
+// doctor who may tend it (itself only with self-tend on), with the highest
+// Medicine level (at least 1; ties to the lowest id); 0 when there is none.
+func (f Fleet) Medic(c *Caravan, patient entity.EntityID) entity.EntityID {
 	var best entity.EntityID
 	bestLvl := 0
 	for _, m := range c.C.Members {
 		id := entity.EntityID(m)
 		lvl := f.h.MedicLevel(id)
-		if lvl < 1 {
+		if lvl < 1 || !f.h.MayTend(id, patient) {
 			continue
 		}
 		if lvl > bestLvl || lvl == bestLvl && id < best {
@@ -161,18 +161,22 @@ func (f Fleet) Medic(c *Caravan) entity.EntityID {
 	return best
 }
 
-// care has c's medic tend whatever is due on its members, in member order
-// (hourly on the road; WS-M).
+// care has whatever is due on c's members tended, in member order, each by
+// the best medic for it (hourly on the road; WS-M). Medicine used up
+// lightens the caravan.
 func (f Fleet) care(c *Caravan, now uint64) {
-	medic := f.Medic(c)
-	if medic == 0 {
-		return
-	}
+	lighter := false
 	for _, m := range slices.Clone(c.C.Members) {
 		id := entity.EntityID(m)
-		if f.h.TendDue(id, now) && f.h.MayTend(medic, id) {
-			f.h.Tend(medic, id, now)
+		if !f.h.TendDue(id, now) {
+			continue
 		}
+		if medic := f.Medic(c, id); medic != 0 && f.h.Tend(c.C.ID, medic, id, now) {
+			lighter = true
+		}
+	}
+	if lighter {
+		f.pace(c)
 	}
 }
 

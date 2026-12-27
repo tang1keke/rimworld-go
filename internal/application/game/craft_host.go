@@ -162,21 +162,8 @@ func (h craftStock) SourceName(src uint64) string {
 	return ""
 }
 func (h craftStock) Carry(carrier, stack entity.EntityID, take int) entity.EntityID {
-	g := h.g
-	st, _ := g.stacks.Get(stack)
-	if st.Qty <= take {
-		st.Carrier = carrier
-		g.putStack(stack, st)
-		return stack
-	}
-	st.Qty -= take
-	g.putStack(stack, st)
-	nid := g.entities.Next()
-	g.itemIDs = append(g.itemIDs, nid)
-	g.putStack(nid, item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Carrier: carrier, Rot: st.Rot, Dried: st.Dried,
-		Of: st.Of, DiedAt: st.DiedAt, Animal: st.Animal, Quality: st.Quality, Wear: st.Wear, Stuff: st.Stuff, Yield: st.Yield,
-		Poison: st.Poison, Ingredients: st.Ingredients, IngredientSpecies: st.IngredientSpecies}) // FOOD-4
-	return nid
+	st, _ := h.g.stacks.Get(stack)
+	return pickUp(h.g, carrier, stack, st, take) // haul_claim.go
 }
 
 type craftOutput struct{ g *Game }
@@ -232,6 +219,7 @@ func (h craftWorkers) PathTo(id entity.EntityID, x, y int) ([]pathing.Point, boo
 	return h.g.pathTo(id, x, y)
 }
 func (h craftWorkers) Reachable(id entity.EntityID, x, y int) bool { return h.g.reachable(id, x, y) }
+func (h craftWorkers) Allowed(id entity.EntityID, x, y int) bool   { return h.g.areaAllows(id, x, y) }
 func (h craftWorkers) Claims() craft.Claims                        { return h.g.reserve } // never kept: replaced on load
 
 type craftCrafters struct{ g *Game }

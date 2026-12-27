@@ -430,15 +430,20 @@ func (s *State) Ops(h Host) Ops { return Ops{core{s, h}} }
 
 // massKg is a hold's mass in whole kilograms (rounded up).
 func (h *Hold) massKg(b item.Book, animalMass func(animal.Species) int) int {
-	g := 0
-	for _, st := range h.Items {
-		g += st.Qty * b.MassGrams(st.Kind)
-	}
-	kg := len(h.Pawns)*humanKg + (g+999)/1000
+	return (h.massGrams(b, animalMass) + 999) / 1000
+}
+
+// massGrams is massKg before rounding.
+func (h *Hold) massGrams(b item.Book, animalMass func(animal.Species) int) int {
+	kg := len(h.Pawns) * humanKg
 	for _, b := range h.Animals {
 		kg += animalMass(b.State.Species)
 	}
-	return kg
+	g := kg * 1000
+	for _, st := range h.Items {
+		g += st.Qty * b.MassGrams(st.Kind)
+	}
+	return g
 }
 
 // addItem puts st into h, merged into a like stack.
@@ -449,6 +454,7 @@ func (h *Hold) addMeal(st item.Stack, r item.MealRule) {
 	st.X, st.Y, st.Carrier = 0, 0, 0
 	for i := range h.Items {
 		if item.SameMeal(h.Items[i], st, r) {
+			h.Items[i] = item.MergeFood(h.Items[i], st, st.Qty) // rot, poison, ingredients
 			h.Items[i].Qty += st.Qty
 			return
 		}

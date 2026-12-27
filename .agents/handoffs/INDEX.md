@@ -92,6 +92,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | AX-6-recreation | Recreation | 2026-11-02 | [AX.md](AX.md#ax-6-recreation) |
 | AX-7-books | Books and bookcases made real | 2026-11-02 | [AX.md](AX.md#ax-7-books) |
 | AX-8-escape-ship | The escape ship, end to end | 2026-11-02 | [AX.md](AX.md#ax-8-escape-ship) |
+| AX-9-partial-stack-loading | Caravans and pods load goods that lie in several smaller stacks | 2026-12-26 | [AX.md](AX.md#ax-9-partial-stack-loading) |
 | AX-9-pods-casket-scanner | Stasis casket, transport pods, mineral scanner, hitching spot | 2026-11-02 | [AX.md](AX.md#ax-9-pods-casket-scanner) |
 | AX-A4-core-material-basis | Construction material accounting and historical frames | 2026-11-25 | [AX.md](AX.md#ax-a4-core-material-basis) |
 | AX-AR1-art | A2/A3 art: decor, furniture, walls, floors | 2026-11-01 | [AX.md](AX.md#ax-ar1-art) |
@@ -258,6 +259,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | MED-08-aging-birthday-onset | Age conditions start on biological birthdays | 2026-12-20 | [MED.md](MED.md#med-08-aging-birthday-onset) |
 | MED-09-animals | Animal medicine | 2026-10-26 | [MED.md](MED.md#med-09-animals) |
 | MED-10-capacity-tooltip-monitor-gate | Capacity-breakdown tooltip, vitals monitor research gate | 2026-10-26 | [MED.md](MED.md#med-10-capacity-tooltip-monitor-gate) |
+| MED-11-caravan-road-care | Caravan medicine and a medic per patient | 2026-12-26 | [MED.md](MED.md#med-11-caravan-road-care) |
 | MED-11-food-poisoning-caravans | Food poisoning, disease on caravans | 2026-10-26 | [MED.md](MED.md#med-11-food-poisoning-caravans) |
 | MED-12-downed-animals | Downed animals | 2026-10-26 | [MED.md](MED.md#med-12-downed-animals) |
 | MED-13-animal-anatomy | Per-archetype animal anatomy | 2026-10-26 | [MED.md](MED.md#med-13-animal-anatomy) |

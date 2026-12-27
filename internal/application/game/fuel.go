@@ -248,18 +248,7 @@ func (g *Game) doRefuel(id entity.EntityID, j job.Record) {
 			g.jobs.Set(id, j)
 			return
 		}
-		carry := j.Target
-		if take := min(st.Qty, max(1, j.Count)); st.Qty > take {
-			st.Qty -= take
-			g.putStack(j.Target, st)
-			carry = g.entities.Next()
-			g.itemIDs = append(g.itemIDs, carry)
-			g.putStack(carry, item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Carrier: id})
-		} else {
-			st.Carrier = id
-			g.putStack(j.Target, st)
-		}
-		j.Carry = carry
+		j.Carry = pickUp(g, id, j.Target, st, max(1, j.Count)) // haul_claim.go
 		path, ok := g.pathTo(id, j.DestX, j.DestY)
 		if !ok {
 			j.State, j.Fail = job.Fail, job.Unreachable

@@ -188,7 +188,7 @@ func (o packing) assign(id entity.EntityID, cid uint64) bool {
 		if n <= 0 {
 			continue
 		}
-		if sid, sx, sy, ok := o.h.Stock(id, w.Kind, n); ok &&
+		if sid, sx, sy, n := o.h.LoadStock(id, w.Kind, n); n > 0 &&
 			o.h.StartJob(id, job.Record{Kind: job.LoadPods, Target: sid, TX: sx, TY: sy, DestX: x, DestY: y, Count: n, BillIndex: int(cid)}) {
 			return true
 		}
@@ -261,8 +261,12 @@ func (o packing) doPack(id entity.EntityID, j job.Record) {
 		}
 		o.end(id, j, 0)
 	case j.Carry == 0: // pick the goods up
+		if pk == nil { // the packing is over: leave them
+			o.end(id, j, job.TargetGone)
+			return
+		}
 		carry, _, n, ok := o.h.PickUp(id, j.Target, j.Count)
-		if !ok || pk == nil {
+		if !ok {
 			o.end(id, j, job.TargetGone)
 			return
 		}

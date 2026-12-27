@@ -4,6 +4,7 @@
 package game
 
 import (
+	"rimworld-go/internal/application/game/haul"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
@@ -30,6 +31,25 @@ func leftFound(st *item.Stack) bool { return st.Unclaimed && !st.HaulMarked }
 // setHaulMark applies a SetHaulMark command: it marks (or unmarks) a
 // ground stack for hauling, allowing it too (game/allow).
 func (g *Game) setHaulMark(id entity.EntityID, on bool) { forbids(g).Mark(id, on) }
+
+// pickUp has pawn carrier pick take up off ground stack id (st) and returns
+// the carried stack: id itself when that is all of it, else a new one, the
+// same thing as the rest (haul.SplitLoad).
+func pickUp(g *Game, carrier, id entity.EntityID, st item.Stack, take int) entity.EntityID {
+	if st.Qty <= take {
+		st.Carrier = carrier
+		g.putStack(id, st)
+		return id
+	}
+	load := haul.SplitLoad(st, take)
+	load.Carrier = carrier
+	st.Qty -= take
+	g.putStack(id, st)
+	nid := g.entities.Next()
+	g.itemIDs = append(g.itemIDs, nid)
+	g.putStack(nid, load)
+	return nid
+}
 
 // markHaul is the Haul things tool (DesignateHaul; cancelRect unmarks):
 // every visible ground stack in the rectangle allowed, found ones marked.
