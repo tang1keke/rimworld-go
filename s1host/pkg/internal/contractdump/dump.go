@@ -21,12 +21,12 @@ import (
 )
 
 type constVal struct {
-	kind       string // "int", "uint", "string", "bool", "expr"
-	i          int64
-	u          uint64
-	s          string
-	b          bool
-	isCmdKind  bool
+	kind      string // "int", "uint", "string", "bool", "expr"
+	i         int64
+	u         uint64
+	s         string
+	b         bool
+	isCmdKind bool
 }
 
 func (v constVal) String() string {

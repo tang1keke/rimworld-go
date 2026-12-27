@@ -393,11 +393,11 @@ const (
 	SetPawnTrait           = behavior.SetPawnTrait
 	RemovePawnConditions   = behavior.RemovePawnConditions
 	DesignateModBuild      = behavior.DesignateModBuild
-	SetFatalGuard          = behavior.SetFatalGuard // ControlPawnFate: Pawn, Mode a GuardMode (GuardOff clears); a fatal blow then downs or stashes it instead
-	StashPawn              = behavior.StashPawn     // ControlPawnFate: Pawn leaves the map as a world pawn (ReturnStashedPawn brings it back)
-	HealPawn               = behavior.HealPawn      // ControlPawnFate: Pawn restored as the HealFlags in Mode say, also while stashed
-	TendPawn               = behavior.TendPawn      // ControlPawnFate: doctorless tend of Pawn's open wounds at quality Count permille (0: default)
-	AddMoodMemory          = behavior.AddMoodMemory // ControlPawnFate: Pawn gains the mood memory labelled Name (e.g. "rescued")
+	SetFatalGuard          = behavior.SetFatalGuard      // ControlPawnFate: Pawn, Mode a GuardMode (GuardOff clears); a fatal blow then downs or stashes it instead
+	StashPawn              = behavior.StashPawn          // ControlPawnFate: Pawn leaves the map as a world pawn (ReturnStashedPawn brings it back)
+	HealPawn               = behavior.HealPawn           // ControlPawnFate: Pawn restored as the HealFlags in Mode say, also while stashed
+	TendPawn               = behavior.TendPawn           // ControlPawnFate: doctorless tend of Pawn's open wounds at quality Count permille (0: default)
+	AddMoodMemory          = behavior.AddMoodMemory      // ControlPawnFate: Pawn gains the mood memory labelled Name (e.g. "rescued")
 	DesignateGrowZone      = command.DesignateGrowZone   // ManageCrops: the rectangle X,Y..X2,Y2, Build the plant species
 	ExpandZone             = command.ExpandZone          // ConfigureHaul
 	RemoveZoneCells        = command.RemoveZoneCells     // ConfigureHaul

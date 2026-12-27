@@ -11,19 +11,19 @@ import (
 
 func TestCommandKindsUseNativeCapability(t *testing.T) {
 	for kind, want := range map[command.Kind]Capability{
-		command.DraftPawn:              ControlTactics,
-		command.SetThreatResponse:      ControlTactics,
-		command.AssignBedOwner:         ManageBuilding,
-		command.MovePawn:               ControlTactics,
-		AttackPawn:             ControlTactics,
-		RetreatRaidGroup:       ControlTactics,
-		command.SetTurretHold:          ControlTactics,
-		command.SetMortarTarget:        ControlTactics,
-		command.ClearMortarTarget:      ControlTactics,
-		BehaviorCrops:          ManageCrops,
-		BehaviorInfrastructure: ManageInfrastructure,
-		command.ScriptMessage:          PostMessages,
-		command.ScriptSpawn:            SpawnItemsCap,
+		command.DraftPawn:         ControlTactics,
+		command.SetThreatResponse: ControlTactics,
+		command.AssignBedOwner:    ManageBuilding,
+		command.MovePawn:          ControlTactics,
+		AttackPawn:                ControlTactics,
+		RetreatRaidGroup:          ControlTactics,
+		command.SetTurretHold:     ControlTactics,
+		command.SetMortarTarget:   ControlTactics,
+		command.ClearMortarTarget: ControlTactics,
+		BehaviorCrops:             ManageCrops,
+		BehaviorInfrastructure:    ManageInfrastructure,
+		command.ScriptMessage:     PostMessages,
+		command.ScriptSpawn:       SpawnItemsCap,
 	} {
 		caps := capabilitiesOf(kind)
 		if len(caps) != 1 || caps[0] != want {
