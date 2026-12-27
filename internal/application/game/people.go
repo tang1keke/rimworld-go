@@ -426,7 +426,7 @@ func (g *Game) kinCandidates(id entity.EntityID) []entity.EntityID {
 }
 
 // pruneStrangers drops, on the day rollover, people the colony has no
-// tie to: off the map (or dead, not colonists), no social edge, no family.
+// tie to: on no open map (or dead, not colonists), no social edge, no family.
 func (g *Game) pruneStrangers() {
 	reg := g.people
 	if reg == nil {
@@ -438,7 +438,11 @@ func (g *Game) pruneStrangers() {
 		if p.Where == whereColony || p.Where == wherePrisoner || p.Where == whereCaravan || p.Where == whereKidnapped || p.Where == whereEscaped {
 			continue
 		}
-		if slices.Contains(g.pawnIDs, id) || p.Where != whereDead && g.onMap(id) {
+		v, ok := g.vital.Get(id)
+		living := ok && v.Status != health.Dead && p.Where != whereDead
+		if slices.ContainsFunc(g.maps, func(m *mapState) bool { // every open map: the social day runs on the first one's pass only
+			return slices.Contains(m.pawnIDs, id) || living && m.positions.Has(id)
+		}) {
 			continue
 		}
 		if p.Parents != [2]entity.EntityID{} || len(reg.kids[id]) > 0 || g.soc != nil && len(g.soc.adj[id]) > 0 {

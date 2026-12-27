@@ -11,6 +11,9 @@ import (
 	"slices"
 	"testing"
 
+	"rimworld-go/internal/application/game/cadence"
+	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/mood"
 	qd "rimworld-go/internal/domain/quest"
 	"rimworld-go/internal/domain/sim/clock"
@@ -92,6 +95,84 @@ func TestOfferHelpSurvivesSaveAndLoad(t *testing.T) {
 	}
 	if questView(t, g, id).State != qd.Succeeded || questView(t, h, id).State != qd.Succeeded || h.StateHash() != g.StateHash() {
 		t.Fatal("a loaded game goes on as the saved one does")
+	}
+}
+
+// toSocialDay moves the clock to the next social day (cadence.OffSocialDay)
+// and steps every map through it.
+func toSocialDay(g *Game) {
+	now := uint64(g.clock.Now())
+	g.clock.Advance(int(cadence.Next(now+1, clock.TicksPerDay, cadence.OffSocialDay, 0) - now))
+	g.Step(1)
+}
+
+// The social day runs on the first map's pass: the refugee waiting on the
+// site map keeps their place in the registry and can still be helped.
+func TestOfferHelpAfterTheSocialDay(t *testing.T) {
+	t.Parallel()
+	g, id, guest, _, doer := helpScene(t)
+	name := g.personName(guest)
+	toSocialDay(g)
+	if p := g.personOf(guest); p == nil || p.Where != whereVisitor || !g.visitor(guest) || g.personName(guest) != name {
+		t.Fatalf("the social day forgot the refugee on the site map: person %+v, visitor %v, name %q want %q", p, g.visitor(guest), g.personName(guest), name)
+	}
+	if !stepUntil(g, clock.TicksPerHour, func() bool { j, _ := g.jobs.Get(doer); return j.Kind != job.Sleep }) { // it is just past midnight
+		t.Fatal("the colonist on the site map never woke")
+	}
+	g.Enqueue(offerHelpOrder(g, doer, guest))
+	for i := 0; i < 60 && questView(t, g, id).State == qd.Active; i++ {
+		g.Step(60)
+	}
+	if v := questView(t, g, id); v.State != qd.Succeeded || g.visitor(guest) {
+		t.Fatalf("the refugee did not join after the social day: %+v", v)
+	}
+}
+
+// Everyone standing on another open map stays known, and so do its dead
+// colonists, as on the first map; once the map closes, its strangers are
+// forgotten.
+func TestSocialDayCountsEveryOpenMap(t *testing.T) {
+	t.Parallel()
+	g, _, guest, m := refugeeSite(t)
+	g.ViewMap(MapID(m.id))
+	guards := slices.DeleteFunc(slices.Clone(m.raiderIDs), func(id entity.EntityID) bool { return !g.isRaider(id) })
+	if len(guards) == 0 {
+		t.Fatal("no guards on the site map")
+	}
+	x, y, ok := g.freeLandNear(1, 1, 8, nil)
+	if !ok {
+		t.Fatal("no free tile on the site map")
+	}
+	dead, err := g.SpawnNamedPawn(x, y, "Zed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.dieBy(dead, health.CauseInjury, 0)
+	strangers := append(guards, guest)
+	for _, id := range append(slices.Clone(strangers), dead) {
+		if p := g.personOf(id); p == nil || p.Parents != [2]entity.EntityID{} || len(g.people.kids[id]) > 0 || len(g.soc.adj[id]) > 0 {
+			t.Fatalf("person %d must be known and without ties: %+v", id, p)
+		}
+	}
+	toSocialDay(g)
+	for _, id := range strangers {
+		if g.personOf(id) == nil {
+			t.Errorf("the social day forgot %d (guest %v), who stands on the site map", id, id == guest)
+		}
+	}
+	if g.personOf(dead) == nil {
+		t.Error("the social day forgot the colonist who died on the site map")
+	}
+	g.Enqueue(command.Command{Kind: command.AbandonMap, Target: uint64(m.id), Map: m.id, MapSet: true})
+	g.Step(1)
+	if len(g.maps) != 1 {
+		t.Fatalf("the site map did not close: %d maps", len(g.maps))
+	}
+	toSocialDay(g)
+	for _, id := range strangers {
+		if p := g.personOf(id); p != nil {
+			t.Errorf("stranger %d is still known after the site map closed: %+v", id, p)
+		}
 	}
 }
 

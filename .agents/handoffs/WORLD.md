@@ -189,3 +189,9 @@ Road load and carrier mutation · 2026-11-25 · this commit
 - Tests: unchanged road demand 457 to 228 and death 228 to 457; quest commit/refusal, final-member removal, pod cargo and payment/death save/replay.
 - Boxes: vanilla **Travel speed** [x] annotated; MAP-09.
 - Open: none within this native regression scope; related presentation gaps remain separate.
+
+## MAP-0-registry-every-map
+People on other open maps stay in the registry · 2026-12-26 · this commit
+- Changed: the social day keeps everyone standing on any open map, and the dead colonists of any open map. It runs on the first map's pass and used to forget people without ties on every other map: a downed refugee at a quest site could no longer be helped after the day rollover (wiki: Quests, Downed Refugee), and site guards and dead colonists lost their record.
+- Decisions: people on no open map and without ties are still forgotten, on the social day after their map closes. The check runs once a day; no tick order, RNG or save format change. No HUD change: the refugee's existing order and name read the kept record.
+- Boxes: none, because MAP-01, QST-055 and QST-057 are already done and this fixes behaviour behind them.

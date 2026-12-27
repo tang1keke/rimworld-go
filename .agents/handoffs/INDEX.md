@@ -232,6 +232,7 @@ One row per handoff section. Open the ledger at `#<lowercased ID>`. A new task a
 | LOG-001-creature-event-log | Creature event log | 2026-10-21 | [OPS.md](OPS.md#log-001-creature-event-log) |
 | LOG-002-core-semantic-event-letters | Stable event letter codes and read models | 2026-11-25 | [OPS.md](OPS.md#log-002-core-semantic-event-letters) |
 | MAP-0-contract | Multiple maps, gap analysis and inert contract | 2026-11-02 | [WORLD.md](WORLD.md#map-0-contract) |
+| MAP-0-registry-every-map | People on other open maps stay in the registry | 2026-12-26 | [WORLD.md](WORLD.md#map-0-registry-every-map) |
 | MAP-1-site-maps | Site maps, ticking maps, switching | 2026-11-02 | [WORLD.md](WORLD.md#map-1-site-maps) |
 | MAP-2-attack-and-pods | Attacking settlements and pod modes | 2026-11-02 | [WORLD.md](WORLD.md#map-2-attack-and-pods) |
 | MAP-3-founding-and-encounters | Founding, abandoning, caravan speed and encounters | 2026-11-02 | [WORLD.md](WORLD.md#map-3-founding-and-encounters) |
