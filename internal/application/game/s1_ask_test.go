@@ -112,3 +112,26 @@ func TestS1OpenLettersAreTheOffersThatCanBeTaken(t *testing.T) {
 		})
 	}
 }
+
+// TestS1ReadPensSavesNothing: the first look after a marker was set gives it
+// its settings, but only for the read.
+func TestS1ReadPensSavesNothing(t *testing.T) {
+	t.Parallel()
+	g := NewColony(Config{Seed: 3, Width: 48, Height: 48})
+	x, y := g.landingSpot()
+	if !g.BuildNow("pen marker", "wood", "south", x+4, y+4) {
+		t.Fatal("no marker")
+	}
+	before, pens := g.StateHash(), len(g.pens)
+	inside := 0
+	S1ReadPens(g, func() {
+		g.penMarkers()
+		inside = len(g.pens)
+	})
+	if inside != pens+1 {
+		t.Errorf("%d pens while reading, %d before", inside, pens)
+	}
+	if len(g.pens) != pens || g.pen.synced || g.StateHash() != before {
+		t.Error("the read wrote the settings")
+	}
+}
