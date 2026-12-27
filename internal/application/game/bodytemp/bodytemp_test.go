@@ -61,13 +61,13 @@ func run(h *fakeHost, l Ledger, a *animal.State, hours int) int {
 // consciousness; it takes nothing in bearable air.
 func TestAnimalFreezesByTheWiki(t *testing.T) {
 	h, l := &fakeHost{air: -300}, Ledger{}
-	a := &animal.State{Species: animal.Cow}
+	a := &animal.State{Identity: animal.Identity{Species: animal.Cow}}
 	lived := run(h, l, a, 40)
 	if lived < 31 || lived > 33 || h.died != 1 || !h.downed || l[1] != (Sev{}) {
 		t.Fatalf("lived %d h, died %d, downed %v, ledger %+v", lived, h.died, h.downed, l[1])
 	}
 	h2, l2 := &fakeHost{air: 0}, Ledger{}
-	b := &animal.State{Species: animal.Cow}
+	b := &animal.State{Identity: animal.Identity{Species: animal.Cow}}
 	if run(h2, l2, b, 10); b.Body != nil || len(l2) != 0 || h2.settled != 0 {
 		t.Error("0 C is within a cow's margin: nothing happens")
 	}
@@ -77,7 +77,7 @@ func TestAnimalFreezesByTheWiki(t *testing.T) {
 // slowdown up to full severity and lives; a machine takes nothing.
 func TestInsectSlowsAndMachineFeelsNothing(t *testing.T) {
 	h, l := &fakeHost{air: -600}, Ledger{}
-	bug := &animal.State{Species: animal.HiveBeetle}
+	bug := &animal.State{Identity: animal.Identity{Species: animal.HiveBeetle}}
 	if lived := run(h, l, bug, 60); lived != 60 || h.died != 0 {
 		t.Fatalf("an insect never dies of the cold (lived %d, died %d)", lived, h.died)
 	}
@@ -87,7 +87,7 @@ func TestInsectSlowsAndMachineFeelsNothing(t *testing.T) {
 	if bug.Step() <= animal.DefOf(animal.HiveBeetle).StepTicks {
 		t.Error("slowed: its step takes longer")
 	}
-	mech := &animal.State{Species: animal.Harrow}
+	mech := &animal.State{Identity: animal.Identity{Species: animal.Harrow}}
 	if run(h, l, mech, 5); mech.Body != nil || len(l) != 1 {
 		t.Error("a machine feels no air")
 	}
@@ -98,7 +98,7 @@ func TestInsectSlowsAndMachineFeelsNothing(t *testing.T) {
 // (no flapping on the way: one down, one stand).
 func TestAnimalRecoversAndStands(t *testing.T) {
 	h, l := &fakeHost{air: 100}, Ledger{1: {Hypo: exposure.Extreme + exposure.Full/100}}
-	a := &animal.State{Species: animal.Cow, Body: animal.NewBody(animal.Cow)}
+	a := &animal.State{Identity: animal.Identity{Species: animal.Cow}, Medical: animal.Medical{Body: animal.NewBody(animal.Cow)}}
 	body.SetExposure(a.Body, body.CondHypothermia, exposure.Permille(l[1].Hypo))
 	a.Downed = a.DownsNow()
 	if !a.Downed {
@@ -139,7 +139,7 @@ func TestMigratePermilleKeepsMeaning(t *testing.T) {
 func TestAnimalFrostbite(t *testing.T) {
 	try := func(s animal.Species, air int) *animal.State {
 		h, l := &fakeHost{air: air}, Ledger{}
-		a := &animal.State{Species: s}
+		a := &animal.State{Identity: animal.Identity{Species: s}}
 		c := Animals{H: h, L: l}
 		for i := 0; i < 3000 && (a.Body == nil || body.FrostbiteParts(a.Body) == 0); i++ {
 			l[1] = Sev{Hypo: exposure.Full / 10 * 9}

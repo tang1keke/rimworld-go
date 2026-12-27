@@ -29,7 +29,7 @@ func TestButcherYieldByAge(t *testing.T) {
 		{"calf", 1, true, 67, 19}, // 0.48 body size: 67.2 meat; leather scales by the meat's share
 		{"shot adult", adult + 1, false, 222, 63},
 	} {
-		y := CorpseYieldOf(State{Species: Cow, Born: born(c.days)}, now, c.careful)
+		y := CorpseYieldOf(State{Identity: Identity{Species: Cow, Born: born(c.days)}}, now, c.careful)
 		if m, l := CorpseYield(Cow, y); m != c.meat || l != c.leather {
 			t.Errorf("%s cow: %d meat %d leather (yield %d), want %d / %d", c.name, m, l, y, c.meat, c.leather)
 		}

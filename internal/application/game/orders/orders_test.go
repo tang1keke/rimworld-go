@@ -50,7 +50,7 @@ func TestChopWoodRule(t *testing.T) {
 }
 
 func TestSlaughterAndClaimRules(t *testing.T) {
-	if Slaughterable(animal.State{}) || !Slaughterable(animal.State{Tame: true}) {
+	if Slaughterable(animal.State{}) || !Slaughterable(animal.State{Identity: animal.Identity{Tame: true}}) {
 		t.Fatal("slaughter marks tame animals only")
 	}
 	if Claimable(construction.Building{Kind: construction.Bed}, 0) {

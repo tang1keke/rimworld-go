@@ -15,10 +15,14 @@ import (
 
 func TestRegistryPreservesIndependentLiveGroups(t *testing.T) {
 	r := New()
-	original := animal.State{Species: animal.Husky, Tame: true, Name: "Courier",
-		Food: 3000, Rest: 1200, NextThink: 42, GoalX: 8,
-		Path:    []pathing.Point{{X: 4, Y: 5}},
-		Trained: [3]uint8{3, 2, 1}, Pregnant: 1234, Mated: 2}
+	original := animal.State{
+		Identity:     animal.Identity{Species: animal.Husky, Tame: true, Name: "Courier"},
+		Vitals:       animal.Vitals{Food: 3000, Rest: 1200},
+		Intent:       animal.Intent{NextThink: 42},
+		Motion:       animal.Motion{GoalX: 8, Path: []pathing.Point{{X: 4, Y: 5}}},
+		Handling:     animal.Handling{Trained: [3]uint8{3, 2, 1}},
+		Reproduction: animal.Reproduction{Pregnant: 1234, Mated: 2},
+	}
 	r.Set(41, original)
 	view := r.Ref(41)
 	if view == nil || r.Len() != 1 {
@@ -28,7 +32,7 @@ func TestRegistryPreservesIndependentLiveGroups(t *testing.T) {
 	threat, feeding, handling := view.Threat, view.Feeding, view.Handling
 	reproduction, medical := view.Reproduction, view.Medical
 	for _, id := range []entity.EntityID{17, 52, 6, 91} {
-		r.Set(id, animal.State{Species: animal.Deer, Food: 1000})
+		r.Set(id, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Food: 1000}})
 	}
 	for _, id := range []entity.EntityID{17, 52, 6, 91} {
 		r.Delete(id)
@@ -83,9 +87,13 @@ func TestRegistryGetSetMatchesLegacyStore(t *testing.T) {
 	live := New()
 	for i := 0; i < 240; i++ {
 		id := entity.EntityID(i*7 + 2)
-		state := animal.State{Species: animal.Husky, Born: uint64(i + 100),
-			Mode: animal.Wander, Hunger: uint64(i), Food: i + 1, Rest: 1000 + i,
-			Mated: i % 3, Master: uint64(i % 5), NextThink: uint64(i * 13)}
+		state := animal.State{
+			Identity:     animal.Identity{Species: animal.Husky, Born: uint64(i + 100)},
+			Vitals:       animal.Vitals{Hunger: uint64(i), Food: i + 1, Rest: 1000 + i},
+			Intent:       animal.Intent{Mode: animal.Wander, NextThink: uint64(i * 13)},
+			Handling:     animal.Handling{Master: uint64(i % 5)},
+			Reproduction: animal.Reproduction{Mated: i % 3},
+		}
 		legacy.Set(id, state)
 		live.Set(id, state)
 	}
@@ -117,7 +125,7 @@ func BenchmarkAnimalRegistryAccess(b *testing.B) {
 	grouped := New()
 	for i := range 1000 {
 		id := entity.EntityID(i + 1)
-		state := animal.State{Species: animal.Husky, Food: 5000, Rest: 5000, NextThink: uint64(i)}
+		state := animal.State{Identity: animal.Identity{Species: animal.Husky}, Vitals: animal.Vitals{Food: 5000, Rest: 5000}, Intent: animal.Intent{NextThink: uint64(i)}}
 		legacy.Set(id, state)
 		grouped.Set(id, state)
 	}
@@ -151,7 +159,7 @@ func BenchmarkAnimalRegistryAccess(b *testing.B) {
 func TestAnyTameWithoutTameAnimalsDoesNotAllocate(t *testing.T) {
 	r := New()
 	for id := entity.EntityID(1); id <= 10; id++ {
-		r.Set(id, animal.State{Species: animal.Deer})
+		r.Set(id, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	}
 	keep := func(_ entity.EntityID, _ *animal.State) bool { return true }
 	if r.AnyTame(keep) {
@@ -172,7 +180,7 @@ func TestAnyTameWithoutTameAnimalsDoesNotAllocate(t *testing.T) {
 // and on Delete of a present id; nothing else moves it.
 func TestRegistryThreatVer(t *testing.T) {
 	r := New()
-	base := animal.State{Species: animal.Husky, Mode: animal.Wander, Food: 10}
+	base := animal.State{Identity: animal.Identity{Species: animal.Husky}, Vitals: animal.Vitals{Food: 10}, Intent: animal.Intent{Mode: animal.Wander}}
 	step := func(name string, want uint64, fn func()) {
 		t.Helper()
 		before := r.ThreatVer()

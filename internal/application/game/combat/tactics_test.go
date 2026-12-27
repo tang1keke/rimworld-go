@@ -113,7 +113,7 @@ func TestBlockAndBash(t *testing.T) {
 	t.Parallel()
 	f := newFake(40, 20)
 	c := f.combat()
-	f.beast(1, 5, 10, animal.State{Species: animal.Harrow})
+	f.beast(1, 5, 10, animal.State{Identity: animal.Identity{Species: animal.Harrow}})
 	f.build(50, construction.Door, 8, 10)
 	f.route = []pathing.Point{{X: 6, Y: 10}, {X: 7, Y: 10}, {X: 8, Y: 10}, {X: 9, Y: 10}}
 	b, sx, sy, ok := c.Tactics.Block(1, 9, 10)
@@ -147,7 +147,7 @@ func TestColonistsInReach(t *testing.T) {
 	c := f.combat()
 	f.pawn(1, 10, 10, weapon.Rifle)
 	f.pawn(2, 30, 10, weapon.Rifle)
-	f.beast(3, 11, 10, animal.State{Species: animal.TimberWolf})
+	f.beast(3, 11, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
 	got := c.Tactics.Colonists(10, 10, 5)
 	if len(got) != 1 || got[0].ID != 1 {
 		t.Fatalf("colonists %v", got)
@@ -233,7 +233,7 @@ func TestHuntWithAnyGun(t *testing.T) {
 	f := newFake(40, 20)
 	c := f.combat()
 	f.pawn(1, 10, 10, weapon.Fists)
-	f.beast(2, 20, 10, animal.State{Species: animal.TimberWolf, Designated: true})
+	f.beast(2, 20, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Handling: animal.Handling{Designated: true}})
 	f.marked = true
 	f.free[item.Revolver] = [3]int{77, 3, 3}
 	if !c.Hunting.Assign(1) || f.jobs[1].Kind != job.Equip || f.jobs[1].Target != 77 {

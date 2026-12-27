@@ -6,8 +6,6 @@ package animal
 import (
 	"strings"
 
-	"rimworld-go/internal/domain/ai/pathing"
-	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/body"
@@ -527,119 +525,6 @@ type FeedTarget struct {
 	Kind FeedKind
 	ID   entity.EntityID // item, plant or trough (0 for grass)
 	X, Y int
-}
-
-// State is one living animal.
-type State struct {
-	Species  Species
-	Injury   int
-	Mode     Mode
-	Target   entity.EntityID
-	Attacker entity.EntityID
-	// FleeUntil keeps a hurt grazer running for a while.
-	FleeUntil uint64
-	// Hunger counts ticks since the last meal (predators).
-	Hunger     uint64
-	Designated bool // marked for hunting
-	NextThink  uint64
-	Cooldown   int
-	Path       []pathing.Point
-	PathI      int
-	GoalX      int
-	GoalY      int
-	// Tame animals belong to the colony and have a name. TameMark: marked
-	// for taming; TameRetry: no new attempt before this tick. Manhunter:
-	// enraged, hunting colonists until this tick (0: calm).
-	Tame      bool
-	Name      string
-	TameMark  bool
-	TameRetry uint64
-	Manhunter uint64
-	// Dormant (MAPGEN-3): a sealed vault's sleeping defender; it neither
-	// thinks nor needs until the vault is breached or it is hurt.
-	Dormant bool
-	// NoFollow (PLAY-015): the player turned off following the drafted
-	// master (zero: a trained animal follows, as before).
-	NoFollow bool
-	// RetryAt: after a failed path search, no new search before this tick.
-	RetryAt uint64
-
-	// Needs and life (SIM-024..026; zero in saves from before them, which
-	// the game reads as fed, rested, adult, with the art's sex).
-	Food, Rest int  // 0..Full
-	Female     bool // set at spawn when HasSex
-	HasSex     bool
-	Born       uint64 // tick (0: an adult from an older save)
-	Pregnant   uint64 // due tick (0: not pregnant)
-	Mated      int    // eggs still to lay under the last mating (MatedEggs)
-	Product    int    // milk/wool/oil fullness, permille
-	Feed       FeedTarget
-	FeedLeft   int    // ticks left eating the current target
-	NextFeed   uint64 // found nothing to eat: no new search before this tick
-	Starving   uint64 // tick food ran out (0: fed)
-	HuntSince  uint64 // tick the current hunt started or last struck
-	Herd       uint32 // spawn group: herds bed down and leave together
-	ExitX      int    // Leave mode's map-edge exit
-	ExitY      int
-	NextDecide uint64 // next full decision (DecideEvery)
-	// Leaving: walking off the map to ExitX/ExitY (a herd over capacity,
-	// a crossing); a flee or a fight on the way returns to Leave after.
-	Leaving bool
-	// Mating (SIM-026, life.go): Mate is the partner of a mating under
-	// way (both sides point at each other); MateLeft the ticks of it
-	// still to go once the male stands beside her; MateUntil the tick it
-	// is given up if it has not happened.
-	Mate      entity.EntityID
-	MateLeft  int
-	MateUntil uint64
-	// Charges (PLAY-010): a wild predator may rush a person who comes
-	// close. ChargeSince is the tick the current charge began (0: none);
-	// NextCharge the first tick it may roll for another.
-	ChargeSince uint64
-	NextCharge  uint64
-	// Masters, training and bonds (ENG-003, M10; zero in older saves):
-	// Master and Bond are colonist ids (0: none); Trained the steps learnt
-	// per training.Skill, decaying from TrainDecay; NextBondCheck the next
-	// bond roll; ConfusedUntil ends Confused; Mother the animal's mother.
-	Master        uint64
-	Bond          uint64
-	Trained       [training.LegacySkills]uint8
-	TrainDecay    uint64
-	NextBondCheck uint64
-	ConfusedUntil uint64
-	Mother        uint64
-	// Chase warnings (PLAY-017): ChaseWarnedTarget is the colonist the
-	// player was last warned this animal is chasing; ChaseWarnedAt the
-	// last tick it was seen on that chase. A new warning needs a new
-	// target, or that chase over for an hour.
-	ChaseWarnedAt     uint64
-	ChaseWarnedTarget entity.EntityID
-	// FeedClaim (PLAY-017) is the stack a tame animal holds a reservation
-	// on while it walks to it and eats (0: none).
-	FeedClaim entity.EntityID
-	// Body (MED-09) is a wounded animal's medical body: its wounds, lost
-	// parts, blood loss and infections. Since MED-13 it has its species'
-	// anatomy (AnatomyOf, parts scaled to its hit points); a body saved
-	// before then (one virtual part) migrates on load. Made on the first
-	// wound, dropped once nothing is left to treat and no part is lost;
-	// nil otherwise, so it is saved only while present and older saves
-	// load with none. Injury stays the hit point scalar; the open wounds
-	// never add up to more than it.
-	Body *body.Body
-	// Errand (PLAY-022) is set by the animal's think each tick it is on
-	// an errand that is not a mode of its own (led on a rope, following
-	// its drafted master, going to a mate): its steps are walked, not
-	// ambled. StepGait is the gait of the step it last took; the step's
-	// ticks and the view's label stay fixed to it until the next step.
-	// Both zero in older saves.
-	Errand   bool
-	StepGait Gait
-	// Downed (MED-09 follow-up): too hurt or too bled to stand. A downed
-	// animal lies where it fell and does nothing but bleed, heal and be
-	// tended; DownedTick is the tick it went down. Zero in older saves
-	// (standing).
-	Downed     bool
-	DownedTick uint64
 }
 
 // Enraged reports a manhunter at tick now.

@@ -10,7 +10,7 @@ import (
 )
 
 func TestThreatPowerNativeTrainingEligibility(t *testing.T) {
-	a := State{Species: TimberWolf, Tame: true}
+	a := State{Identity: Identity{Species: TimberWolf, Tame: true}}
 	if got := ThreatPower(a); got != 75 {
 		t.Fatalf("untrained wolf power %g", got)
 	}
@@ -29,7 +29,7 @@ func TestThreatPowerNativeTrainingEligibility(t *testing.T) {
 		t.Fatal("downed animal contributes")
 	}
 	for _, s := range []Species{RedFox, Deer, Cow, Chicken} {
-		if got := ThreatPower(State{Species: s, Tame: true}); got != 0 {
+		if got := ThreatPower(State{Identity: Identity{Species: s, Tame: true}}); got != 0 {
 			t.Fatalf("ineligible %v power %g", s, got)
 		}
 	}

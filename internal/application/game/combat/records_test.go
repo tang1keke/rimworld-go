@@ -132,8 +132,8 @@ func TestDamageTakenHumanlikeOnly(t *testing.T) {
 	if blow == 0 || c.Gear.View(1).Taken != blow || c.Gear.View(3).Damage != blow {
 		t.Fatalf("a blow: took %d, dealt %d, landed %d", c.Gear.View(1).Taken, c.Gear.View(3).Damage, blow)
 	}
-	f.beast(4, 30, 10, animal.State{Species: animal.TimberWolf})
-	f.beast(5, 31, 10, animal.State{Species: animal.Harrow})
+	f.beast(4, 30, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
+	f.beast(5, 31, 10, animal.State{Identity: animal.Identity{Species: animal.Harrow}})
 	f.pawn(6, 30, 11, weapon.Fists)
 	c.Blasts.Explode(1, weapon.FragGrenade, 30, 10, fragBlast)
 	_, _, wolf := hurtOf(f, 4)

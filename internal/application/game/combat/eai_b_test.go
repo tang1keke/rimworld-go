@@ -90,14 +90,14 @@ func TestTurretDangerStepNoFlap(t *testing.T) {
 func TestTurretTargetsTameManhunter(t *testing.T) {
 	t.Parallel()
 	f, tu := turretRig(t)
-	f.beast(3, 10, 12, animal.State{Species: animal.TimberWolf, Tame: true, Manhunter: f.now + 100})
+	f.beast(3, 10, 12, animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true}, Threat: animal.Threat{Manhunter: f.now + 100}})
 	if !tu.Targetable(3, f.now) {
 		t.Fatal("a tame manhunter is a target")
 	}
 	if tu.Targetable(3, f.now+100) {
 		t.Fatal("its rage over: no target")
 	}
-	f.beast(4, 10, 13, animal.State{Species: animal.TimberWolf, Tame: true})
+	f.beast(4, 10, 13, animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true}})
 	if tu.Targetable(4, f.now) {
 		t.Fatal("a calm tame animal is never a target")
 	}
@@ -130,7 +130,7 @@ func TestNearestThreatIndexMatchesScan(t *testing.T) {
 			}
 		}
 		if next(2) == 0 {
-			f.beast(5, 30+next(10)-5, 20+next(10)-5, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+			f.beast(5, 30+next(10)-5, 20+next(10)-5, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 		}
 		th, tx, ty, d := g.NearestThreat(1, 30, 20, AnimalReach, RaiderReach)
 		wth, wx, wy, wd := scanThreat(g, f, 1, 30, 20)

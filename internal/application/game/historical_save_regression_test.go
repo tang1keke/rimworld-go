@@ -100,7 +100,7 @@ func TestRejectReverseMixedMapSave(t *testing.T) {
 	info, s := animalSaveState(t, g)
 	s.Animals = make([]entry[animal.State], 0, len(s.AnimalRecords))
 	for _, r := range s.AnimalRecords {
-		s.Animals = append(s.Animals, entry[animal.State]{ID: r.ID, V: r.State.State()})
+		s.Animals = append(s.Animals, entry[animal.State]{ID: r.ID, V: r.State})
 	}
 	s.AnimalFormat, s.AnimalRecords = 0, nil
 	if len(s.WorldAnimalRecords) != 0 {

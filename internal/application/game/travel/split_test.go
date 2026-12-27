@@ -14,8 +14,8 @@ import (
 
 func TestSplitCargoExactLotsAndIndependentCapacity(t *testing.T) {
 	goods := []item.Stack{{Kind: item.Steel, Qty: 40, Forbidden: true}, {Kind: item.Steel, Qty: 20, Quality: 3, Wear: 4}}
-	held := Beast{ID: 71, State: animal.State{Species: animal.Donkey, Tame: true, Name: "Pack"}}
-	stash := Beast{ID: 72, State: animal.State{Species: animal.Horse, Tame: true, Name: "Mount"}}
+	held := Beast{ID: 71, State: animal.State{Identity: animal.Identity{Species: animal.Donkey, Tame: true, Name: "Pack"}}}
+	stash := Beast{ID: 72, State: animal.State{Identity: animal.Identity{Species: animal.Horse, Tame: true, Name: "Mount"}}}
 	s := &State{cargo: map[uint64]*Hold{7: {Items: goods, Animals: []Beast{held}}}}
 	o := s.Ops(nil)
 	roster := TradeCarriers{Stashed: []Beast{stash}}
@@ -57,8 +57,8 @@ func TestSplitCargoExactLotsAndIndependentCapacity(t *testing.T) {
 }
 
 func TestPaceUsesSharedDeduplicatedRoster(t *testing.T) {
-	held := Beast{ID: 71, State: animal.State{Species: animal.Donkey, Tame: true}}
-	horse := Beast{ID: 72, State: animal.State{Species: animal.Horse, Tame: true}}
+	held := Beast{ID: 71, State: animal.State{Identity: animal.Identity{Species: animal.Donkey, Tame: true}}}
+	horse := Beast{ID: 72, State: animal.State{Identity: animal.Identity{Species: animal.Horse, Tame: true}}}
 	st := item.Stack{Kind: item.Steel, Qty: 20}
 	s := &State{cargo: map[uint64]*Hold{7: {Items: []item.Stack{st}, Animals: []Beast{held, horse}}}}
 	o := s.Ops(nil)

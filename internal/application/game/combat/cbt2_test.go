@@ -110,7 +110,7 @@ func TestGunStockWhenAdjacent(t *testing.T) {
 		t.Fatal("two tiles off it shoots")
 	}
 	// an animal with no tools of its own: one attack, its own profile
-	f.beast(3, 1, 1, animal.State{Species: animal.Deer})
+	f.beast(3, 1, 1, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	f.pawn(4, 2, 1, weapon.Fists)
 	f.rolls = nil
 	c.Strikes.Strike(3, 4, weapon.Fists)
@@ -206,14 +206,14 @@ func TestAutoEngageAnyHostile(t *testing.T) {
 		a    animal.State
 		want bool
 	}{
-		{"calm", animal.State{Species: animal.Deer}, false},
-		{"manhunter", animal.State{Species: animal.Deer, Manhunter: 5000}, true},
-		{"tame", animal.State{Species: animal.Deer, Tame: true}, false},
+		{"calm", animal.State{Identity: animal.Identity{Species: animal.Deer}}, false},
+		{"manhunter", animal.State{Identity: animal.Identity{Species: animal.Deer}, Threat: animal.Threat{Manhunter: 5000}}, true},
+		{"tame", animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}}, false},
 		// EAI-0, the shared hostility rule: a tame animal gone manhunter is a foe.
-		{"tame manhunter", animal.State{Species: animal.Deer, Manhunter: 5000, Tame: true}, true},
-		{"mechanoid", animal.State{Species: animal.Harrow}, true},
-		{"insect", animal.State{Species: animal.HiveCrawler}, true},
-		{"dormant", animal.State{Species: animal.Harrow, Dormant: true}, false},
+		{"tame manhunter", animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}, Threat: animal.Threat{Manhunter: 5000}}, true},
+		{"mechanoid", animal.State{Identity: animal.Identity{Species: animal.Harrow}}, true},
+		{"insect", animal.State{Identity: animal.Identity{Species: animal.HiveCrawler}}, true},
+		{"dormant", animal.State{Identity: animal.Identity{Species: animal.Harrow}, Intent: animal.Intent{Dormant: true}}, false},
 	} {
 		f := newFake(40, 10)
 		s := f.combat().Strikes
@@ -416,7 +416,7 @@ func TestCombatXPPerAttack(t *testing.T) {
 	if f.xp[3] != attack.CombatXP(false, CycleTicks(d), 1) {
 		t.Fatalf("a wild shot is a miss: %v", f.xp)
 	}
-	f.beast(4, 7, 5, animal.State{Species: animal.TimberWolf})
+	f.beast(4, 7, 5, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
 	c.Strikes.Strike(4, 2, weapon.Fists)
 	if len(f.xp) != 4 {
 		t.Fatal("animals learn nothing")

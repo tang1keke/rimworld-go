@@ -198,15 +198,15 @@ func TestTurretTargets(t *testing.T) {
 	t.Parallel()
 	f, tu := turretRig(t)
 	f.pawn(1, 10, 7, weapon.Rifle)
-	f.beast(2, 11, 7, animal.State{Species: animal.Deer})
-	f.beast(3, 12, 7, animal.State{Species: animal.TimberWolf, Tame: true, Mode: animal.Attack, Target: 1})
+	f.beast(2, 11, 7, animal.State{Identity: animal.Identity{Species: animal.Deer}})
+	f.beast(3, 12, 7, animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	f.now = scanTick(f.now)
 	tu.Phase(f.now)
 	if tu.Firing(50) {
 		t.Fatal("colonists, calm and tame animals are never targets")
 	}
-	f.beast(4, 13, 9, animal.State{Species: animal.Deer, Manhunter: f.now + 1000})
-	f.beast(5, 14, 9, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+	f.beast(4, 13, 9, animal.State{Identity: animal.Identity{Species: animal.Deer}, Threat: animal.Threat{Manhunter: f.now + 1000}})
+	f.beast(5, 14, 9, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	f.now += TurretScanEvery
 	tu.Phase(f.now)
 	if a := tu.Aim(50); a.Target != 4 {

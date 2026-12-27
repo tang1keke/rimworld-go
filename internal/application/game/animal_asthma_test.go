@@ -39,7 +39,7 @@ func TestAnimalAsthmaOnsetMatchesAnatomy(t *testing.T) {
 		{"mechanoid", animal.Harrow, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := animal.State{Species: tc.species}
+			a := animal.State{Identity: animal.Identity{Species: tc.species}}
 			if got := animal.DevelopAsthma(&a, 123); got != (tc.lungs > 0) {
 				t.Fatalf("onset=%v, want lung count %d", got, tc.lungs)
 			}

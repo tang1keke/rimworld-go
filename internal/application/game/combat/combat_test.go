@@ -131,7 +131,7 @@ func TestTrapsSpringAndRelay(t *testing.T) {
 		t.Fatalf("message %v logs %v", f.msgs, f.logs)
 	}
 	f.build(7, construction.SpikeTrap, 4, 4)
-	f.beast(20, 4, 4, animal.State{Species: animal.TimberWolf})
+	f.beast(20, 4, 4, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
 	f.rolls = []int{trapWildPct} // a wild animal springs it only 20 % of the time
 	tr.Spring(20, 4, 4)
 	if tr.At(4, 4) == 0 || len(f.msgs) != 1 {
@@ -146,12 +146,12 @@ func TestTrapsSpringAndRelay(t *testing.T) {
 	if f.msgs[1] != "A spike trap caught a "+animal.TimberWolf.String()+"." || len(f.hurts) != 5 || f.hurts[0] != "20-8-0-stab" {
 		t.Fatalf("a wooden trap stabs 5 x 8: %v %v", f.msgs, f.hurts)
 	}
-	if !tr.Victim(animal.State{Species: animal.TimberWolf}) || !tr.Victim(animal.State{Species: animal.Deer}) ||
-		tr.Victim(animal.State{Species: animal.TimberWolf, Tame: true}) {
+	if !tr.Victim(animal.State{Identity: animal.Identity{Species: animal.TimberWolf}}) || !tr.Victim(animal.State{Identity: animal.Identity{Species: animal.Deer}}) ||
+		tr.Victim(animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true}}) {
 		t.Fatal("trap victims: every wild animal")
 	}
 	f.build(8, construction.SpikeTrap, 6, 6)
-	f.beast(21, 6, 6, animal.State{Species: animal.Deer, Manhunter: f.now + 1})
+	f.beast(21, 6, 6, animal.State{Identity: animal.Identity{Species: animal.Deer}, Threat: animal.Threat{Manhunter: f.now + 1}})
 	f.rolls = []int{99}
 	tr.Spring(21, 6, 6)
 	if tr.At(6, 6) != 0 {
@@ -228,7 +228,7 @@ func TestTrapsNimble(t *testing.T) {
 	f = newFake(20, 10)
 	tr = f.combat().Traps
 	f.build(7, construction.SpikeTrap, 4, 4)
-	f.beast(20, 4, 4, animal.State{Species: animal.TimberWolf})
+	f.beast(20, 4, 4, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
 	f.melee[20] = nimble
 	f.rolls = []int{trapNimblePct - 1, trapWildPct}
 	tr.Spring(20, 4, 4)

@@ -140,7 +140,7 @@ func TestFenceReachableUsesLayers(t *testing.T) {
 		}
 	}
 	for _, tame := range []bool{true, false} {
-		a := animal.State{Species: animal.Husky, Tame: tame}
+		a := animal.State{Identity: animal.Identity{Species: animal.Husky, Tame: tame}}
 		ok := g.fenceReachable(&a, Position{X: 5, Y: 5})
 		if ok == nil {
 			t.Fatal("fences stand: want a filter")
@@ -155,7 +155,7 @@ func TestFenceReachableUsesLayers(t *testing.T) {
 			t.Fatalf("tame=%v: food on a fence counted", tame)
 		}
 	}
-	cow := animal.State{Species: animal.Cow, Tame: true}
+	cow := animal.State{Identity: animal.Identity{Species: animal.Cow, Tame: true}}
 	if ok := g.fenceReachable(&cow, Position{X: 5, Y: 5}); ok(30, 10) || !ok(10, 10) {
 		t.Fatal("livestock feed on their own side of a gate")
 	}

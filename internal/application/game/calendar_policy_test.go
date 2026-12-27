@@ -52,7 +52,7 @@ func TestCalendarAnimalAgeAndYield(t *testing.T) {
 	p := clock.CalendarPolicy{DaysPerQuadrum: 20}
 	s := animal.Cow
 	now := uint64(100) * clock.TicksPerDay
-	a := animal.State{Species: s, Born: animal.BornAt(now, 40*clock.TicksPerDay)}
+	a := animal.State{Identity: animal.Identity{Species: s, Born: animal.BornAt(now, 40*clock.TicksPerDay)}}
 	if got := animal.AgeDays(a.Born, now, s, p); got != 30 {
 		t.Fatalf("age %d", got)
 	}

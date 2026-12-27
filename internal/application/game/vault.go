@@ -211,8 +211,11 @@ func (g *Game) spawnDormant(s animal.Species, x, y int) entity.EntityID {
 	id := g.entities.Next()
 	g.animalIDs = append(g.animalIDs, id)
 	g.positions.Set(id, Position{X: x, Y: y})
-	g.animals.Set(id, animal.State{Species: s, Food: animal.Full, Rest: animal.Full, HasSex: true,
-		Female: animal.ArtFemale(uint64(id)), Dormant: true})
+	g.animals.Set(id, animal.State{
+		Identity: animal.Identity{Species: s, HasSex: true, Female: animal.ArtFemale(uint64(id))},
+		Vitals:   animal.Vitals{Food: animal.Full, Rest: animal.Full},
+		Intent:   animal.Intent{Dormant: true},
+	})
 	g.invalidateCreatures() // animal_index.go
 	return id
 }

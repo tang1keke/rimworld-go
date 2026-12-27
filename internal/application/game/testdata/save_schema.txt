@@ -67,7 +67,7 @@ saveState.AnimalIDs[] rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.AnimalRecords []rimworld-go/internal/application/game/animalstate.Record
 saveState.AnimalRecords[] rimworld-go/internal/application/game/animalstate.Record
 saveState.AnimalRecords[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.AnimalRecords[].State rimworld-go/internal/domain/animal.Snapshot
+saveState.AnimalRecords[].State rimworld-go/internal/domain/animal.State
 saveState.AnimalRecords[].State.Feeding rimworld-go/internal/domain/animal.Feeding
 saveState.AnimalRecords[].State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
 saveState.AnimalRecords[].State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
@@ -192,117 +192,126 @@ saveState.Animals []rimworld-go/internal/application/game.entry[rimworld-go/inte
 saveState.Animals[] rimworld-go/internal/application/game.entry[rimworld-go/internal/domain/animal.State]
 saveState.Animals[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Animals[].V rimworld-go/internal/domain/animal.State
-saveState.Animals[].V.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.Animals[].V.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.Animals[].V.Body.BloodLoss int32
-saveState.Animals[].V.Body.BloodStage uint8
-saveState.Animals[].V.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.Animals[].V.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.Animals[].V.Body.Conds[].Immunity int32
-saveState.Animals[].V.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.Animals[].V.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.Animals[].V.Body.Conds[].Rate int32
-saveState.Animals[].V.Body.Conds[].Sev int32
-saveState.Animals[].V.Body.Conds[].Since uint64
-saveState.Animals[].V.Body.Conds[].Stage uint8
-saveState.Animals[].V.Body.Conds[].TendQ int32
-saveState.Animals[].V.Body.Conds[].TendSum int32
-saveState.Animals[].V.Body.Conds[].TendUntil uint64
-saveState.Animals[].V.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.Animals[].V.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.Animals[].V.Body.Fresh uint32
-saveState.Animals[].V.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.Animals[].V.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.Animals[].V.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.Animals[].V.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.Animals[].V.Body.Missing uint32
-saveState.Animals[].V.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.Animals[].V.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.Animals[].V.Body.Replacements[].Damage int16
-saveState.Animals[].V.Body.Replacements[].HealAcc int32
-saveState.Animals[].V.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.Animals[].V.Body.Scale int32
-saveState.Animals[].V.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.Animals[].V.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.Animals[].V.Body.Wounds[].At uint64
-saveState.Animals[].V.Body.Wounds[].Bleed int32
-saveState.Animals[].V.Body.Wounds[].Dmg int
-saveState.Animals[].V.Body.Wounds[].HealAcc int32
-saveState.Animals[].V.Body.Wounds[].InfectAt uint64
-saveState.Animals[].V.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.Animals[].V.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.Animals[].V.Body.Wounds[].Permanent bool
-saveState.Animals[].V.Body.Wounds[].Size int32
-saveState.Animals[].V.Body.Wounds[].TendAt uint64
-saveState.Animals[].V.Body.Wounds[].TendQ int16
-saveState.Animals[].V.Body.Wounds[].Tended bool
-saveState.Animals[].V.Bond uint64
-saveState.Animals[].V.Born uint64
-saveState.Animals[].V.ChargeSince uint64
-saveState.Animals[].V.ChaseWarnedAt uint64
-saveState.Animals[].V.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.ConfusedUntil uint64
-saveState.Animals[].V.Cooldown int
-saveState.Animals[].V.Designated bool
-saveState.Animals[].V.Dormant bool
-saveState.Animals[].V.Downed bool
-saveState.Animals[].V.DownedTick uint64
-saveState.Animals[].V.Errand bool
-saveState.Animals[].V.ExitX int
-saveState.Animals[].V.ExitY int
-saveState.Animals[].V.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.Animals[].V.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.Animals[].V.Feed.X int
-saveState.Animals[].V.Feed.Y int
-saveState.Animals[].V.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.FeedLeft int
-saveState.Animals[].V.Female bool
-saveState.Animals[].V.FleeUntil uint64
-saveState.Animals[].V.Food int
-saveState.Animals[].V.GoalX int
-saveState.Animals[].V.GoalY int
-saveState.Animals[].V.HasSex bool
-saveState.Animals[].V.Herd uint32
-saveState.Animals[].V.Hunger uint64
-saveState.Animals[].V.HuntSince uint64
-saveState.Animals[].V.Injury int
-saveState.Animals[].V.Leaving bool
-saveState.Animals[].V.Manhunter uint64
-saveState.Animals[].V.Master uint64
-saveState.Animals[].V.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.MateLeft int
-saveState.Animals[].V.MateUntil uint64
-saveState.Animals[].V.Mated int
-saveState.Animals[].V.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.Animals[].V.Mother uint64
-saveState.Animals[].V.Name string
-saveState.Animals[].V.NextBondCheck uint64
-saveState.Animals[].V.NextCharge uint64
-saveState.Animals[].V.NextDecide uint64
-saveState.Animals[].V.NextFeed uint64
-saveState.Animals[].V.NextThink uint64
-saveState.Animals[].V.NoFollow bool
-saveState.Animals[].V.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.Animals[].V.PathI int
-saveState.Animals[].V.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.Animals[].V.Path[].X int
-saveState.Animals[].V.Path[].Y int
-saveState.Animals[].V.Pregnant uint64
-saveState.Animals[].V.Product int
-saveState.Animals[].V.Rest int
-saveState.Animals[].V.RetryAt uint64
-saveState.Animals[].V.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.Animals[].V.Starving uint64
-saveState.Animals[].V.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.Animals[].V.Tame bool
-saveState.Animals[].V.TameMark bool
-saveState.Animals[].V.TameRetry uint64
-saveState.Animals[].V.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.Animals[].V.TrainDecay uint64
-saveState.Animals[].V.Trained [3]uint8
-saveState.Animals[].V.Trained[] uint8
+saveState.Animals[].V.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.Animals[].V.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.Animals[].V.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.Animals[].V.Feeding.Feed.X int
+saveState.Animals[].V.Feeding.Feed.Y int
+saveState.Animals[].V.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Feeding.FeedLeft int
+saveState.Animals[].V.Feeding.NextFeed uint64
+saveState.Animals[].V.Handling rimworld-go/internal/domain/animal.Handling
+saveState.Animals[].V.Handling.Bond uint64
+saveState.Animals[].V.Handling.ConfusedUntil uint64
+saveState.Animals[].V.Handling.Designated bool
+saveState.Animals[].V.Handling.Master uint64
+saveState.Animals[].V.Handling.NextBondCheck uint64
+saveState.Animals[].V.Handling.NoFollow bool
+saveState.Animals[].V.Handling.TameMark bool
+saveState.Animals[].V.Handling.TameRetry uint64
+saveState.Animals[].V.Handling.TrainDecay uint64
+saveState.Animals[].V.Handling.Trained [3]uint8
+saveState.Animals[].V.Handling.Trained[] uint8
+saveState.Animals[].V.Identity rimworld-go/internal/domain/animal.Identity
+saveState.Animals[].V.Identity.Born uint64
+saveState.Animals[].V.Identity.Female bool
+saveState.Animals[].V.Identity.HasSex bool
+saveState.Animals[].V.Identity.Herd uint32
+saveState.Animals[].V.Identity.Name string
+saveState.Animals[].V.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.Animals[].V.Identity.Tame bool
+saveState.Animals[].V.Intent rimworld-go/internal/domain/animal.Intent
+saveState.Animals[].V.Intent.Cooldown int
+saveState.Animals[].V.Intent.Dormant bool
+saveState.Animals[].V.Intent.Errand bool
+saveState.Animals[].V.Intent.ExitX int
+saveState.Animals[].V.Intent.ExitY int
+saveState.Animals[].V.Intent.Leaving bool
+saveState.Animals[].V.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.Animals[].V.Intent.NextDecide uint64
+saveState.Animals[].V.Intent.NextThink uint64
+saveState.Animals[].V.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Medical rimworld-go/internal/domain/animal.Medical
+saveState.Animals[].V.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.Animals[].V.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.Animals[].V.Medical.Body.BloodLoss int32
+saveState.Animals[].V.Medical.Body.BloodStage uint8
+saveState.Animals[].V.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.Animals[].V.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.Animals[].V.Medical.Body.Conds[].Immunity int32
+saveState.Animals[].V.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.Animals[].V.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.Animals[].V.Medical.Body.Conds[].Rate int32
+saveState.Animals[].V.Medical.Body.Conds[].Sev int32
+saveState.Animals[].V.Medical.Body.Conds[].Since uint64
+saveState.Animals[].V.Medical.Body.Conds[].Stage uint8
+saveState.Animals[].V.Medical.Body.Conds[].TendQ int32
+saveState.Animals[].V.Medical.Body.Conds[].TendSum int32
+saveState.Animals[].V.Medical.Body.Conds[].TendUntil uint64
+saveState.Animals[].V.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.Animals[].V.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.Animals[].V.Medical.Body.Fresh uint32
+saveState.Animals[].V.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.Animals[].V.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.Animals[].V.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.Animals[].V.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.Animals[].V.Medical.Body.Missing uint32
+saveState.Animals[].V.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.Animals[].V.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.Animals[].V.Medical.Body.Replacements[].Damage int16
+saveState.Animals[].V.Medical.Body.Replacements[].HealAcc int32
+saveState.Animals[].V.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.Animals[].V.Medical.Body.Scale int32
+saveState.Animals[].V.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.Animals[].V.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.Animals[].V.Medical.Body.Wounds[].At uint64
+saveState.Animals[].V.Medical.Body.Wounds[].Bleed int32
+saveState.Animals[].V.Medical.Body.Wounds[].Dmg int
+saveState.Animals[].V.Medical.Body.Wounds[].HealAcc int32
+saveState.Animals[].V.Medical.Body.Wounds[].InfectAt uint64
+saveState.Animals[].V.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.Animals[].V.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.Animals[].V.Medical.Body.Wounds[].Permanent bool
+saveState.Animals[].V.Medical.Body.Wounds[].Size int32
+saveState.Animals[].V.Medical.Body.Wounds[].TendAt uint64
+saveState.Animals[].V.Medical.Body.Wounds[].TendQ int16
+saveState.Animals[].V.Medical.Body.Wounds[].Tended bool
+saveState.Animals[].V.Motion rimworld-go/internal/domain/animal.Motion
+saveState.Animals[].V.Motion.GoalX int
+saveState.Animals[].V.Motion.GoalY int
+saveState.Animals[].V.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.Animals[].V.Motion.PathI int
+saveState.Animals[].V.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.Animals[].V.Motion.Path[].X int
+saveState.Animals[].V.Motion.Path[].Y int
+saveState.Animals[].V.Motion.RetryAt uint64
+saveState.Animals[].V.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.Animals[].V.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.Animals[].V.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Reproduction.MateLeft int
+saveState.Animals[].V.Reproduction.MateUntil uint64
+saveState.Animals[].V.Reproduction.Mated int
+saveState.Animals[].V.Reproduction.Mother uint64
+saveState.Animals[].V.Reproduction.Pregnant uint64
+saveState.Animals[].V.Reproduction.Product int
+saveState.Animals[].V.Threat rimworld-go/internal/domain/animal.Threat
+saveState.Animals[].V.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Threat.ChargeSince uint64
+saveState.Animals[].V.Threat.ChaseWarnedAt uint64
+saveState.Animals[].V.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.Animals[].V.Threat.FleeUntil uint64
+saveState.Animals[].V.Threat.HuntSince uint64
+saveState.Animals[].V.Threat.Manhunter uint64
+saveState.Animals[].V.Threat.NextCharge uint64
+saveState.Animals[].V.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.Animals[].V.Vitals.Downed bool
+saveState.Animals[].V.Vitals.DownedTick uint64
+saveState.Animals[].V.Vitals.Food int
+saveState.Animals[].V.Vitals.Hunger uint64
+saveState.Animals[].V.Vitals.Injury int
+saveState.Animals[].V.Vitals.Rest int
+saveState.Animals[].V.Vitals.Starving uint64
 saveState.Apparel map[rimworld-go/internal/domain/sim/entity.EntityID][3]rimworld-go/internal/domain/economy/item.Kind
 saveState.Apparel{key} rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Apparel{} [3]rimworld-go/internal/domain/economy/item.Kind
@@ -3248,117 +3257,126 @@ saveState.World.AX9.Cargo[].Hold.Animals []rimworld-go/internal/application/game
 saveState.World.AX9.Cargo[].Hold.Animals[] rimworld-go/internal/application/game/travel.Beast
 saveState.World.AX9.Cargo[].Hold.Animals[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Cargo[].Hold.Animals[].State rimworld-go/internal/domain/animal.State
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.BloodLoss int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.BloodStage uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Immunity int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Rate int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Sev int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Since uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].Stage uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].TendQ int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].TendSum int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Conds[].TendUntil uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Fresh uint32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Missing uint32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Replacements[].Damage int16
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Replacements[].HealAcc int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Scale int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].At uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Bleed int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Dmg int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].HealAcc int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].InfectAt uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Permanent bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Size int32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].TendAt uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].TendQ int16
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Body.Wounds[].Tended bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Bond uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Born uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ChargeSince uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ChaseWarnedAt uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ConfusedUntil uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Cooldown int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Designated bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Dormant bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Downed bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.DownedTick uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Errand bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ExitX int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.ExitY int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Feed.X int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Feed.Y int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.FeedLeft int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Female bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.FleeUntil uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Food int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.GoalX int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.GoalY int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.HasSex bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Herd uint32
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Hunger uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.HuntSince uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Injury int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Leaving bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Manhunter uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Master uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.MateLeft int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.MateUntil uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Mated int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Mother uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Name string
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NextBondCheck uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NextCharge uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NextDecide uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NextFeed uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NextThink uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.NoFollow bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Cargo[].Hold.Animals[].State.PathI int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Path[].X int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Path[].Y int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Pregnant uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Product int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Rest int
-saveState.World.AX9.Cargo[].Hold.Animals[].State.RetryAt uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Starving uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Tame bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.TameMark bool
-saveState.World.AX9.Cargo[].Hold.Animals[].State.TameRetry uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.TrainDecay uint64
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Trained [3]uint8
-saveState.World.AX9.Cargo[].Hold.Animals[].State.Trained[] uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.Feed.X int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.Feed.Y int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.FeedLeft int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Feeding.NextFeed uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling rimworld-go/internal/domain/animal.Handling
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Bond uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.ConfusedUntil uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Designated bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Master uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.NextBondCheck uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.NoFollow bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.TameMark bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.TameRetry uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.TrainDecay uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Trained [3]uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Handling.Trained[] uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Born uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Female bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.HasSex bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Herd uint32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Name string
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Identity.Tame bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent rimworld-go/internal/domain/animal.Intent
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Cooldown int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Dormant bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Errand bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.ExitX int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.ExitY int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Leaving bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.NextDecide uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.NextThink uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical rimworld-go/internal/domain/animal.Medical
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.BloodLoss int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.BloodStage uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Immunity int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Rate int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Sev int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Since uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].Stage uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].TendQ int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].TendSum int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Conds[].TendUntil uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Fresh uint32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Missing uint32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Replacements[].Damage int16
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Replacements[].HealAcc int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Scale int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].At uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Bleed int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Dmg int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].HealAcc int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].InfectAt uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Permanent bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Size int32
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].TendAt uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].TendQ int16
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Medical.Body.Wounds[].Tended bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion rimworld-go/internal/domain/animal.Motion
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.GoalX int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.GoalY int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.PathI int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.Path[].X int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.Path[].Y int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.RetryAt uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.MateLeft int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.MateUntil uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.Mated int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.Mother uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.Pregnant uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Reproduction.Product int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat rimworld-go/internal/domain/animal.Threat
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.ChargeSince uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.ChaseWarnedAt uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.FleeUntil uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.HuntSince uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.Manhunter uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Threat.NextCharge uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Downed bool
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.DownedTick uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Food int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Hunger uint64
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Injury int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Rest int
+saveState.World.AX9.Cargo[].Hold.Animals[].State.Vitals.Starving uint64
 saveState.World.AX9.Cargo[].Hold.Items []rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Cargo[].Hold.Items[] rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Cargo[].Hold.Items[].Animal uint8
@@ -3408,117 +3426,126 @@ saveState.World.AX9.Flights[].Load.Animals []rimworld-go/internal/application/ga
 saveState.World.AX9.Flights[].Load.Animals[] rimworld-go/internal/application/game/travel.Beast
 saveState.World.AX9.Flights[].Load.Animals[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Flights[].Load.Animals[].State rimworld-go/internal/domain/animal.State
-saveState.World.AX9.Flights[].Load.Animals[].State.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.BloodLoss int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.BloodStage uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Immunity int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Rate int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Sev int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Since uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].Stage uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].TendQ int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].TendSum int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Conds[].TendUntil uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Fresh uint32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Missing uint32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Replacements[].Damage int16
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Replacements[].HealAcc int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Scale int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].At uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Bleed int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Dmg int
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].HealAcc int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].InfectAt uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Permanent bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Size int32
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].TendAt uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].TendQ int16
-saveState.World.AX9.Flights[].Load.Animals[].State.Body.Wounds[].Tended bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Bond uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Born uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.ChargeSince uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.ChaseWarnedAt uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.ConfusedUntil uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Cooldown int
-saveState.World.AX9.Flights[].Load.Animals[].State.Designated bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Dormant bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Downed bool
-saveState.World.AX9.Flights[].Load.Animals[].State.DownedTick uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Errand bool
-saveState.World.AX9.Flights[].Load.Animals[].State.ExitX int
-saveState.World.AX9.Flights[].Load.Animals[].State.ExitY int
-saveState.World.AX9.Flights[].Load.Animals[].State.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.World.AX9.Flights[].Load.Animals[].State.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Feed.X int
-saveState.World.AX9.Flights[].Load.Animals[].State.Feed.Y int
-saveState.World.AX9.Flights[].Load.Animals[].State.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.FeedLeft int
-saveState.World.AX9.Flights[].Load.Animals[].State.Female bool
-saveState.World.AX9.Flights[].Load.Animals[].State.FleeUntil uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Food int
-saveState.World.AX9.Flights[].Load.Animals[].State.GoalX int
-saveState.World.AX9.Flights[].Load.Animals[].State.GoalY int
-saveState.World.AX9.Flights[].Load.Animals[].State.HasSex bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Herd uint32
-saveState.World.AX9.Flights[].Load.Animals[].State.Hunger uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.HuntSince uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Injury int
-saveState.World.AX9.Flights[].Load.Animals[].State.Leaving bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Manhunter uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Master uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.MateLeft int
-saveState.World.AX9.Flights[].Load.Animals[].State.MateUntil uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Mated int
-saveState.World.AX9.Flights[].Load.Animals[].State.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Mother uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Name string
-saveState.World.AX9.Flights[].Load.Animals[].State.NextBondCheck uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.NextCharge uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.NextDecide uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.NextFeed uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.NextThink uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.NoFollow bool
-saveState.World.AX9.Flights[].Load.Animals[].State.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Flights[].Load.Animals[].State.PathI int
-saveState.World.AX9.Flights[].Load.Animals[].State.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Flights[].Load.Animals[].State.Path[].X int
-saveState.World.AX9.Flights[].Load.Animals[].State.Path[].Y int
-saveState.World.AX9.Flights[].Load.Animals[].State.Pregnant uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Product int
-saveState.World.AX9.Flights[].Load.Animals[].State.Rest int
-saveState.World.AX9.Flights[].Load.Animals[].State.RetryAt uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Starving uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Tame bool
-saveState.World.AX9.Flights[].Load.Animals[].State.TameMark bool
-saveState.World.AX9.Flights[].Load.Animals[].State.TameRetry uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.TrainDecay uint64
-saveState.World.AX9.Flights[].Load.Animals[].State.Trained [3]uint8
-saveState.World.AX9.Flights[].Load.Animals[].State.Trained[] uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.Feed.X int
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.Feed.Y int
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.FeedLeft int
+saveState.World.AX9.Flights[].Load.Animals[].State.Feeding.NextFeed uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling rimworld-go/internal/domain/animal.Handling
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Bond uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.ConfusedUntil uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Designated bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Master uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.NextBondCheck uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.NoFollow bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.TameMark bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.TameRetry uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.TrainDecay uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Trained [3]uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Handling.Trained[] uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Born uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Female bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.HasSex bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Herd uint32
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Name string
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Identity.Tame bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent rimworld-go/internal/domain/animal.Intent
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Cooldown int
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Dormant bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Errand bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.ExitX int
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.ExitY int
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Leaving bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.NextDecide uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.NextThink uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical rimworld-go/internal/domain/animal.Medical
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.BloodLoss int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.BloodStage uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Immunity int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Rate int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Sev int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Since uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].Stage uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].TendQ int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].TendSum int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Conds[].TendUntil uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Fresh uint32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Missing uint32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Replacements[].Damage int16
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Replacements[].HealAcc int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Scale int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].At uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Bleed int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Dmg int
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].HealAcc int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].InfectAt uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Permanent bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Size int32
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].TendAt uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].TendQ int16
+saveState.World.AX9.Flights[].Load.Animals[].State.Medical.Body.Wounds[].Tended bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion rimworld-go/internal/domain/animal.Motion
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.GoalX int
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.GoalY int
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.PathI int
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.Path[].X int
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.Path[].Y int
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.RetryAt uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.MateLeft int
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.MateUntil uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.Mated int
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.Mother uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.Pregnant uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Reproduction.Product int
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat rimworld-go/internal/domain/animal.Threat
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.ChargeSince uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.ChaseWarnedAt uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.FleeUntil uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.HuntSince uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.Manhunter uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Threat.NextCharge uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Downed bool
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.DownedTick uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Food int
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Hunger uint64
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Injury int
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Rest int
+saveState.World.AX9.Flights[].Load.Animals[].State.Vitals.Starving uint64
 saveState.World.AX9.Flights[].Load.Items []rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Flights[].Load.Items[] rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Flights[].Load.Items[].Animal uint8
@@ -3575,117 +3602,126 @@ saveState.World.AX9.Holds[].Hold.Animals []rimworld-go/internal/application/game
 saveState.World.AX9.Holds[].Hold.Animals[] rimworld-go/internal/application/game/travel.Beast
 saveState.World.AX9.Holds[].Hold.Animals[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Holds[].Hold.Animals[].State rimworld-go/internal/domain/animal.State
-saveState.World.AX9.Holds[].Hold.Animals[].State.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.BloodLoss int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.BloodStage uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Immunity int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Rate int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Sev int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Since uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].Stage uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].TendQ int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].TendSum int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Conds[].TendUntil uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Fresh uint32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Missing uint32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Replacements[].Damage int16
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Replacements[].HealAcc int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Scale int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].At uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Bleed int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Dmg int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].HealAcc int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].InfectAt uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Permanent bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Size int32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].TendAt uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].TendQ int16
-saveState.World.AX9.Holds[].Hold.Animals[].State.Body.Wounds[].Tended bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Bond uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Born uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.ChargeSince uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.ChaseWarnedAt uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.ConfusedUntil uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Cooldown int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Designated bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Dormant bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Downed bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.DownedTick uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Errand bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.ExitX int
-saveState.World.AX9.Holds[].Hold.Animals[].State.ExitY int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.World.AX9.Holds[].Hold.Animals[].State.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Feed.X int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Feed.Y int
-saveState.World.AX9.Holds[].Hold.Animals[].State.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.FeedLeft int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Female bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.FleeUntil uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Food int
-saveState.World.AX9.Holds[].Hold.Animals[].State.GoalX int
-saveState.World.AX9.Holds[].Hold.Animals[].State.GoalY int
-saveState.World.AX9.Holds[].Hold.Animals[].State.HasSex bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Herd uint32
-saveState.World.AX9.Holds[].Hold.Animals[].State.Hunger uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.HuntSince uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Injury int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Leaving bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Manhunter uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Master uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.MateLeft int
-saveState.World.AX9.Holds[].Hold.Animals[].State.MateUntil uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Mated int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Mother uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Name string
-saveState.World.AX9.Holds[].Hold.Animals[].State.NextBondCheck uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.NextCharge uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.NextDecide uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.NextFeed uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.NextThink uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.NoFollow bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Holds[].Hold.Animals[].State.PathI int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Holds[].Hold.Animals[].State.Path[].X int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Path[].Y int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Pregnant uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Product int
-saveState.World.AX9.Holds[].Hold.Animals[].State.Rest int
-saveState.World.AX9.Holds[].Hold.Animals[].State.RetryAt uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Starving uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Tame bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.TameMark bool
-saveState.World.AX9.Holds[].Hold.Animals[].State.TameRetry uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.TrainDecay uint64
-saveState.World.AX9.Holds[].Hold.Animals[].State.Trained [3]uint8
-saveState.World.AX9.Holds[].Hold.Animals[].State.Trained[] uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.Feed.X int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.Feed.Y int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.FeedLeft int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Feeding.NextFeed uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling rimworld-go/internal/domain/animal.Handling
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Bond uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.ConfusedUntil uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Designated bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Master uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.NextBondCheck uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.NoFollow bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.TameMark bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.TameRetry uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.TrainDecay uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Trained [3]uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Handling.Trained[] uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity rimworld-go/internal/domain/animal.Identity
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Born uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Female bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.HasSex bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Herd uint32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Name string
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Identity.Tame bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent rimworld-go/internal/domain/animal.Intent
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Cooldown int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Dormant bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Errand bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.ExitX int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.ExitY int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Leaving bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.NextDecide uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.NextThink uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical rimworld-go/internal/domain/animal.Medical
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.BloodLoss int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.BloodStage uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Immunity int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Rate int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Sev int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Since uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].Stage uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].TendQ int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].TendSum int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Conds[].TendUntil uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Fresh uint32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Missing uint32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Replacements[].Damage int16
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Replacements[].HealAcc int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Scale int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].At uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Bleed int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Dmg int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].HealAcc int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].InfectAt uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Permanent bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Size int32
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].TendAt uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].TendQ int16
+saveState.World.AX9.Holds[].Hold.Animals[].State.Medical.Body.Wounds[].Tended bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion rimworld-go/internal/domain/animal.Motion
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.GoalX int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.GoalY int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.PathI int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.Path[].X int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.Path[].Y int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.RetryAt uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.MateLeft int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.MateUntil uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.Mated int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.Mother uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.Pregnant uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Reproduction.Product int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat rimworld-go/internal/domain/animal.Threat
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.ChargeSince uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.ChaseWarnedAt uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.FleeUntil uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.HuntSince uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.Manhunter uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Threat.NextCharge uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Downed bool
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.DownedTick uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Food int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Hunger uint64
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Injury int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Rest int
+saveState.World.AX9.Holds[].Hold.Animals[].State.Vitals.Starving uint64
 saveState.World.AX9.Holds[].Hold.Items []rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Holds[].Hold.Items[] rimworld-go/internal/domain/economy/item.Stack
 saveState.World.AX9.Holds[].Hold.Items[].Animal uint8
@@ -3738,117 +3774,126 @@ saveState.World.AX9.Roped[] rimworld-go/internal/application/game/travel.RopedBe
 saveState.World.AX9.Roped[].Beast rimworld-go/internal/application/game/travel.Beast
 saveState.World.AX9.Roped[].Beast.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Roped[].Beast.State rimworld-go/internal/domain/animal.State
-saveState.World.AX9.Roped[].Beast.State.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.World.AX9.Roped[].Beast.State.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.BloodLoss int32
-saveState.World.AX9.Roped[].Beast.State.Body.BloodStage uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Immunity int32
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Rate int32
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Sev int32
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Since uint64
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].Stage uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].TendQ int32
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].TendSum int32
-saveState.World.AX9.Roped[].Beast.State.Body.Conds[].TendUntil uint64
-saveState.World.AX9.Roped[].Beast.State.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.World.AX9.Roped[].Beast.State.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Fresh uint32
-saveState.World.AX9.Roped[].Beast.State.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Roped[].Beast.State.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.AX9.Roped[].Beast.State.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Missing uint32
-saveState.World.AX9.Roped[].Beast.State.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Roped[].Beast.State.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.AX9.Roped[].Beast.State.Body.Replacements[].Damage int16
-saveState.World.AX9.Roped[].Beast.State.Body.Replacements[].HealAcc int32
-saveState.World.AX9.Roped[].Beast.State.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Scale int32
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].At uint64
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Bleed int32
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Dmg int
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].HealAcc int32
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].InfectAt uint64
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Permanent bool
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Size int32
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].TendAt uint64
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].TendQ int16
-saveState.World.AX9.Roped[].Beast.State.Body.Wounds[].Tended bool
-saveState.World.AX9.Roped[].Beast.State.Bond uint64
-saveState.World.AX9.Roped[].Beast.State.Born uint64
-saveState.World.AX9.Roped[].Beast.State.ChargeSince uint64
-saveState.World.AX9.Roped[].Beast.State.ChaseWarnedAt uint64
-saveState.World.AX9.Roped[].Beast.State.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.ConfusedUntil uint64
-saveState.World.AX9.Roped[].Beast.State.Cooldown int
-saveState.World.AX9.Roped[].Beast.State.Designated bool
-saveState.World.AX9.Roped[].Beast.State.Dormant bool
-saveState.World.AX9.Roped[].Beast.State.Downed bool
-saveState.World.AX9.Roped[].Beast.State.DownedTick uint64
-saveState.World.AX9.Roped[].Beast.State.Errand bool
-saveState.World.AX9.Roped[].Beast.State.ExitX int
-saveState.World.AX9.Roped[].Beast.State.ExitY int
-saveState.World.AX9.Roped[].Beast.State.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.World.AX9.Roped[].Beast.State.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.World.AX9.Roped[].Beast.State.Feed.X int
-saveState.World.AX9.Roped[].Beast.State.Feed.Y int
-saveState.World.AX9.Roped[].Beast.State.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.FeedLeft int
-saveState.World.AX9.Roped[].Beast.State.Female bool
-saveState.World.AX9.Roped[].Beast.State.FleeUntil uint64
-saveState.World.AX9.Roped[].Beast.State.Food int
-saveState.World.AX9.Roped[].Beast.State.GoalX int
-saveState.World.AX9.Roped[].Beast.State.GoalY int
-saveState.World.AX9.Roped[].Beast.State.HasSex bool
-saveState.World.AX9.Roped[].Beast.State.Herd uint32
-saveState.World.AX9.Roped[].Beast.State.Hunger uint64
-saveState.World.AX9.Roped[].Beast.State.HuntSince uint64
-saveState.World.AX9.Roped[].Beast.State.Injury int
-saveState.World.AX9.Roped[].Beast.State.Leaving bool
-saveState.World.AX9.Roped[].Beast.State.Manhunter uint64
-saveState.World.AX9.Roped[].Beast.State.Master uint64
-saveState.World.AX9.Roped[].Beast.State.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.MateLeft int
-saveState.World.AX9.Roped[].Beast.State.MateUntil uint64
-saveState.World.AX9.Roped[].Beast.State.Mated int
-saveState.World.AX9.Roped[].Beast.State.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.World.AX9.Roped[].Beast.State.Mother uint64
-saveState.World.AX9.Roped[].Beast.State.Name string
-saveState.World.AX9.Roped[].Beast.State.NextBondCheck uint64
-saveState.World.AX9.Roped[].Beast.State.NextCharge uint64
-saveState.World.AX9.Roped[].Beast.State.NextDecide uint64
-saveState.World.AX9.Roped[].Beast.State.NextFeed uint64
-saveState.World.AX9.Roped[].Beast.State.NextThink uint64
-saveState.World.AX9.Roped[].Beast.State.NoFollow bool
-saveState.World.AX9.Roped[].Beast.State.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Roped[].Beast.State.PathI int
-saveState.World.AX9.Roped[].Beast.State.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.AX9.Roped[].Beast.State.Path[].X int
-saveState.World.AX9.Roped[].Beast.State.Path[].Y int
-saveState.World.AX9.Roped[].Beast.State.Pregnant uint64
-saveState.World.AX9.Roped[].Beast.State.Product int
-saveState.World.AX9.Roped[].Beast.State.Rest int
-saveState.World.AX9.Roped[].Beast.State.RetryAt uint64
-saveState.World.AX9.Roped[].Beast.State.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.World.AX9.Roped[].Beast.State.Starving uint64
-saveState.World.AX9.Roped[].Beast.State.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.World.AX9.Roped[].Beast.State.Tame bool
-saveState.World.AX9.Roped[].Beast.State.TameMark bool
-saveState.World.AX9.Roped[].Beast.State.TameRetry uint64
-saveState.World.AX9.Roped[].Beast.State.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.AX9.Roped[].Beast.State.TrainDecay uint64
-saveState.World.AX9.Roped[].Beast.State.Trained [3]uint8
-saveState.World.AX9.Roped[].Beast.State.Trained[] uint8
+saveState.World.AX9.Roped[].Beast.State.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.World.AX9.Roped[].Beast.State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.World.AX9.Roped[].Beast.State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.World.AX9.Roped[].Beast.State.Feeding.Feed.X int
+saveState.World.AX9.Roped[].Beast.State.Feeding.Feed.Y int
+saveState.World.AX9.Roped[].Beast.State.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Feeding.FeedLeft int
+saveState.World.AX9.Roped[].Beast.State.Feeding.NextFeed uint64
+saveState.World.AX9.Roped[].Beast.State.Handling rimworld-go/internal/domain/animal.Handling
+saveState.World.AX9.Roped[].Beast.State.Handling.Bond uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.ConfusedUntil uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.Designated bool
+saveState.World.AX9.Roped[].Beast.State.Handling.Master uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.NextBondCheck uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.NoFollow bool
+saveState.World.AX9.Roped[].Beast.State.Handling.TameMark bool
+saveState.World.AX9.Roped[].Beast.State.Handling.TameRetry uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.TrainDecay uint64
+saveState.World.AX9.Roped[].Beast.State.Handling.Trained [3]uint8
+saveState.World.AX9.Roped[].Beast.State.Handling.Trained[] uint8
+saveState.World.AX9.Roped[].Beast.State.Identity rimworld-go/internal/domain/animal.Identity
+saveState.World.AX9.Roped[].Beast.State.Identity.Born uint64
+saveState.World.AX9.Roped[].Beast.State.Identity.Female bool
+saveState.World.AX9.Roped[].Beast.State.Identity.HasSex bool
+saveState.World.AX9.Roped[].Beast.State.Identity.Herd uint32
+saveState.World.AX9.Roped[].Beast.State.Identity.Name string
+saveState.World.AX9.Roped[].Beast.State.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.World.AX9.Roped[].Beast.State.Identity.Tame bool
+saveState.World.AX9.Roped[].Beast.State.Intent rimworld-go/internal/domain/animal.Intent
+saveState.World.AX9.Roped[].Beast.State.Intent.Cooldown int
+saveState.World.AX9.Roped[].Beast.State.Intent.Dormant bool
+saveState.World.AX9.Roped[].Beast.State.Intent.Errand bool
+saveState.World.AX9.Roped[].Beast.State.Intent.ExitX int
+saveState.World.AX9.Roped[].Beast.State.Intent.ExitY int
+saveState.World.AX9.Roped[].Beast.State.Intent.Leaving bool
+saveState.World.AX9.Roped[].Beast.State.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.World.AX9.Roped[].Beast.State.Intent.NextDecide uint64
+saveState.World.AX9.Roped[].Beast.State.Intent.NextThink uint64
+saveState.World.AX9.Roped[].Beast.State.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Medical rimworld-go/internal/domain/animal.Medical
+saveState.World.AX9.Roped[].Beast.State.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.BloodLoss int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.BloodStage uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Immunity int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Rate int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Sev int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Since uint64
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].Stage uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].TendQ int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].TendSum int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Conds[].TendUntil uint64
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Fresh uint32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Missing uint32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Replacements[].Damage int16
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Replacements[].HealAcc int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Scale int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].At uint64
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Bleed int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Dmg int
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].HealAcc int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].InfectAt uint64
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Permanent bool
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Size int32
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].TendAt uint64
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].TendQ int16
+saveState.World.AX9.Roped[].Beast.State.Medical.Body.Wounds[].Tended bool
+saveState.World.AX9.Roped[].Beast.State.Motion rimworld-go/internal/domain/animal.Motion
+saveState.World.AX9.Roped[].Beast.State.Motion.GoalX int
+saveState.World.AX9.Roped[].Beast.State.Motion.GoalY int
+saveState.World.AX9.Roped[].Beast.State.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Roped[].Beast.State.Motion.PathI int
+saveState.World.AX9.Roped[].Beast.State.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.AX9.Roped[].Beast.State.Motion.Path[].X int
+saveState.World.AX9.Roped[].Beast.State.Motion.Path[].Y int
+saveState.World.AX9.Roped[].Beast.State.Motion.RetryAt uint64
+saveState.World.AX9.Roped[].Beast.State.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.World.AX9.Roped[].Beast.State.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.World.AX9.Roped[].Beast.State.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Reproduction.MateLeft int
+saveState.World.AX9.Roped[].Beast.State.Reproduction.MateUntil uint64
+saveState.World.AX9.Roped[].Beast.State.Reproduction.Mated int
+saveState.World.AX9.Roped[].Beast.State.Reproduction.Mother uint64
+saveState.World.AX9.Roped[].Beast.State.Reproduction.Pregnant uint64
+saveState.World.AX9.Roped[].Beast.State.Reproduction.Product int
+saveState.World.AX9.Roped[].Beast.State.Threat rimworld-go/internal/domain/animal.Threat
+saveState.World.AX9.Roped[].Beast.State.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.ChargeSince uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.ChaseWarnedAt uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.FleeUntil uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.HuntSince uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.Manhunter uint64
+saveState.World.AX9.Roped[].Beast.State.Threat.NextCharge uint64
+saveState.World.AX9.Roped[].Beast.State.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.World.AX9.Roped[].Beast.State.Vitals.Downed bool
+saveState.World.AX9.Roped[].Beast.State.Vitals.DownedTick uint64
+saveState.World.AX9.Roped[].Beast.State.Vitals.Food int
+saveState.World.AX9.Roped[].Beast.State.Vitals.Hunger uint64
+saveState.World.AX9.Roped[].Beast.State.Vitals.Injury int
+saveState.World.AX9.Roped[].Beast.State.Vitals.Rest int
+saveState.World.AX9.Roped[].Beast.State.Vitals.Starving uint64
 saveState.World.AX9.Roped[].Hauler rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.AX9.Scans []rimworld-go/internal/application/game/travel.ScanEntry
 saveState.World.AX9.Scans[] rimworld-go/internal/application/game/travel.ScanEntry
@@ -4214,117 +4259,126 @@ saveState.World.SettlementStocks[].Tile int
 saveState.World.Stashed []rimworld-go/internal/application/game.stashRec
 saveState.World.Stashed[] rimworld-go/internal/application/game.stashRec
 saveState.World.Stashed[].Beast rimworld-go/internal/domain/animal.State
-saveState.World.Stashed[].Beast.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.Body rimworld-go/internal/domain/pawn/body.Body
-saveState.World.Stashed[].Beast.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
-saveState.World.Stashed[].Beast.Body.BloodLoss int32
-saveState.World.Stashed[].Beast.Body.BloodStage uint8
-saveState.World.Stashed[].Beast.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.Stashed[].Beast.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
-saveState.World.Stashed[].Beast.Body.Conds[].Immunity int32
-saveState.World.Stashed[].Beast.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
-saveState.World.Stashed[].Beast.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.Stashed[].Beast.Body.Conds[].Rate int32
-saveState.World.Stashed[].Beast.Body.Conds[].Sev int32
-saveState.World.Stashed[].Beast.Body.Conds[].Since uint64
-saveState.World.Stashed[].Beast.Body.Conds[].Stage uint8
-saveState.World.Stashed[].Beast.Body.Conds[].TendQ int32
-saveState.World.Stashed[].Beast.Body.Conds[].TendSum int32
-saveState.World.Stashed[].Beast.Body.Conds[].TendUntil uint64
-saveState.World.Stashed[].Beast.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
-saveState.World.Stashed[].Beast.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.Stashed[].Beast.Body.Fresh uint32
-saveState.World.Stashed[].Beast.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.Stashed[].Beast.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
-saveState.World.Stashed[].Beast.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.Stashed[].Beast.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.Stashed[].Beast.Body.Missing uint32
-saveState.World.Stashed[].Beast.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.Stashed[].Beast.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
-saveState.World.Stashed[].Beast.Body.Replacements[].Damage int16
-saveState.World.Stashed[].Beast.Body.Replacements[].HealAcc int32
-saveState.World.Stashed[].Beast.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
-saveState.World.Stashed[].Beast.Body.Scale int32
-saveState.World.Stashed[].Beast.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.Stashed[].Beast.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
-saveState.World.Stashed[].Beast.Body.Wounds[].At uint64
-saveState.World.Stashed[].Beast.Body.Wounds[].Bleed int32
-saveState.World.Stashed[].Beast.Body.Wounds[].Dmg int
-saveState.World.Stashed[].Beast.Body.Wounds[].HealAcc int32
-saveState.World.Stashed[].Beast.Body.Wounds[].InfectAt uint64
-saveState.World.Stashed[].Beast.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
-saveState.World.Stashed[].Beast.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
-saveState.World.Stashed[].Beast.Body.Wounds[].Permanent bool
-saveState.World.Stashed[].Beast.Body.Wounds[].Size int32
-saveState.World.Stashed[].Beast.Body.Wounds[].TendAt uint64
-saveState.World.Stashed[].Beast.Body.Wounds[].TendQ int16
-saveState.World.Stashed[].Beast.Body.Wounds[].Tended bool
-saveState.World.Stashed[].Beast.Bond uint64
-saveState.World.Stashed[].Beast.Born uint64
-saveState.World.Stashed[].Beast.ChargeSince uint64
-saveState.World.Stashed[].Beast.ChaseWarnedAt uint64
-saveState.World.Stashed[].Beast.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.ConfusedUntil uint64
-saveState.World.Stashed[].Beast.Cooldown int
-saveState.World.Stashed[].Beast.Designated bool
-saveState.World.Stashed[].Beast.Dormant bool
-saveState.World.Stashed[].Beast.Downed bool
-saveState.World.Stashed[].Beast.DownedTick uint64
-saveState.World.Stashed[].Beast.Errand bool
-saveState.World.Stashed[].Beast.ExitX int
-saveState.World.Stashed[].Beast.ExitY int
-saveState.World.Stashed[].Beast.Feed rimworld-go/internal/domain/animal.FeedTarget
-saveState.World.Stashed[].Beast.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
-saveState.World.Stashed[].Beast.Feed.X int
-saveState.World.Stashed[].Beast.Feed.Y int
-saveState.World.Stashed[].Beast.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.FeedLeft int
-saveState.World.Stashed[].Beast.Female bool
-saveState.World.Stashed[].Beast.FleeUntil uint64
-saveState.World.Stashed[].Beast.Food int
-saveState.World.Stashed[].Beast.GoalX int
-saveState.World.Stashed[].Beast.GoalY int
-saveState.World.Stashed[].Beast.HasSex bool
-saveState.World.Stashed[].Beast.Herd uint32
-saveState.World.Stashed[].Beast.Hunger uint64
-saveState.World.Stashed[].Beast.HuntSince uint64
-saveState.World.Stashed[].Beast.Injury int
-saveState.World.Stashed[].Beast.Leaving bool
-saveState.World.Stashed[].Beast.Manhunter uint64
-saveState.World.Stashed[].Beast.Master uint64
-saveState.World.Stashed[].Beast.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.MateLeft int
-saveState.World.Stashed[].Beast.MateUntil uint64
-saveState.World.Stashed[].Beast.Mated int
-saveState.World.Stashed[].Beast.Mode rimworld-go/internal/domain/animal.Mode = uint8
-saveState.World.Stashed[].Beast.Mother uint64
-saveState.World.Stashed[].Beast.Name string
-saveState.World.Stashed[].Beast.NextBondCheck uint64
-saveState.World.Stashed[].Beast.NextCharge uint64
-saveState.World.Stashed[].Beast.NextDecide uint64
-saveState.World.Stashed[].Beast.NextFeed uint64
-saveState.World.Stashed[].Beast.NextThink uint64
-saveState.World.Stashed[].Beast.NoFollow bool
-saveState.World.Stashed[].Beast.Path []rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.Stashed[].Beast.PathI int
-saveState.World.Stashed[].Beast.Path[] rimworld-go/internal/domain/ai/pathing.Point
-saveState.World.Stashed[].Beast.Path[].X int
-saveState.World.Stashed[].Beast.Path[].Y int
-saveState.World.Stashed[].Beast.Pregnant uint64
-saveState.World.Stashed[].Beast.Product int
-saveState.World.Stashed[].Beast.Rest int
-saveState.World.Stashed[].Beast.RetryAt uint64
-saveState.World.Stashed[].Beast.Species rimworld-go/internal/domain/animal.Species = uint8
-saveState.World.Stashed[].Beast.Starving uint64
-saveState.World.Stashed[].Beast.StepGait rimworld-go/internal/domain/animal.Gait = uint8
-saveState.World.Stashed[].Beast.Tame bool
-saveState.World.Stashed[].Beast.TameMark bool
-saveState.World.Stashed[].Beast.TameRetry uint64
-saveState.World.Stashed[].Beast.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.World.Stashed[].Beast.TrainDecay uint64
-saveState.World.Stashed[].Beast.Trained [3]uint8
-saveState.World.Stashed[].Beast.Trained[] uint8
+saveState.World.Stashed[].Beast.Feeding rimworld-go/internal/domain/animal.Feeding
+saveState.World.Stashed[].Beast.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
+saveState.World.Stashed[].Beast.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Feeding.Feed.Kind rimworld-go/internal/domain/animal.FeedKind = uint8
+saveState.World.Stashed[].Beast.Feeding.Feed.X int
+saveState.World.Stashed[].Beast.Feeding.Feed.Y int
+saveState.World.Stashed[].Beast.Feeding.FeedClaim rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Feeding.FeedLeft int
+saveState.World.Stashed[].Beast.Feeding.NextFeed uint64
+saveState.World.Stashed[].Beast.Handling rimworld-go/internal/domain/animal.Handling
+saveState.World.Stashed[].Beast.Handling.Bond uint64
+saveState.World.Stashed[].Beast.Handling.ConfusedUntil uint64
+saveState.World.Stashed[].Beast.Handling.Designated bool
+saveState.World.Stashed[].Beast.Handling.Master uint64
+saveState.World.Stashed[].Beast.Handling.NextBondCheck uint64
+saveState.World.Stashed[].Beast.Handling.NoFollow bool
+saveState.World.Stashed[].Beast.Handling.TameMark bool
+saveState.World.Stashed[].Beast.Handling.TameRetry uint64
+saveState.World.Stashed[].Beast.Handling.TrainDecay uint64
+saveState.World.Stashed[].Beast.Handling.Trained [3]uint8
+saveState.World.Stashed[].Beast.Handling.Trained[] uint8
+saveState.World.Stashed[].Beast.Identity rimworld-go/internal/domain/animal.Identity
+saveState.World.Stashed[].Beast.Identity.Born uint64
+saveState.World.Stashed[].Beast.Identity.Female bool
+saveState.World.Stashed[].Beast.Identity.HasSex bool
+saveState.World.Stashed[].Beast.Identity.Herd uint32
+saveState.World.Stashed[].Beast.Identity.Name string
+saveState.World.Stashed[].Beast.Identity.Species rimworld-go/internal/domain/animal.Species = uint8
+saveState.World.Stashed[].Beast.Identity.Tame bool
+saveState.World.Stashed[].Beast.Intent rimworld-go/internal/domain/animal.Intent
+saveState.World.Stashed[].Beast.Intent.Cooldown int
+saveState.World.Stashed[].Beast.Intent.Dormant bool
+saveState.World.Stashed[].Beast.Intent.Errand bool
+saveState.World.Stashed[].Beast.Intent.ExitX int
+saveState.World.Stashed[].Beast.Intent.ExitY int
+saveState.World.Stashed[].Beast.Intent.Leaving bool
+saveState.World.Stashed[].Beast.Intent.Mode rimworld-go/internal/domain/animal.Mode = uint8
+saveState.World.Stashed[].Beast.Intent.NextDecide uint64
+saveState.World.Stashed[].Beast.Intent.NextThink uint64
+saveState.World.Stashed[].Beast.Intent.Target rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Medical rimworld-go/internal/domain/animal.Medical
+saveState.World.Stashed[].Beast.Medical.Body rimworld-go/internal/domain/pawn/body.Body
+saveState.World.Stashed[].Beast.Medical.Body.Anatomy rimworld-go/internal/domain/pawn/body.Anatomy = uint8
+saveState.World.Stashed[].Beast.Medical.Body.BloodLoss int32
+saveState.World.Stashed[].Beast.Medical.Body.BloodStage uint8
+saveState.World.Stashed[].Beast.Medical.Body.Conds []rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.Stashed[].Beast.Medical.Body.Conds[] rimworld-go/internal/domain/pawn/body.Condition
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Immunity int32
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Kind rimworld-go/internal/domain/pawn/body.CondKind = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Rate int32
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Sev int32
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Since uint64
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].Stage uint8
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].TendQ int32
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].TendSum int32
+saveState.World.Stashed[].Beast.Medical.Body.Conds[].TendUntil uint64
+saveState.World.Stashed[].Beast.Medical.Body.Fitted []rimworld-go/internal/domain/economy/item.Kind
+saveState.World.Stashed[].Beast.Medical.Body.Fitted[] rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Fresh uint32
+saveState.World.Stashed[].Beast.Medical.Body.Implants []rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.Stashed[].Beast.Medical.Body.Implants[] rimworld-go/internal/domain/pawn/body.Implant
+saveState.World.Stashed[].Beast.Medical.Body.Implants[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Implants[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Missing uint32
+saveState.World.Stashed[].Beast.Medical.Body.Replacements []rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.Stashed[].Beast.Medical.Body.Replacements[] rimworld-go/internal/domain/pawn/body.Replacement
+saveState.World.Stashed[].Beast.Medical.Body.Replacements[].Damage int16
+saveState.World.Stashed[].Beast.Medical.Body.Replacements[].HealAcc int32
+saveState.World.Stashed[].Beast.Medical.Body.Replacements[].Kind rimworld-go/internal/domain/economy/item.Kind = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Scale int32
+saveState.World.Stashed[].Beast.Medical.Body.Wounds []rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[] rimworld-go/internal/domain/pawn/body.Wound
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].At uint64
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Bleed int32
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Dmg int
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].HealAcc int32
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].InfectAt uint64
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Kind rimworld-go/internal/domain/pawn/body.WoundKind = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Part rimworld-go/internal/domain/pawn/body.Part = uint8
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Permanent bool
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Size int32
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].TendAt uint64
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].TendQ int16
+saveState.World.Stashed[].Beast.Medical.Body.Wounds[].Tended bool
+saveState.World.Stashed[].Beast.Motion rimworld-go/internal/domain/animal.Motion
+saveState.World.Stashed[].Beast.Motion.GoalX int
+saveState.World.Stashed[].Beast.Motion.GoalY int
+saveState.World.Stashed[].Beast.Motion.Path []rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.Stashed[].Beast.Motion.PathI int
+saveState.World.Stashed[].Beast.Motion.Path[] rimworld-go/internal/domain/ai/pathing.Point
+saveState.World.Stashed[].Beast.Motion.Path[].X int
+saveState.World.Stashed[].Beast.Motion.Path[].Y int
+saveState.World.Stashed[].Beast.Motion.RetryAt uint64
+saveState.World.Stashed[].Beast.Motion.StepGait rimworld-go/internal/domain/animal.Gait = uint8
+saveState.World.Stashed[].Beast.Reproduction rimworld-go/internal/domain/animal.Reproduction
+saveState.World.Stashed[].Beast.Reproduction.Mate rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Reproduction.MateLeft int
+saveState.World.Stashed[].Beast.Reproduction.MateUntil uint64
+saveState.World.Stashed[].Beast.Reproduction.Mated int
+saveState.World.Stashed[].Beast.Reproduction.Mother uint64
+saveState.World.Stashed[].Beast.Reproduction.Pregnant uint64
+saveState.World.Stashed[].Beast.Reproduction.Product int
+saveState.World.Stashed[].Beast.Threat rimworld-go/internal/domain/animal.Threat
+saveState.World.Stashed[].Beast.Threat.Attacker rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Threat.ChargeSince uint64
+saveState.World.Stashed[].Beast.Threat.ChaseWarnedAt uint64
+saveState.World.Stashed[].Beast.Threat.ChaseWarnedTarget rimworld-go/internal/domain/sim/entity.EntityID = uint64
+saveState.World.Stashed[].Beast.Threat.FleeUntil uint64
+saveState.World.Stashed[].Beast.Threat.HuntSince uint64
+saveState.World.Stashed[].Beast.Threat.Manhunter uint64
+saveState.World.Stashed[].Beast.Threat.NextCharge uint64
+saveState.World.Stashed[].Beast.Vitals rimworld-go/internal/domain/animal.Vitals
+saveState.World.Stashed[].Beast.Vitals.Downed bool
+saveState.World.Stashed[].Beast.Vitals.DownedTick uint64
+saveState.World.Stashed[].Beast.Vitals.Food int
+saveState.World.Stashed[].Beast.Vitals.Hunger uint64
+saveState.World.Stashed[].Beast.Vitals.Injury int
+saveState.World.Stashed[].Beast.Vitals.Rest int
+saveState.World.Stashed[].Beast.Vitals.Starving uint64
 saveState.World.Stashed[].Holder rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.Stashed[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.World.Stashed[].Map uint32
@@ -4399,7 +4453,7 @@ saveState.World.Visitors[].Turned bool
 saveState.WorldAnimalRecords []rimworld-go/internal/application/game/animalstate.Record
 saveState.WorldAnimalRecords[] rimworld-go/internal/application/game/animalstate.Record
 saveState.WorldAnimalRecords[].ID rimworld-go/internal/domain/sim/entity.EntityID = uint64
-saveState.WorldAnimalRecords[].State rimworld-go/internal/domain/animal.Snapshot
+saveState.WorldAnimalRecords[].State rimworld-go/internal/domain/animal.State
 saveState.WorldAnimalRecords[].State.Feeding rimworld-go/internal/domain/animal.Feeding
 saveState.WorldAnimalRecords[].State.Feeding.Feed rimworld-go/internal/domain/animal.FeedTarget
 saveState.WorldAnimalRecords[].State.Feeding.Feed.ID rimworld-go/internal/domain/sim/entity.EntityID = uint64

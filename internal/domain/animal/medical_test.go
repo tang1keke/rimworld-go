@@ -33,7 +33,7 @@ func TestAsthmaBirthdayIncidence(t *testing.T) {
 		t.Fatal("expected an adult cow with at least one birthday")
 	}
 	newCow := func(age int) State {
-		return State{Species: Cow, Born: BornAt(now, uint64(age)*clock.TicksPerDay)}
+		return State{Identity: Identity{Species: Cow, Born: BornAt(now, uint64(age)*clock.TicksPerDay)}}
 	}
 	success := newCow(ageDays)
 	draws := 0
@@ -63,7 +63,7 @@ func TestAsthmaBirthdayIncidence(t *testing.T) {
 		notBirthday.Body != nil || draws != 0 {
 		t.Fatal("illness checked between birthdays")
 	}
-	legacy := State{Species: Cow, Born: 0}
+	legacy := State{Identity: Identity{Species: Cow, Born: 0}}
 	if RollAsthmaBirthday(&legacy, now, func(int) int { t.Fatal("legacy unknown age rolled"); return 0 }) {
 		t.Fatal("legacy animal with unknown birthday developed age-related asthma")
 	}
@@ -85,7 +85,7 @@ func TestAsthmaAnatomyBirthday(t *testing.T) {
 		if age < clock.DaysPerYear {
 			continue
 		}
-		a := State{Species: tc.species, Born: BornAt(now, uint64(age)*clock.TicksPerDay)}
+		a := State{Identity: Identity{Species: tc.species, Born: BornAt(now, uint64(age)*clock.TicksPerDay)}}
 		got := RollAsthmaBirthday(&a, now, func(int) int { return 0 })
 		if got != (tc.lungs > 0) {
 			t.Errorf("%s onset %t; lungs=%d", tc.species, got, tc.lungs)
@@ -99,7 +99,7 @@ func TestAsthmaAnatomyBirthday(t *testing.T) {
 // Severe asthma affects manipulation through consciousness, alongside
 // locomotion and rest restoration.
 func TestBilateralAsthmaBodyCapacities(t *testing.T) {
-	a := State{Species: Cow}
+	a := State{Identity: Identity{Species: Cow}}
 	if !DevelopAsthma(&a, 1) {
 		t.Fatal("no animal asthma")
 	}

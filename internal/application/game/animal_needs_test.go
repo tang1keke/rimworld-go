@@ -647,7 +647,7 @@ func TestOldSaveAnimalsNormalised(t *testing.T) {
 	deer, _ := g.SpawnAnimal("deer", 9, 5)
 	old := func(id entity.EntityID, hunger uint64) {
 		a := animalOf(g, id)
-		g.animals.Set(id, animal.State{Species: a.Species, Hunger: hunger, NextThink: a.NextThink}) // a pre-needs record
+		g.animals.Set(id, animal.State{Identity: animal.Identity{Species: a.Species}, Vitals: animal.Vitals{Hunger: hunger}, Intent: animal.Intent{NextThink: a.NextThink}}) // a pre-needs record
 	}
 	old(wolf, animal.DefOf(animal.TimberWolf).HungerTicks)
 	old(deer, 0)

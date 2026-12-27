@@ -57,7 +57,7 @@ func passes(f *fakeHost, c *Combat, sh projectile.Shot, x, y, r int) (stopped bo
 // and a downed creature is never a stray's victim on landing.
 func TestDownedInterceptor(t *testing.T) {
 	t.Parallel()
-	if BodySize(animal.State{Species: animal.Deer}) != 1000 || attack.InterceptChance(1000) != 400 {
+	if BodySize(animal.State{Identity: animal.Identity{Species: animal.Deer}}) != 1000 || attack.InterceptChance(1000) != 400 {
 		t.Fatal("the test assumes a deer of size 1000 and a 400 permille interception")
 	}
 	const want = 40 // 400 x 100 / 1000, 12 tiles out (full scale)
@@ -66,7 +66,9 @@ func TestDownedInterceptor(t *testing.T) {
 		put  func(f *fakeHost)
 	}{
 		{"downed humanlike", func(f *fakeHost) { f.pos[3], f.lying[3] = [2]int{14, 5}, true }},
-		{"downed animal", func(f *fakeHost) { f.beast(3, 14, 5, animal.State{Species: animal.Deer, Downed: true}) }},
+		{"downed animal", func(f *fakeHost) {
+			f.beast(3, 14, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}})
+		}},
 	} {
 		f := newFake(40, 10)
 		c := f.combat()
@@ -93,7 +95,7 @@ func TestDownedInterceptor(t *testing.T) {
 	c := f.combat()
 	f.pawn(1, 2, 5, weapon.Rifle)
 	f.raider(2, 30, 5, weapon.Fists)
-	f.beast(7, 14, 5, animal.State{Species: animal.Deer})
+	f.beast(7, 14, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	f.pos[3], f.lying[3] = [2]int{14, 5}, true
 	sh := rifleShot(1, 2, 2, 5, 30, 5, true)
 	if stopped, _ := passes(f, c, sh, 14, 5, 399); !stopped || f.hits[7] == 0 || f.hits[3] != 0 {
@@ -106,7 +108,7 @@ func TestDownedInterceptor(t *testing.T) {
 		t.Fatal("the deer is missed at 400")
 	}
 	// two downed: the lowest id; the owner and a turret are never picked
-	f.animals[7] = animal.State{Species: animal.Deer, Downed: true}
+	f.animals[7] = animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}}
 	if v, downed, ok := c.Shots.interceptor(14, 5, 1); !ok || !downed || v != 3 {
 		t.Fatalf("two downed: %d %v %v, want 3", v, downed, ok)
 	}
@@ -114,14 +116,14 @@ func TestDownedInterceptor(t *testing.T) {
 		t.Fatalf("the owner is no interceptor: %d", v)
 	}
 	// a dead animal is none
-	f.animals[7] = animal.State{Species: animal.Deer, Injury: 1 << 20}
+	f.animals[7] = animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Injury: 1 << 20}}
 	f.lying[3] = false
 	if v, _, ok := c.Shots.interceptor(14, 5, 1); ok {
 		t.Fatalf("the dead are no interceptors: %d", v)
 	}
 	// land(): a downed creature in the cell is no stray victim; the stray
 	// goes on to the building there, one roll, as on an empty cell
-	f.beast(8, 20, 8, animal.State{Species: animal.Deer, Downed: true})
+	f.beast(8, 20, 8, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}})
 	f.build(9, construction.Sandbags, 20, 8)
 	f.rolls, f.rolled = []int{0}, 0
 	wild := rifleShot(1, 2, 2, 5, 20, 8, false)
@@ -185,7 +187,7 @@ func TestFriendlyFireScale(t *testing.T) {
 	// aimed colonist's shot keep their full 400
 	for _, put := range []func(f *fakeHost){
 		func(f *fakeHost) { f.raider(6, 14, 5, weapon.Fists) },
-		func(f *fakeHost) { f.beast(6, 14, 5, animal.State{Species: animal.Deer}) },
+		func(f *fakeHost) { f.beast(6, 14, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}}) },
 	} {
 		f, c := setup(0)
 		f.pos[3] = [2]int{14, 9}
@@ -275,7 +277,7 @@ func TestDownedTargetFactor(t *testing.T) {
 			if kind == "humanlike" {
 				f.pos[3], f.lying[3] = [2]int{2 + tc.dist, 5}, true
 			} else {
-				f.beast(3, 2+tc.dist, 5, animal.State{Species: animal.Deer, Downed: true})
+				f.beast(3, 2+tc.dist, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}})
 			}
 			r, ok := c.Strikes.Report(1, 3)
 			if !ok || r.Downed != tc.want || r.Chance != r.Total() || r.Chance > 1000 || r.Melee {
@@ -334,7 +336,7 @@ func TestReportDownedTarget(t *testing.T) {
 	if _, ok := c.Strikes.Report(1, 3); ok {
 		t.Fatal("a dead humanlike gets no card")
 	}
-	f.beast(4, 7, 6, animal.State{Species: animal.Deer, Injury: 1 << 20})
+	f.beast(4, 7, 6, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Injury: 1 << 20}})
 	if _, ok := c.Strikes.Report(1, 4); ok {
 		t.Fatal("a dead animal gets no card")
 	}
@@ -377,7 +379,7 @@ func TestFirstAimScales(t *testing.T) {
 	f2 := newFake(40, 20)
 	f2.aimMul[1] = 500
 	f2.pawn(1, 10, 10, weapon.Rifle)
-	f2.beast(2, 12, 10, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+	f2.beast(2, 12, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	if !f2.combat().Guard.Defend(1, job.Record{}) || len(f2.started) != 1 || f2.started[0].WorkLeft != half {
 		t.Fatalf("defend: %+v", f2.started)
 	}
@@ -385,7 +387,7 @@ func TestFirstAimScales(t *testing.T) {
 	f3 := newFake(40, 20)
 	f3.aimMul[1], f3.marked = 500, true
 	f3.pawn(1, 10, 10, weapon.Rifle)
-	f3.beast(2, 20, 10, animal.State{Species: animal.Deer, Designated: true})
+	f3.beast(2, 20, 10, animal.State{Identity: animal.Identity{Species: animal.Deer}, Handling: animal.Handling{Designated: true}})
 	if !f3.combat().Hunting.Assign(1) || len(f3.started) != 1 || f3.started[0].WorkLeft != half {
 		t.Fatalf("hunt: %+v", f3.started)
 	}
@@ -440,7 +442,7 @@ func TestInterceptorSkipsTurret(t *testing.T) {
 	if v, _, ok := c.Shots.interceptor(14, 5, 1); ok {
 		t.Fatalf("a turret intercepted: %d", v)
 	}
-	f.beast(7, 14, 5, animal.State{Species: animal.Deer})
+	f.beast(7, 14, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	if v, downed, ok := c.Shots.interceptor(14, 5, 1); !ok || downed || v != 7 {
 		t.Fatalf("the deer beside the turret: %d %v %v", v, downed, ok)
 	}

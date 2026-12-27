@@ -56,11 +56,11 @@ func TestFoesReplaceRosterScans(t *testing.T) {
 		a    animal.State
 		want bool
 	}{
-		{"calm", animal.State{Species: animal.Deer}, false},
-		{"manhunter", animal.State{Species: animal.Deer, Manhunter: 5000}, true},
-		{"tame manhunter", animal.State{Species: animal.Deer, Manhunter: 5000, Tame: true}, true},
-		{"mechanoid", animal.State{Species: animal.Harrow}, true},
-		{"dormant", animal.State{Species: animal.Harrow, Dormant: true}, false},
+		{"calm", animal.State{Identity: animal.Identity{Species: animal.Deer}}, false},
+		{"manhunter", animal.State{Identity: animal.Identity{Species: animal.Deer}, Threat: animal.Threat{Manhunter: 5000}}, true},
+		{"tame manhunter", animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}, Threat: animal.Threat{Manhunter: 5000}}, true},
+		{"mechanoid", animal.State{Identity: animal.Identity{Species: animal.Harrow}}, true},
+		{"dormant", animal.State{Identity: animal.Identity{Species: animal.Harrow}, Intent: animal.Intent{Dormant: true}}, false},
 	} {
 		for _, withFoes := range []bool{false, true} {
 			f := newFake(40, 10)
@@ -73,7 +73,7 @@ func TestFoesReplaceRosterScans(t *testing.T) {
 			s := New(h, r).Strikes
 			f.pawn(1, 2, 5, weapon.Rifle)
 			f.drafted[1] = true
-			f.beast(4, 11, 5, animal.State{Species: animal.Deer}) // calm and nearer
+			f.beast(4, 11, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}}) // calm and nearer
 			f.beast(3, 12, 5, c.a)
 			s.AutoEngage(1)
 			j := f.jobs[1]

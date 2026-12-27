@@ -15,7 +15,7 @@ func TestTravelMigratesNestedLegacyBodyParts(t *testing.T) {
 	old := func() Beast {
 		fitted := make([]item.Kind, int(body.LegL)+1)
 		fitted[body.LegL] = item.PegLeg
-		return Beast{ID: 9, State: animal.State{Body: &body.Body{Missing: 1 << body.LegL, Fitted: fitted}}}
+		return Beast{ID: 9, State: animal.State{Medical: animal.Medical{Body: &body.Body{Missing: 1 << body.LegL, Fitted: fitted}}}}
 	}
 	s := Import(&Save{
 		Holds:   []PodHold{{Pod: 1, Hold: Hold{Animals: []Beast{old()}}}},

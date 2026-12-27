@@ -209,7 +209,7 @@ func TestPredatorPrefersDownedPrey(t *testing.T) {
 // Taming a downed wild animal is twice as likely (at most certain).
 func TestDownedWildAnimalTamesEasier(t *testing.T) {
 	t.Parallel()
-	up, down, cow := animal.State{Species: animal.Deer}, animal.State{Species: animal.Deer, Downed: true}, animal.State{Species: animal.Cow, Downed: true}
+	up, down, cow := animal.State{Identity: animal.Identity{Species: animal.Deer}}, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}}, animal.State{Identity: animal.Identity{Species: animal.Cow}, Vitals: animal.Vitals{Downed: true}}
 	if herd.Chance(10, up) != 170 || herd.Chance(10, down) != 340 || herd.Chance(20, cow) != 1000 {
 		t.Fatalf("tame chance: up %d, down %d, capped %d", herd.Chance(10, up), herd.Chance(10, down), herd.Chance(20, cow))
 	}

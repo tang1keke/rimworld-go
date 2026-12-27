@@ -107,7 +107,7 @@ func TestAccuracyAtBandDistances(t *testing.T) {
 		t.Fatalf("score points: %+v (level 10 alone %+v)", r5, r)
 	}
 	f.aims[1] = [2]int{attack.PerfectShooter, 20}
-	f.beast(3, 12, 6, animal.State{Species: animal.Squirrel})
+	f.beast(3, 12, 6, animal.State{Identity: animal.Identity{Species: animal.Squirrel}})
 	if r, _ := s.Report(1, 3); r.Size != 500 || r.Chance != 800*r.Size/1000 {
 		t.Fatalf("a small target: %+v", r)
 	}
@@ -182,7 +182,7 @@ func TestStrayHitAndMiss(t *testing.T) {
 	c := f.combat()
 	f.pawn(1, 2, 5, weapon.Rifle)
 	f.raider(2, 20, 5, weapon.Fists)
-	f.beast(3, 20, 6, animal.State{Species: animal.Deer})
+	f.beast(3, 20, 6, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	// aim 846 at 18 tiles: a miss radius of 1. The aim fails, the shot
 	// lands one cell below the target, on the deer, and strikes it.
 	f.rolls = []int{999, 1, 2, attack.StrayHit - 1}

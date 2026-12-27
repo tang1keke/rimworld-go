@@ -14,13 +14,13 @@ import (
 
 type Record struct {
 	ID    entity.EntityID
-	State animal.Snapshot
+	State animal.State
 }
 
 func Export(store *Registry) []Record {
 	out := make([]Record, 0, store.Len())
 	store.All(func(id entity.EntityID, a animal.State) {
-		out = append(out, Record{ID: id, State: animal.SnapshotFromState(a)})
+		out = append(out, Record{ID: id, State: a})
 	})
 	return out
 }
@@ -28,7 +28,7 @@ func Export(store *Registry) []Record {
 func Import(records []Record) *Registry {
 	store := New()
 	for _, r := range records {
-		store.Set(r.ID, r.State.State())
+		store.Set(r.ID, r.State)
 	}
 	return store
 }

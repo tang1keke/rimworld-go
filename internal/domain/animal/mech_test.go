@@ -77,7 +77,7 @@ func TestMechDefs(t *testing.T) {
 		if l := m.Layer(); l.Set != m.Armor || l.Covers != armor.Head|armor.Torso|armor.Legs {
 			t.Errorf("%s: plating %+v", s, l)
 		}
-		st := State{Species: s, Injury: d.MaxHP - 1}
+		st := State{Identity: Identity{Species: s}, Vitals: Vitals{Injury: d.MaxHP - 1}}
 		if st.DownsNow() {
 			t.Errorf("%s went down: a machine fights on", s)
 		}

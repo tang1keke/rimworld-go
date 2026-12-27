@@ -11,7 +11,7 @@ import (
 
 func TestSpeciesRules(t *testing.T) {
 	t.Parallel()
-	s := State{Species: Dustbuck}
+	s := State{Identity: Identity{Species: Dustbuck}}
 	if s.HP() != 55 || s.Dead() { // a deer (formerly dustbuck): size M
 		t.Fatal("fresh dustbuck")
 	}
@@ -22,7 +22,7 @@ func TestSpeciesRules(t *testing.T) {
 	if s.Hungry() {
 		t.Fatal("grazers never hunt")
 	}
-	w := State{Species: Ridgewolf, Hunger: DefOf(Ridgewolf).HungerTicks}
+	w := State{Identity: Identity{Species: Ridgewolf}, Vitals: Vitals{Hunger: DefOf(Ridgewolf).HungerTicks}}
 	if !w.Hungry() {
 		t.Fatal("wolf hungry after HungerTicks")
 	}
@@ -54,9 +54,9 @@ func TestStepCostScalesDiagonals(t *testing.T) {
 		straight   int
 		diagonally int
 	}{
-		{State{Species: Dustbuck}, 16, 23},             // round(16 * 1.414)
-		{State{Species: Gazelle}, 12, 17},              // round(12 * 1.414)
-		{State{Species: Dustbuck, Mode: Flee}, 10, 14}, // round(10 * 1.414)
+		{State{Identity: Identity{Species: Dustbuck}}, 16, 23},                             // round(16 * 1.414)
+		{State{Identity: Identity{Species: Gazelle}}, 12, 17},                              // round(12 * 1.414)
+		{State{Identity: Identity{Species: Dustbuck}, Intent: Intent{Mode: Flee}}, 10, 14}, // round(10 * 1.414)
 	}
 	for _, c := range cases {
 		if got := c.s.StepCost(false); got != c.straight {
@@ -89,7 +89,7 @@ func TestFighterAndCharger(t *testing.T) {
 func TestDownedThresholds(t *testing.T) {
 	t.Parallel()
 	hp := DefOf(Dustbuck).MaxHP // 55
-	s := State{Species: Dustbuck, Injury: hp*DownInjuryPct/100 - 1}
+	s := State{Identity: Identity{Species: Dustbuck}, Vitals: Vitals{Injury: hp*DownInjuryPct/100 - 1}}
 	if s.DownsNow() {
 		t.Fatal("below 70% injury it stands")
 	}
@@ -109,7 +109,7 @@ func TestDownedThresholds(t *testing.T) {
 	if s.StandsUp() {
 		t.Fatal("moderate blood loss keeps it down")
 	}
-	s = State{Species: Dustbuck, Body: &body.Body{BloodLoss: DownBloodLoss}}
+	s = State{Identity: Identity{Species: Dustbuck}, Medical: Medical{Body: &body.Body{BloodLoss: DownBloodLoss}}}
 	if !s.DownsNow() {
 		t.Fatal("severe blood loss downs an unhurt animal")
 	}

@@ -678,12 +678,12 @@ func TestHuntingAssign(t *testing.T) {
 	f := newFake(30, 30)
 	hn := f.combat().Hunting
 	f.pawn(1, 0, 0, weapon.Rifle)
-	f.beast(5, 3, 3, animal.State{Species: animal.Deer, Designated: true})
+	f.beast(5, 3, 3, animal.State{Identity: animal.Identity{Species: animal.Deer}, Handling: animal.Handling{Designated: true}})
 	if hn.Assign(1) {
 		t.Fatal("nothing marked in the index")
 	}
 	f.marked = true
-	f.beast(6, 20, 20, animal.State{Species: animal.Deer, Designated: true, Downed: true})
+	f.beast(6, 20, 20, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Downed: true}, Handling: animal.Handling{Designated: true}})
 	if !hn.Assign(1) || f.jobs[1].Kind != job.Hunt || f.jobs[1].Target != 6 {
 		t.Fatalf("the downed one first: %+v", f.jobs[1])
 	}

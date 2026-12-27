@@ -32,7 +32,7 @@ func TestChaseText(t *testing.T) {
 // never for another target.
 func TestKeepChaseWarned(t *testing.T) {
 	t.Parallel()
-	a := animal.State{Mode: animal.Attack, Target: 7, ChaseWarnedTarget: 7, ChaseWarnedAt: 10}
+	a := animal.State{Intent: animal.Intent{Mode: animal.Attack, Target: 7}, Threat: animal.Threat{ChaseWarnedTarget: 7, ChaseWarnedAt: 10}}
 	KeepChaseWarned(&a, 50)
 	if a.ChaseWarnedAt != 50 {
 		t.Fatalf("on the warned chase: %d", a.ChaseWarnedAt)
@@ -48,7 +48,7 @@ func TestKeepChaseWarned(t *testing.T) {
 // wakes a sleeper and runs a wild skittish animal.
 func TestFightBackAndHurtBlind(t *testing.T) {
 	t.Parallel()
-	a := animal.State{Mode: animal.Attack, Target: 3}
+	a := animal.State{Intent: animal.Intent{Mode: animal.Attack, Target: 3}}
 	FightBack(&a, 9, true)
 	if a.Target != 3 || a.Mode != animal.Attack {
 		t.Fatalf("keeps its live foe: %+v", a.Target)
@@ -57,7 +57,7 @@ func TestFightBackAndHurtBlind(t *testing.T) {
 	if a.Target != 9 {
 		t.Fatalf("a dead foe: turns on the attacker, got %d", a.Target)
 	}
-	d := animal.State{Species: animal.Deer, Mode: animal.Rest}
+	d := animal.State{Identity: animal.Identity{Species: animal.Deer}, Intent: animal.Intent{Mode: animal.Rest}}
 	HurtBlind(&d, 100)
 	if d.Mode != animal.Flee || d.FleeUntil != 100+animal.HurtFleeTicks {
 		t.Fatalf("a deer hit blind runs: mode %v until %d", d.Mode, d.FleeUntil)

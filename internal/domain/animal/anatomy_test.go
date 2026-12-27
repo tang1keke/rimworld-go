@@ -44,8 +44,8 @@ func legsGone(ls ...body.Part) *body.Body {
 // capacity reads 75 % and each step takes a third longer.
 func TestQuadrupedLosingLegMovesSlower(t *testing.T) {
 	t.Parallel()
-	whole := State{Species: TimberWolf, Body: legsGone()}
-	lame := State{Species: TimberWolf, Body: legsGone(body.QLegFL)}
+	whole := State{Identity: Identity{Species: TimberWolf}, Medical: Medical{Body: legsGone()}}
+	lame := State{Identity: Identity{Species: TimberWolf}, Medical: Medical{Body: legsGone(body.QLegFL)}}
 	if whole.Moving() != 1000 || lame.Moving() != 750 {
 		t.Fatalf("moving: whole %d, on three legs %d", whole.Moving(), lame.Moving())
 	}
@@ -60,7 +60,7 @@ func TestQuadrupedLosingLegMovesSlower(t *testing.T) {
 	if lame.DownsNow() {
 		t.Fatal("three legs still carry it")
 	}
-	gone := State{Species: TimberWolf, Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL, body.QLegHR)}
+	gone := State{Identity: Identity{Species: TimberWolf}, Medical: Medical{Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL, body.QLegHR)}}
 	if gone.Moving() != 0 || !gone.DownsNow() {
 		t.Fatalf("no legs: moving %d, down %v", gone.Moving(), gone.DownsNow())
 	}
@@ -74,7 +74,7 @@ func TestQuadrupedLosingLegMovesSlower(t *testing.T) {
 // between lying and standing.
 func TestAnimalMovingDownNoFlap(t *testing.T) {
 	t.Parallel()
-	s := State{Species: TimberWolf, Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL)}
+	s := State{Identity: Identity{Species: TimberWolf}, Medical: Medical{Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL)}}
 	// the last leg's wound swings moving between 141 and 250 (three legs
 	// gone: a quarter of the last one)
 	hurt := []body.Wound{{Part: body.QLegHR, Dmg: 13, Kind: body.Bruise}}
@@ -101,7 +101,7 @@ func TestAnimalMovingDownNoFlap(t *testing.T) {
 		t.Fatalf("%d changes (downed %v), want one: down and staying down", changes, s.Downed)
 	}
 	// standing between the lines, it stays up
-	up := State{Species: TimberWolf, Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL)}
+	up := State{Identity: Identity{Species: TimberWolf}, Medical: Medical{Body: legsGone(body.QLegFL, body.QLegFR, body.QLegHL)}}
 	if m := up.Moving(); m < DownMoving || m >= UpMoving || up.DownsNow() {
 		t.Fatalf("between the lines (%d) a standing animal stays up", m)
 	}

@@ -190,7 +190,7 @@ func TestIdleWalkAvoidsFire(t *testing.T) {
 	if !g.idleFireBlocked(12, 6) || g.idleFireBlocked(13, 6) {
 		t.Fatal("idle goals within fireSafeDist-1 of a fire are blocked, farther ones not")
 	}
-	a := animal.State{Mode: animal.Wander}
+	a := animal.State{Intent: animal.Intent{Mode: animal.Wander}}
 	if !g.animalFireBlocked(&a, 15, 6) || g.animalFireBlocked(&a, 16, 6) {
 		t.Fatal("animal goals within fireFleeR+1 are blocked")
 	}

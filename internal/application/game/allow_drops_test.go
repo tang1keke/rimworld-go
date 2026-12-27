@@ -200,11 +200,11 @@ func TestPackSharesAHeldCarcass(t *testing.T) {
 	c := g.dropCorpse(animal.Deer, 30, 10)
 	first, second := alWolf(t, g, 29, 10), alWolf(t, g, 31, 10)
 	st, _ := g.stacks.Get(c)
-	if tg, ok := g.findFeed(&animal.State{Species: animal.TimberWolf}, Position{X: 29, Y: 10}, animal.EcologyOf(animal.TimberWolf).Diet, nil); !ok || tg.ID != c {
+	if tg, ok := g.findFeed(&animal.State{Identity: animal.Identity{Species: animal.TimberWolf}}, Position{X: 29, Y: 10}, animal.EcologyOf(animal.TimberWolf).Diet, nil); !ok || tg.ID != c {
 		t.Fatalf("a free carcass is on the menu: %+v %v", tg, ok)
 	}
 	alHold(g, first, c)
-	if tg, ok := g.findFeed(&animal.State{Species: animal.TimberWolf}, Position{X: 31, Y: 10}, animal.EcologyOf(animal.TimberWolf).Diet, nil); !ok || tg.ID != c {
+	if tg, ok := g.findFeed(&animal.State{Identity: animal.Identity{Species: animal.TimberWolf}}, Position{X: 31, Y: 10}, animal.EcologyOf(animal.TimberWolf).Diet, nil); !ok || tg.ID != c {
 		t.Fatalf("a pack mate's carcass is still on the menu: %+v %v", tg, ok)
 	}
 	setAnimal(g, second, func(a *animal.State) {

@@ -122,3 +122,12 @@ Native path planning and allocation reduction · 2026-11-25 · this commit
 - HUD: no new UI; existing position/jobs reflect the same native outcomes.
 - Boxes: GAME_ARCHITECTURE_GAP GAR-035 partial (ordinary job-start searches remain serial); no new spec-backlog issue closure claimed.
 - Open: GAR-035 job-start search stage; no duplicate worker or separate scheduler introduced.
+
+## ARCH-021-animal-state-groups
+One grouped animal value · 2026-12-22 · this commit
+- Changed: `animal.State` embeds the nine groups an active animal's `Live` points into, and is also the saved record; `Snapshot` and the four field-by-field copies between the forms are gone. A new animal field is declared in one group and nowhere else. No gameplay or HUD change.
+- Decisions: a flat record from an older save loads because gob matches its names to promoted fields, so groups stay embedded by value and names stay unique across them (`TestStateKeepsFlatSavesReadable`; `TestFlatAnimalSaveLoads` reads a save the flat struct wrote, on the map, stashed, in a pod, a caravan, a flight and on a rope).
+- Decisions: the state hash reads an animal as one flat struct (`statehash.Flat`) in the frozen `hashOrder`; later fields follow it and move no hash while zero. No golden moved.
+- Save: `SaveVersion` unchanged; `AnimalRecords` and `WorldAnimalRecords` keep their paths. In `save_schema.txt` the format 0 `Animals`, the stash `Beast` and the travel beasts now list grouped paths; new saves write them empty, as before.
+- Limits: budget line `fields animal.State 60` deleted: `State` has nine fields.
+- Boxes: none: structural change only.

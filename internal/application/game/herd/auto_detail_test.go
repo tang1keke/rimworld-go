@@ -17,11 +17,11 @@ func TestDetailedAutoSlaughterOverlappingCaps(t *testing.T) {
 	h := New(f, &Settings{})
 	day := uint64(clock.TicksPerDay)
 	for i := range 3 {
-		f.add(entity.EntityID(10+i), animal.State{Species: animal.Goat, Tame: true, Born: f.now - uint64(60-i)*day}, i, 0)
+		f.add(entity.EntityID(10+i), animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - uint64(60-i)*day}}, i, 0)
 	}
-	f.add(13, animal.State{Species: animal.Goat, Tame: true, Female: true, Pregnant: 1, Born: f.now - 55*day}, 4, 0)
-	f.add(14, animal.State{Species: animal.Goat, Tame: true, Born: f.now - day}, 5, 0)
-	f.add(15, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - day}, 6, 0)
+	f.add(13, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 55*day}, Reproduction: animal.Reproduction{Pregnant: 1}}, 4, 0)
+	f.add(14, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - day}}, 5, 0)
+	f.add(15, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - day}}, 6, 0)
 	h.Auto.Apply(command.Command{Kind: command.SetAutoSlaughter, Name: "goat", Mode: 1, Count: 4, X: 2, Y: -1, X2: -1, Y2: -1})
 	if n := h.Auto.Check(); n != 2 {
 		t.Fatalf("total and male caps marked %d, want 2", n)
@@ -45,8 +45,8 @@ func TestDetailedAutoSlaughterYoungSexCapsAndProtections(t *testing.T) {
 	h := New(f, &Settings{})
 	day := uint64(clock.TicksPerDay)
 	for i := range 2 {
-		f.add(entity.EntityID(20+i), animal.State{Species: animal.Goat, Tame: true, Born: f.now - uint64(3-i)*day}, i, 0)
-		f.add(entity.EntityID(22+i), animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - uint64(3-i)*day}, i+2, 0)
+		f.add(entity.EntityID(20+i), animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - uint64(3-i)*day}}, i, 0)
+		f.add(entity.EntityID(22+i), animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - uint64(3-i)*day}}, i+2, 0)
 	}
 	cmd := command.Command{Kind: command.SetAutoSlaughter, Name: "goat", Mode: 1, Count: -1, X: -1, Y: -1, X2: 1, Y2: 1}
 	h.Auto.Apply(cmd)
@@ -61,9 +61,9 @@ func TestDetailedAutoSlaughterYoungSexCapsAndProtections(t *testing.T) {
 
 	g := newFake()
 	h = New(g, &Settings{})
-	g.add(30, animal.State{Species: animal.Goat, Tame: true, Female: true, Pregnant: 1, Born: g.now - 40*day}, 0, 0)
-	g.add(31, animal.State{Species: animal.Goat, Tame: true, Female: true, Bond: 8, Born: g.now - 35*day}, 1, 0)
-	g.add(32, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: g.now - 30*day}, 2, 0)
+	g.add(30, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: g.now - 40*day}, Reproduction: animal.Reproduction{Pregnant: 1}}, 0, 0)
+	g.add(31, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: g.now - 35*day}, Handling: animal.Handling{Bond: 8}}, 1, 0)
+	g.add(32, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: g.now - 30*day}}, 2, 0)
 	cmd = command.Command{Kind: command.SetAutoSlaughter, Name: "goat", Mode: 1, Count: -1, X: -1, Y: 0, X2: -1, Y2: -1}
 	h.Auto.Apply(cmd)
 	if n := h.Auto.Check(); n != 1 || g.animals[30].Designated || g.animals[31].Designated || !g.animals[32].Designated {
@@ -95,10 +95,10 @@ func TestDetailedAutoSlaughterOverlappingCapsDoNotOverCull(t *testing.T) {
 	f := newFake()
 	h := New(f, &Settings{})
 	day := uint64(clock.TicksPerDay)
-	f.add(10, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 80*day}, 0, 0)
-	f.add(11, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 70*day}, 1, 0)
-	f.add(12, animal.State{Species: animal.Goat, Tame: true, Born: f.now - 50*day}, 2, 0)
-	f.add(13, animal.State{Species: animal.Goat, Tame: true, Born: f.now - 40*day}, 3, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 80*day}}, 0, 0)
+	f.add(11, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 70*day}}, 1, 0)
+	f.add(12, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - 50*day}}, 2, 0)
+	f.add(13, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - 40*day}}, 3, 0)
 	h.Auto.Apply(command.Command{Kind: command.SetAutoSlaughter, Name: "goat", Mode: 1, Count: 3, X: 0, Y: -1, X2: -1, Y2: -1})
 	if got := h.Auto.Check(); got != 2 {
 		t.Fatalf("redundant designations: got %d, want 2", got)
@@ -121,10 +121,10 @@ func TestDetailedAutoSlaughterCategoryThenTotalOldest(t *testing.T) {
 	f := newFake()
 	h := New(f, &Settings{})
 	day := uint64(clock.TicksPerDay)
-	f.add(10, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 80*day}, 0, 0)
-	f.add(11, animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 70*day}, 1, 0)
-	f.add(12, animal.State{Species: animal.Goat, Tame: true, Born: f.now - 50*day}, 2, 0)
-	f.add(13, animal.State{Species: animal.Goat, Tame: true, Born: f.now - 40*day}, 3, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 80*day}}, 0, 0)
+	f.add(11, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - 70*day}}, 1, 0)
+	f.add(12, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - 50*day}}, 2, 0)
+	f.add(13, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - 40*day}}, 3, 0)
 	h.Auto.Apply(command.Command{Kind: command.SetAutoSlaughter, Name: "goat", Mode: 1, Count: 1, X: 1, Y: -1, X2: -1, Y2: -1})
 	if got := h.Auto.Check(); got != 3 {
 		t.Fatalf("category then total designated %d, want 3", got)
@@ -169,8 +169,7 @@ func TestDetailedAutoSlaughterMinimumDesignations(t *testing.T) {
 						born = f.now - day
 					}
 					f.add(entity.EntityID(10+category), animal.State{
-						Species: animal.Goat, Tame: true,
-						Female: category%2 == 1, Born: born,
+						Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: category%2 == 1, Born: born},
 					}, category, 0)
 				}
 				h.Auto.Apply(command.Command{

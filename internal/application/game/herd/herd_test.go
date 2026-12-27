@@ -208,7 +208,7 @@ func run(f *fakeHost, hd *Herd, id entity.EntityID, n int) job.Record {
 func TestTamingFetchesFoodAndRolls(t *testing.T) {
 	f := newFake()
 	hd := New(f, &Settings{})
-	f.add(10, animal.State{Species: animal.Goat, TameMark: true, Food: 1000, HasSex: true}, 9, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Goat, HasSex: true}, Vitals: animal.Vitals{Food: 1000}, Handling: animal.Handling{TameMark: true}}, 9, 0)
 	if hd.AssignTame(handler) {
 		t.Fatal("no food, no taming")
 	}
@@ -218,7 +218,7 @@ func TestTamingFetchesFoodAndRolls(t *testing.T) {
 	}
 	f.stacks[51] = item.Stack{Kind: item.Potatoes, Qty: 50, X: 3, Y: 3}
 	f.skill = 0
-	f.add(11, animal.State{Species: animal.Ostrich, TameMark: true}, 1, 1)
+	f.add(11, animal.State{Identity: animal.Identity{Species: animal.Ostrich}, Handling: animal.Handling{TameMark: true}}, 1, 1)
 	if !hd.AssignTame(handler) {
 		t.Fatal("a goat is tamed with potatoes")
 	}
@@ -243,7 +243,7 @@ func TestTamingFetchesFoodAndRolls(t *testing.T) {
 	if run(f, hd, handler, 50); len(f.tamed) != 1 {
 		t.Fatal("tamed on a good roll")
 	}
-	if Chance(10, animal.State{Species: animal.Cow, Downed: true}) != 1000 || Chance(7, animal.State{Species: animal.Cow}) != 500 {
+	if Chance(10, animal.State{Identity: animal.Identity{Species: animal.Cow}, Vitals: animal.Vitals{Downed: true}}) != 1000 || Chance(7, animal.State{Identity: animal.Identity{Species: animal.Cow}}) != 500 {
 		t.Fatal("chance")
 	}
 }
@@ -251,7 +251,7 @@ func TestTamingFetchesFoodAndRolls(t *testing.T) {
 func TestCollectWastesOnAFailedGather(t *testing.T) {
 	f := newFake()
 	hd := New(f, &Settings{})
-	f.add(10, animal.State{Species: animal.Cow, Tame: true, Female: true, Product: animal.ProductFull}, 4, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Cow, Tame: true, Female: true}, Reproduction: animal.Reproduction{Product: animal.ProductFull}}, 4, 0)
 	f.skill = 0
 	f.roll = 700 // above a skill-0 handler's 60 %
 	if !hd.AssignRest(handler) {
@@ -279,8 +279,8 @@ func TestCollectWastesOnAFailedGather(t *testing.T) {
 func TestSlaughterIsCareful(t *testing.T) {
 	f := newFake()
 	hd := New(f, &Settings{})
-	f.add(10, animal.State{Species: animal.Cow, Tame: true, Designated: true}, 4, 0)
-	f.add(11, animal.State{Species: animal.Deer, Designated: true}, 2, 0) // wild: a hunter's
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Cow, Tame: true}, Handling: animal.Handling{Designated: true}}, 4, 0)
+	f.add(11, animal.State{Identity: animal.Identity{Species: animal.Deer}, Handling: animal.Handling{Designated: true}}, 2, 0) // wild: a hunter's
 	careful := false
 	f2 := &killSpy{fakeHost: f, hd: hd, saw: &careful}
 	hd.h, hd.Slaughter.hd.h = f2, f2
@@ -310,13 +310,13 @@ func TestAutoSlaughterOldestFirstNoFlap(t *testing.T) {
 	hd := New(f, s)
 	day := uint64(clock.TicksPerDay)
 	for i := range 5 {
-		a := animal.State{Species: animal.Goat, Tame: true, Female: true, Born: f.now - uint64(50+10*i)*day}
+		a := animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Female: true, Born: f.now - uint64(50+10*i)*day}}
 		if i == 4 {
 			a.Bond = 7 // the oldest is bonded: never culled
 		}
 		f.add(entity.EntityID(10+i), a, i, 0)
 	}
-	f.add(20, animal.State{Species: animal.Goat, Tame: true, Born: f.now - day}, 9, 9) // a kid
+	f.add(20, animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true, Born: f.now - day}}, 9, 9) // a kid
 	hd.Auto.Apply(command.Command{Name: "goat", X: -1, Y: 2, X2: 0})
 	hd.Auto.Apply(command.Command{Name: "nobody", X: 1})
 	var keys []string
@@ -347,7 +347,7 @@ func TestAutoSlaughterOldestFirstNoFlap(t *testing.T) {
 func TestFeedDownedAnimal(t *testing.T) {
 	f := newFake()
 	hd := New(f, &Settings{})
-	f.add(10, animal.State{Species: animal.Labrador, Tame: true, Downed: true, Food: 1000, HasSex: true}, 4, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Labrador, Tame: true, HasSex: true}, Vitals: animal.Vitals{Downed: true, Food: 1000}}, 4, 0)
 	if hd.Feed.Assign(handler) {
 		t.Fatal("no food: no run")
 	}
@@ -392,7 +392,7 @@ func TestHunterCarriesItsKill(t *testing.T) {
 func TestInspiredTamingConsumesOnValidAttempt(t *testing.T) {
 	f := newFake()
 	hd := New(f, &Settings{})
-	f.add(10, animal.State{Species: animal.Goat, TameMark: true, Food: 1000, HasSex: true}, 9, 0)
+	f.add(10, animal.State{Identity: animal.Identity{Species: animal.Goat, HasSex: true}, Vitals: animal.Vitals{Food: 1000}, Handling: animal.Handling{TameMark: true}}, 9, 0)
 	f.stacks[51] = item.Stack{Kind: item.Potatoes, Qty: 50, X: 3, Y: 3}
 	f.roll = 999
 	f.inspiredTame = true
@@ -419,9 +419,9 @@ func TestHandFeedingCountsWhatTheStackFeeds(t *testing.T) {
 		a    animal.State
 		st   item.Stack
 	}{
-		{"goose eggs", animal.State{Species: animal.Husky, Tame: true, Food: 1000}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Goose)}},
-		{"chicken eggs", animal.State{Species: animal.Husky, Tame: true, Food: 1000}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Chicken)}},
-		{"chicken eggs, aggregate rounding", animal.State{Species: animal.Husky, Tame: true, Food: 780}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Chicken)}},
+		{"goose eggs", animal.State{Identity: animal.Identity{Species: animal.Husky, Tame: true}, Vitals: animal.Vitals{Food: 1000}}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Goose)}},
+		{"chicken eggs", animal.State{Identity: animal.Identity{Species: animal.Husky, Tame: true}, Vitals: animal.Vitals{Food: 1000}}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Chicken)}},
+		{"chicken eggs, aggregate rounding", animal.State{Identity: animal.Identity{Species: animal.Husky, Tame: true}, Vitals: animal.Vitals{Food: 780}}, item.Stack{Kind: item.Egg, Animal: uint8(animal.Chicken)}},
 	} {
 		n := portions(f, tc.a, tc.st)
 		fed, short := tc.a, tc.a

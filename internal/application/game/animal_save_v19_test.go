@@ -53,10 +53,12 @@ func loadAnimalStateFile(t *testing.T, info SaveInfo, state saveState) (*Game, e
 	return g, err
 }
 
+// legacyAnimalFormat moves animals to where format 0 kept them. Their record
+// stays grouped; TestFlatAnimalSaveLoads reads a flat one.
 func legacyAnimalFormat(s *saveState) {
 	s.Animals = make([]entry[animal.State], 0, len(s.AnimalRecords))
 	for _, r := range s.AnimalRecords {
-		s.Animals = append(s.Animals, entry[animal.State]{ID: r.ID, V: r.State.State()})
+		s.Animals = append(s.Animals, entry[animal.State]{ID: r.ID, V: r.State})
 	}
 	s.AnimalFormat, s.AnimalRecords = 0, nil
 	if s.World != nil {
@@ -90,7 +92,7 @@ func TestGroupedAnimalSaveLoadAndLegacyV21Migration(t *testing.T) {
 		t.Fatalf("writer: version=%d marker=%d legacy=%d grouped=%d",
 			info.Version, state.AnimalFormat, len(state.Animals), len(state.AnimalRecords))
 	}
-	if got := state.AnimalRecords[0].State.State(); !reflect.DeepEqual(a, got) {
+	if got := state.AnimalRecords[0].State; !reflect.DeepEqual(a, got) {
 		t.Fatal("grouped record changed animal")
 	}
 	loaded, err := loadAnimalStateFile(t, info, state)

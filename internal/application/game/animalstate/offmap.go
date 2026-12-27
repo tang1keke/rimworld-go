@@ -87,7 +87,7 @@ func ExportWorld(stashed []OffMapRef, travelSave *travel.Save) ([]Record, error)
 			return fmt.Errorf("off-map animal: duplicate or zero ID %d", id)
 		}
 		seen[id] = true
-		records = append(records, Record{ID: id, State: animal.SnapshotFromState(*a)})
+		records = append(records, Record{ID: id, State: *a})
 		*a = animal.State{}
 		return nil
 	}
@@ -115,7 +115,7 @@ func ImportWorld(grouped bool, stashed []OffMapRef, travelSave *travel.Save, rec
 		}
 		return nil
 	}
-	present := make(map[entity.EntityID]animal.Snapshot, len(records))
+	present := make(map[entity.EntityID]animal.State, len(records))
 	for _, r := range records {
 		if r.ID == 0 {
 			return fmt.Errorf("off-map animal: zero record ID")
@@ -135,7 +135,7 @@ func ImportWorld(grouped bool, stashed []OffMapRef, travelSave *travel.Save, rec
 			return fmt.Errorf("off-map animal: mixed legacy and grouped data for %d", id)
 		}
 		used[id] = true
-		*a = s.State()
+		*a = s
 		return nil
 	}
 	for _, r := range stashed {

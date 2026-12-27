@@ -6,7 +6,7 @@ package animal
 import "rimworld-go/internal/domain/pawn/body"
 
 // Live points at the independently owned components of one active animal.
-// State remains the detached legacy and off-map record.
+// State is the detached form.
 type Live struct {
 	*Identity
 	*Vitals
@@ -19,8 +19,9 @@ type Live struct {
 	*Medical
 }
 
-func (a *Live) Snapshot() Snapshot {
-	return Snapshot{
+// State is a detached copy of the animal.
+func (a *Live) State() State {
+	return State{
 		Identity: *a.Identity, Vitals: *a.Vitals, Intent: *a.Intent,
 		Motion: *a.Motion, Threat: *a.Threat, Feeding: *a.Feeding,
 		Handling: *a.Handling, Reproduction: *a.Reproduction,
@@ -28,134 +29,12 @@ func (a *Live) Snapshot() Snapshot {
 	}
 }
 
-// State reconstructs a detached legacy record directly from the groups.
-func (a *Live) State() State {
-	return State{
-		Species:           a.Species,
-		Tame:              a.Tame,
-		Name:              a.Name,
-		Female:            a.Female,
-		HasSex:            a.HasSex,
-		Born:              a.Born,
-		Herd:              a.Herd,
-		Injury:            a.Injury,
-		Hunger:            a.Hunger,
-		Food:              a.Food,
-		Rest:              a.Rest,
-		Starving:          a.Starving,
-		Downed:            a.Downed,
-		DownedTick:        a.DownedTick,
-		Mode:              a.Mode,
-		Target:            a.Target,
-		NextThink:         a.NextThink,
-		Cooldown:          a.Cooldown,
-		NextDecide:        a.NextDecide,
-		Leaving:           a.Leaving,
-		ExitX:             a.ExitX,
-		ExitY:             a.ExitY,
-		Errand:            a.Errand,
-		Dormant:           a.Dormant,
-		Path:              a.Path,
-		PathI:             a.PathI,
-		GoalX:             a.GoalX,
-		GoalY:             a.GoalY,
-		RetryAt:           a.RetryAt,
-		StepGait:          a.StepGait,
-		Attacker:          a.Attacker,
-		FleeUntil:         a.FleeUntil,
-		Manhunter:         a.Manhunter,
-		HuntSince:         a.HuntSince,
-		ChargeSince:       a.ChargeSince,
-		NextCharge:        a.NextCharge,
-		ChaseWarnedAt:     a.ChaseWarnedAt,
-		ChaseWarnedTarget: a.ChaseWarnedTarget,
-		Feed:              a.Feed,
-		FeedLeft:          a.FeedLeft,
-		NextFeed:          a.NextFeed,
-		FeedClaim:         a.FeedClaim,
-		Designated:        a.Designated,
-		TameMark:          a.TameMark,
-		TameRetry:         a.TameRetry,
-		NoFollow:          a.NoFollow,
-		Master:            a.Master,
-		Bond:              a.Bond,
-		Trained:           a.Trained,
-		TrainDecay:        a.TrainDecay,
-		NextBondCheck:     a.NextBondCheck,
-		ConfusedUntil:     a.ConfusedUntil,
-		Pregnant:          a.Pregnant,
-		Mated:             a.Mated,
-		Product:           a.Product,
-		Mate:              a.Mate,
-		MateLeft:          a.MateLeft,
-		MateUntil:         a.MateUntil,
-		Mother:            a.Mother,
-		Body:              a.Body,
-	}
-}
-
-// AssignState updates each authoritative component in place.
+// AssignState writes s into the animal's groups in place.
 func (a *Live) AssignState(s State) {
-	a.Species = s.Species
-	a.Tame = s.Tame
-	a.Name = s.Name
-	a.Female = s.Female
-	a.HasSex = s.HasSex
-	a.Born = s.Born
-	a.Herd = s.Herd
-	a.Injury = s.Injury
-	a.Hunger = s.Hunger
-	a.Food = s.Food
-	a.Rest = s.Rest
-	a.Starving = s.Starving
-	a.Downed = s.Downed
-	a.DownedTick = s.DownedTick
-	a.Mode = s.Mode
-	a.Target = s.Target
-	a.NextThink = s.NextThink
-	a.Cooldown = s.Cooldown
-	a.NextDecide = s.NextDecide
-	a.Leaving = s.Leaving
-	a.ExitX = s.ExitX
-	a.ExitY = s.ExitY
-	a.Errand = s.Errand
-	a.Dormant = s.Dormant
-	a.Path = s.Path
-	a.PathI = s.PathI
-	a.GoalX = s.GoalX
-	a.GoalY = s.GoalY
-	a.RetryAt = s.RetryAt
-	a.StepGait = s.StepGait
-	a.Attacker = s.Attacker
-	a.FleeUntil = s.FleeUntil
-	a.Manhunter = s.Manhunter
-	a.HuntSince = s.HuntSince
-	a.ChargeSince = s.ChargeSince
-	a.NextCharge = s.NextCharge
-	a.ChaseWarnedAt = s.ChaseWarnedAt
-	a.ChaseWarnedTarget = s.ChaseWarnedTarget
-	a.Feed = s.Feed
-	a.FeedLeft = s.FeedLeft
-	a.NextFeed = s.NextFeed
-	a.FeedClaim = s.FeedClaim
-	a.Designated = s.Designated
-	a.TameMark = s.TameMark
-	a.TameRetry = s.TameRetry
-	a.NoFollow = s.NoFollow
-	a.Master = s.Master
-	a.Bond = s.Bond
-	a.Trained = s.Trained
-	a.TrainDecay = s.TrainDecay
-	a.NextBondCheck = s.NextBondCheck
-	a.ConfusedUntil = s.ConfusedUntil
-	a.Pregnant = s.Pregnant
-	a.Mated = s.Mated
-	a.Product = s.Product
-	a.Mate = s.Mate
-	a.MateLeft = s.MateLeft
-	a.MateUntil = s.MateUntil
-	a.Mother = s.Mother
-	a.Body = s.Body
+	*a.Identity, *a.Vitals, *a.Intent = s.Identity, s.Vitals, s.Intent
+	*a.Motion, *a.Threat, *a.Feeding = s.Motion, s.Threat, s.Feeding
+	*a.Handling, *a.Reproduction = s.Handling, s.Reproduction
+	*a.Medical = s.Medical
 }
 
 func (a *Live) Enraged(now uint64) bool { return a.Manhunter != 0 && now < a.Manhunter }
@@ -263,8 +142,7 @@ func (a *Live) StepCostAt(g Gait, diagonal bool) int {
 func (a *Live) Normalise(id uint64) {
 	state := a.State()
 	state.Normalise(id)
-	s := SnapshotFromState(state)
-	*a.Identity, *a.Vitals = s.Identity, s.Vitals
+	*a.Identity, *a.Vitals = state.Identity, state.Vitals
 }
 
 func (a *Live) SnapshotRef() *State {

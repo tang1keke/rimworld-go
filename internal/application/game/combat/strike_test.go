@@ -54,7 +54,7 @@ func TestAnimalStrikesWithItsNaturalWeapon(t *testing.T) {
 	t.Parallel()
 	f := newFake(20, 10)
 	s := f.combat().Strikes
-	f.beast(1, 5, 5, animal.State{Species: animal.TimberWolf})
+	f.beast(1, 5, 5, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
 	f.pawn(2, 6, 5, weapon.Fists)
 	s.Strike(1, 2, weapon.Fists)
 	if want := attack.MeleeDamage(animal.DefOf(animal.TimberWolf).Damage, func(int) int { return 0 }); f.hits[2] != want || f.learn != 0 {
@@ -107,8 +107,8 @@ func TestStrikeTarget(t *testing.T) {
 	t.Parallel()
 	f := newFake(20, 10)
 	s := f.combat().Strikes
-	f.beast(1, 3, 3, animal.State{Species: animal.Deer})
-	f.beast(2, 4, 4, animal.State{Species: animal.Deer, Injury: 1 << 20})
+	f.beast(1, 3, 3, animal.State{Identity: animal.Identity{Species: animal.Deer}})
+	f.beast(2, 4, 4, animal.State{Identity: animal.Identity{Species: animal.Deer}, Vitals: animal.Vitals{Injury: 1 << 20}})
 	f.pawn(3, 5, 5, weapon.Fists)
 	f.build(4, construction.SentryTurret, 7, 7)
 	f.build(5, construction.Wall, 8, 8)
@@ -170,12 +170,12 @@ func TestDoHunt(t *testing.T) {
 	c := f.combat()
 	s := c.Strikes
 	f.pawn(1, 2, 5, weapon.Rifle)
-	f.beast(2, 8, 5, animal.State{Species: animal.Deer})
+	f.beast(2, 8, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	s.Do(1, job.Record{Kind: job.Hunt, Target: 2}, 1000)
 	if f.jobs[1].State != job.Complete {
 		t.Fatal("an undesignated animal is not hunted")
 	}
-	f.animals[2] = animal.State{Species: animal.Deer, Designated: true}
+	f.animals[2] = animal.State{Identity: animal.Identity{Species: animal.Deer}, Handling: animal.Handling{Designated: true}}
 	f.givenUp = true
 	s.Do(1, job.Record{Kind: job.Hunt, Target: 2}, 1000)
 	if f.abandoned != 1 {
@@ -207,8 +207,8 @@ func TestAutoEngagePicksNearestHostile(t *testing.T) {
 	f := newFake(80, 20)
 	s := f.combat().Strikes
 	f.pawn(1, 10, 10, weapon.Rifle)
-	f.beast(2, 13, 10, animal.State{Species: animal.TimberWolf}) // not attacking
-	f.beast(3, 16, 10, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+	f.beast(2, 13, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}}) // not attacking
+	f.beast(3, 16, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	f.raider(4, 15, 10, weapon.Fists)
 	f.raider(5, 11, 10, weapon.Fists)
 	f.raiders[5] = false // downed

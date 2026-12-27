@@ -15,7 +15,7 @@ import (
 // costs nothing; an existing timer and an animal that cannot decay are left.
 func TestStartDecayFromNowNotBackdated(t *testing.T) {
 	const now = 61 * 60000
-	wolf := animal.State{Species: animal.TimberWolf, Tame: true, TrainDecay: 60000}
+	wolf := animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true}, Handling: animal.Handling{TrainDecay: 60000}}
 	wolf.Trained[training.Obedience] = 1
 	interval := training.DecayInterval(animal.Wildness(wolf.Species))
 	m := StartDecay(wolf, training.Maintenance{}, now)
@@ -28,8 +28,8 @@ func TestStartDecayFromNowNotBackdated(t *testing.T) {
 	if got := StartDecay(wolf, training.Maintenance{DecayAt: 5}, now); got.DecayAt != 5 {
 		t.Fatalf("existing timer moved to %d", got.DecayAt)
 	}
-	husky := animal.State{Species: animal.Husky, Tame: true} // low wildness, nothing trained
-	deer := animal.State{Species: animal.Deer, Tame: true}   // penned
+	husky := animal.State{Identity: animal.Identity{Species: animal.Husky, Tame: true}} // low wildness, nothing trained
+	deer := animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}}   // penned
 	deer.Trained[training.Obedience] = 1
 	for _, a := range []animal.State{husky, deer} {
 		if got := StartDecay(a, training.Maintenance{}, now); got.DecayAt != 0 {

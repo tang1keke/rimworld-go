@@ -113,7 +113,7 @@ func (m *mechWorld) WalkableNear(x, y, r int) (int, int, bool) { return x, y, tr
 func (m *mechWorld) SpawnAnimal(s animal.Species, x, y int) (entity.EntityID, error) {
 	m.next++
 	m.pos[m.next] = [2]int{x, y}
-	m.animals[m.next] = animal.State{Species: s}
+	m.animals[m.next] = animal.State{Identity: animal.Identity{Species: s}}
 	return m.next, nil
 }
 func (m *mechWorld) Animal(id entity.EntityID) animal.State       { return m.animals[id] }
@@ -252,7 +252,7 @@ func TestMechTargetFalls(t *testing.T) {
 		t.Fatalf("target %d, want %d once %d is down", w.animals[id].Target, b, a)
 	}
 	w.downed[b] = true
-	w.animals[id] = animal.State{Species: animal.Spindle, Target: b, Mode: animal.Attack}
+	w.animals[id] = animal.State{Identity: animal.Identity{Species: animal.Spindle}, Intent: animal.Intent{Target: b, Mode: animal.Attack}}
 	tick(ms, w, id, t0+2)
 	if st := w.animals[id]; st.Target != 0 || len(w.goals) != 1 || w.goals[0] != w.home {
 		t.Fatalf("nobody standing: it heads for the colony, %+v goals %v", st, w.goals)

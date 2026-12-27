@@ -68,8 +68,11 @@ func (g *Game) spawnAnimal(s animal.Species, x, y int) (entity.EntityID, error) 
 	g.positions.Set(id, Position{X: x, Y: y})
 	// fed, rested and adult, with the sex its id gives (spawnHerd draws
 	// ages, needs and sexes for wild herds)
-	g.animals.Set(id, animal.State{Species: s, NextThink: uint64(g.clock.Now()) + uint64(g.rng.IntN(300)),
-		Food: animal.Full, Rest: animal.Full, HasSex: true, Female: animal.ArtFemale(uint64(id))})
+	g.animals.Set(id, animal.State{
+		Identity: animal.Identity{Species: s, HasSex: true, Female: animal.ArtFemale(uint64(id))},
+		Vitals:   animal.Vitals{Food: animal.Full, Rest: animal.Full},
+		Intent:   animal.Intent{NextThink: uint64(g.clock.Now()) + uint64(g.rng.IntN(300))},
+	})
 	g.invalidateCreatures() // animal_index.go: a mid-tick arrival is found at once
 	return id, nil
 }

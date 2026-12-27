@@ -13,8 +13,8 @@ import (
 
 func TestRecordsFollowStoreOrderAndRestore(t *testing.T) {
 	s := New()
-	a := animal.State{Species: animal.Labrador, Tame: true, Name: "A", Trained: [3]uint8{3, 2, 1}}
-	b := animal.State{Species: animal.Goat, Tame: true, Pregnant: 77, Mated: 2}
+	a := animal.State{Identity: animal.Identity{Species: animal.Labrador, Tame: true, Name: "A"}, Handling: animal.Handling{Trained: [3]uint8{3, 2, 1}}}
+	b := animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true}, Reproduction: animal.Reproduction{Pregnant: 77, Mated: 2}}
 	s.Set(20, a)
 	s.Set(3, b)
 	records := Export(s)

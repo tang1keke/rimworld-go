@@ -20,7 +20,7 @@ func TestGaitOfMode(t *testing.T) {
 		Feed: GaitWalk, Rest: GaitWalk, Leave: GaitWalk,
 		Flee: GaitRun, Attack: GaitRun, Hunt: GaitRun,
 	} {
-		if got := (State{Species: Deer, Mode: m}).GaitAt(0); got != want {
+		if got := (State{Identity: Identity{Species: Deer}, Intent: Intent{Mode: m}}).GaitAt(0); got != want {
 			t.Errorf("mode %v: gait %v, want %v", m, got, want)
 		}
 	}
@@ -28,7 +28,7 @@ func TestGaitOfMode(t *testing.T) {
 
 func TestGaitAtErrandsAndManhunters(t *testing.T) {
 	t.Parallel()
-	s := State{Species: Deer}
+	s := State{Identity: Identity{Species: Deer}}
 	if s.GaitAt(10) != GaitAmble {
 		t.Fatal("a wandering deer ambles")
 	}
@@ -36,16 +36,16 @@ func TestGaitAtErrandsAndManhunters(t *testing.T) {
 	if s.GaitAt(10) != GaitWalk {
 		t.Fatal("being led, following its master or going to a mate walks")
 	}
-	s = State{Species: Deer, Leaving: true}
+	s = State{Identity: Identity{Species: Deer}, Intent: Intent{Leaving: true}}
 	if s.GaitAt(10) != GaitWalk {
 		t.Fatal("an animal walking off the map walks, whatever its mode")
 	}
-	s = State{Species: Deer, Manhunter: 100}
+	s = State{Identity: Identity{Species: Deer}, Threat: Threat{Manhunter: 100}}
 	if s.GaitAt(99) != GaitRun || s.GaitAt(100) != GaitAmble {
 		t.Fatal("a manhunter runs until its rage ends")
 	}
 	// a flee or a fight on the way off the map runs
-	s = State{Species: Deer, Leaving: true, Mode: Flee}
+	s = State{Identity: Identity{Species: Deer}, Intent: Intent{Leaving: true, Mode: Flee}}
 	if s.GaitAt(0) != GaitRun {
 		t.Fatal("a fleeing animal runs even while leaving")
 	}
@@ -65,9 +65,9 @@ func TestGaitNames(t *testing.T) {
 func TestAmbleSlowerThanWalkSlowerThanRun(t *testing.T) {
 	t.Parallel()
 	for _, s := range All() {
-		amble := State{Species: s}.StepAt(GaitAmble)
-		walk := State{Species: s}.StepAt(GaitWalk)
-		run := State{Species: s, Mode: Flee}.StepAt(GaitRun)
+		amble := State{Identity: Identity{Species: s}}.StepAt(GaitAmble)
+		walk := State{Identity: Identity{Species: s}}.StepAt(GaitWalk)
+		run := State{Identity: Identity{Species: s}, Intent: Intent{Mode: Flee}}.StepAt(GaitRun)
 		if amble <= walk || walk <= run {
 			t.Errorf("%s: amble %d, walk %d, run %d ticks a tile; want amble > walk > run", s, amble, walk, run)
 		}
@@ -87,16 +87,16 @@ func TestOnlyFleeingUsesTheFleeStep(t *testing.T) {
 	for _, s := range All() {
 		d := DefOf(s)
 		for _, m := range []Mode{Attack, Hunt, Wander, Feed, Rest, Leave, Confused} {
-			if got := (State{Species: s, Mode: m}).StepAt(GaitRun); got != d.StepTicks {
+			if got := (State{Identity: Identity{Species: s}, Intent: Intent{Mode: m}}).StepAt(GaitRun); got != d.StepTicks {
 				t.Errorf("%s in mode %v runs at %d ticks, want today's step %d", s, m, got, d.StepTicks)
 			}
 		}
-		if got := (State{Species: s, Mode: Flee}).StepAt(GaitRun); got != d.FleeStep {
+		if got := (State{Identity: Identity{Species: s}, Intent: Intent{Mode: Flee}}).StepAt(GaitRun); got != d.FleeStep {
 			t.Errorf("%s flees at %d ticks, want the flee step %d", s, got, d.FleeStep)
 		}
 		// the mode-only pace is what every earlier caller read
 		for _, m := range []Mode{Wander, Attack, Flee} {
-			st := State{Species: s, Mode: m}
+			st := State{Identity: Identity{Species: s}, Intent: Intent{Mode: m}}
 			want := d.StepTicks
 			if m == Flee {
 				want = d.FleeStep
@@ -116,8 +116,8 @@ func TestTortoiseSlowerThanDeerAtEveryGait(t *testing.T) {
 		gait Gait
 		mode Mode
 	}{{GaitAmble, Wander}, {GaitWalk, Feed}, {GaitRun, Flee}} {
-		tort := State{Species: Tortoise, Mode: c.mode}.StepAt(c.gait)
-		deer := State{Species: Deer, Mode: c.mode}.StepAt(c.gait)
+		tort := State{Identity: Identity{Species: Tortoise}, Intent: Intent{Mode: c.mode}}.StepAt(c.gait)
+		deer := State{Identity: Identity{Species: Deer}, Intent: Intent{Mode: c.mode}}.StepAt(c.gait)
 		if float64(tort) < 1.5*float64(deer) {
 			t.Errorf("%v: tortoise %d ticks a tile, deer %d; want the tortoise at least 1.5x slower", c.gait, tort, deer)
 		}
@@ -145,7 +145,7 @@ func TestSlowClassAddsSlowStep(t *testing.T) {
 
 func TestStepCostAtScalesDiagonalsAndInjury(t *testing.T) {
 	t.Parallel()
-	s := State{Species: Deer}
+	s := State{Identity: Identity{Species: Deer}}
 	if got, want := s.StepCostAt(GaitAmble, false), 2*DefOf(Deer).StepTicks; got != want {
 		t.Errorf("amble straight %d, want %d", got, want)
 	}
@@ -156,7 +156,7 @@ func TestStepCostAtScalesDiagonalsAndInjury(t *testing.T) {
 		t.Errorf("walk straight %d, want today's %d", got, s.StepCost(false))
 	}
 	// a lame animal is slower at every gait
-	lame := State{Species: Deer, Body: legsGone(body.QLegFL)}
+	lame := State{Identity: Identity{Species: Deer}, Medical: Medical{Body: legsGone(body.QLegFL)}}
 	for _, g := range []Gait{GaitAmble, GaitWalk, GaitRun} {
 		if lame.StepAt(g) <= s.StepAt(g) {
 			t.Errorf("%v: a lame deer (%d) must be slower than a sound one (%d)", g, lame.StepAt(g), s.StepAt(g))

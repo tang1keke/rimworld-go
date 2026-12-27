@@ -43,7 +43,7 @@ func TestPregnancyLossOnlyUnderPersistentRisk(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := &pregnancyHost{roll: tc.roll}
 			l := Life{H: h}
-			a := animal.State{Species: animal.Goat, Tame: true, Food: animal.Full, Pregnant: now + 10000}
+			a := animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true}, Vitals: animal.Vitals{Food: animal.Full}, Reproduction: animal.Reproduction{Pregnant: now + 10000}}
 			tc.change(&a)
 			l.advancePregnancy(id, &a, now)
 			if (a.Pregnant == 0) != tc.lost || h.rolls != tc.wantRoll || h.notices != tc.wantNotice || h.births != 0 {
@@ -58,7 +58,7 @@ func TestCommittedLitterSurvivesPregnancyRisk(t *testing.T) {
 	now := uint64(miscarriageEvery*2) - uint64(id)
 	h := &pregnancyHost{}
 	l := Life{H: h}
-	a := animal.State{Species: animal.Goat, Tame: true, Food: 0, Starving: 1, Pregnant: now - 1, Mated: 2}
+	a := animal.State{Identity: animal.Identity{Species: animal.Goat, Tame: true}, Vitals: animal.Vitals{Food: 0, Starving: 1}, Reproduction: animal.Reproduction{Pregnant: now - 1, Mated: 2}}
 	l.advancePregnancy(id, &a, now)
 	if a.Mated != 2 || a.Pregnant != now-1 || h.rolls != 0 || h.notices != 0 || h.births != 1 {
 		t.Fatalf("committed litter %+v host %+v", a, h)
@@ -72,7 +72,11 @@ func TestPregnancyRiskUsesScheduledChecks(t *testing.T) {
 	h := &pregnancyHost{roll: 1}
 	l := Life{H: h}
 	start := uint64(miscarriageEvery*2) - uint64(id)
-	a := animal.State{Species: animal.Goat, Tame: true, Food: animal.Full, Pregnant: start + 3*miscarriageEvery, Injury: animal.DefOf(animal.Goat).MaxHP - 1}
+	a := animal.State{
+		Identity:     animal.Identity{Species: animal.Goat, Tame: true},
+		Vitals:       animal.Vitals{Food: animal.Full, Injury: animal.DefOf(animal.Goat).MaxHP - 1},
+		Reproduction: animal.Reproduction{Pregnant: start + 3*miscarriageEvery},
+	}
 	due := a.Pregnant
 	for now := start - 1; now < start+miscarriageEvery; now++ {
 		l.advancePregnancy(id, &a, now)
@@ -93,7 +97,11 @@ func TestStarvedMotherAtDueTickStillRisksLoss(t *testing.T) {
 	due := uint64(miscarriageEvery*2) - uint64(id) - 5
 	h := &pregnancyHost{}
 	l := Life{H: h}
-	a := animal.State{Species: animal.Goat, Tame: true, Food: 0, Starving: due - animal.StarveEvery, Pregnant: due}
+	a := animal.State{
+		Identity:     animal.Identity{Species: animal.Goat, Tame: true},
+		Vitals:       animal.Vitals{Food: 0, Starving: due - animal.StarveEvery},
+		Reproduction: animal.Reproduction{Pregnant: due},
+	}
 	for now := due; now < due+miscarriageEvery && a.Pregnant != 0; now++ {
 		l.advancePregnancy(id, &a, now)
 	}

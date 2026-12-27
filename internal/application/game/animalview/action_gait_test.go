@@ -12,15 +12,15 @@ import (
 
 func TestGaitAndActionProjection(t *testing.T) {
 	for _, mode := range []animal.Mode{animal.Feed, animal.Leave, animal.Rest} {
-		a := animal.State{Mode: mode}
+		a := animal.State{Intent: animal.Intent{Mode: mode}}
 		if ActionState(a).Mode != animal.Wander || a.Mode != mode {
 			t.Fatalf("action projection changed live state %v", mode)
 		}
 	}
-	if ActionState(animal.State{Mode: animal.Attack}).Mode != animal.Attack {
+	if ActionState(animal.State{Intent: animal.Intent{Mode: animal.Attack}}).Mode != animal.Attack {
 		t.Fatal("fight action was normalized to wander")
 	}
-	a := animal.State{Mode: animal.Wander, StepGait: animal.GaitWalk}
+	a := animal.State{Intent: animal.Intent{Mode: animal.Wander}, Motion: animal.Motion{StepGait: animal.GaitWalk}}
 	if got := Gait(a, 40, 7, 45, true); got != "walk" {
 		t.Fatalf("walking gait = %q", got)
 	}
@@ -35,7 +35,7 @@ func TestGaitAndActionProjection(t *testing.T) {
 	if got := Gait(a, 40, 7, 45, true); got != "" {
 		t.Fatalf("downed animal has gait %q", got)
 	}
-	a = animal.State{Mode: animal.Rest, StepGait: animal.GaitAmble}
+	a = animal.State{Intent: animal.Intent{Mode: animal.Rest}, Motion: animal.Motion{StepGait: animal.GaitAmble}}
 	if got := Gait(a, 40, 7, 45, true); got != "" {
 		t.Fatalf("sleeping animal has gait %q", got)
 	}
@@ -43,7 +43,7 @@ func TestGaitAndActionProjection(t *testing.T) {
 
 func TestLegacyAnimalSexForView(t *testing.T) {
 	for id := uint64(1); id < 100; id++ {
-		a := animal.State{HasSex: false}
+		a := animal.State{Identity: animal.Identity{HasSex: false}}
 		if Female(entity.EntityID(id), a) != animal.ArtFemale(id) {
 			t.Fatalf("legacy animal %d changed sex", id)
 		}

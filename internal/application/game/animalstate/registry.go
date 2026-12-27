@@ -10,7 +10,7 @@ import (
 )
 
 // Registry owns the active components. A Live view points into each group;
-// detached State values are produced only for compatibility consumers.
+// a State is a detached copy of them.
 type Registry struct {
 	views             *component.Store[*animal.Live]
 	identities        *component.Store[*animal.Identity]
@@ -151,14 +151,14 @@ func (r *Registry) All(fn func(entity.EntityID, animal.State)) {
 	})
 }
 
-// AnyLive visits the authoritative active component groups without rebuilding
-// legacy snapshots. The predicate is a pure owner-side read; it must not
+// AnyLive visits the authoritative active component groups without copying
+// them. The predicate is a pure owner-side read; it must not
 // retain or mutate the live reference.
 func (r *Registry) AnyLive(fn func(entity.EntityID, *animal.Live) bool) bool {
 	return r.views.AnyRef(func(id entity.EntityID, view **animal.Live) bool { return fn(id, *view) })
 }
 
-// AnyTame materializes the compatibility record only for tame animals.
+// AnyTame copies a State only for tame animals.
 // The predicate must be a pure read and must not retain the scratch record.
 func (r *Registry) AnyTame(fn func(entity.EntityID, *animal.State) bool) bool {
 	var state *animal.State

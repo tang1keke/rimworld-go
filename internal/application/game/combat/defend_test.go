@@ -21,7 +21,7 @@ func TestDefendArmedFightsBack(t *testing.T) {
 	if g.Defend(1, job.Record{}) {
 		t.Fatal("no threat: nothing to do")
 	}
-	f.beast(2, 12, 10, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+	f.beast(2, 12, 10, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	if !g.Defend(1, job.Record{}) || len(f.started) != 1 || f.started[0].Kind != job.Attack || f.started[0].Target != 2 || f.interr != 1 {
 		t.Fatalf("armed: attack the wolf, started %+v", f.started)
 	}
@@ -88,7 +88,7 @@ func TestDefendUnarmedFleesAndCalms(t *testing.T) {
 	f := newFake(60, 30)
 	g := f.combat().Guard
 	f.pawn(1, 30, 15, weapon.Fists)
-	f.beast(2, 30+FleeReach-1, 15, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
+	f.beast(2, 30+FleeReach-1, 15, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
 	if !g.Defend(1, job.Record{}) {
 		t.Fatal("unarmed: run")
 	}
@@ -135,9 +135,9 @@ func TestNearestThreatTiesAndRaiders(t *testing.T) {
 	f := newFake(60, 30)
 	g := f.combat().Guard
 	f.pawn(1, 30, 15, weapon.Fists)
-	f.beast(5, 33, 15, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
-	f.beast(4, 27, 15, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 1})
-	f.beast(3, 31, 15, animal.State{Species: animal.TimberWolf, Mode: animal.Attack, Target: 9})
+	f.beast(5, 33, 15, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
+	f.beast(4, 27, 15, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 1}})
+	f.beast(3, 31, 15, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Intent: animal.Intent{Mode: animal.Attack, Target: 9}})
 	if th, x, _, d := g.NearestThreat(1, 30, 15, AnimalReach, RaiderReach); th != 4 || x != 27 || d != 3 {
 		t.Fatalf("tie to the lower id: %d at %d (%d)", th, x, d)
 	}

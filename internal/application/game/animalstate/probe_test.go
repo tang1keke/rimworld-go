@@ -19,7 +19,7 @@ func TestRegistryProbe(t *testing.T) {
 	}
 	r := New()
 	for id := entity.EntityID(1); id <= 6; id++ {
-		r.Set(id, animal.State{Species: animal.Deer})
+		r.Set(id, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	}
 	p := new(component.Probe)
 	r.SetProbe(p)

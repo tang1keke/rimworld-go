@@ -31,13 +31,12 @@ func (g *Game) StateHash() uint64 {
 // normalisedFields folds old save representations into stable named fields.
 // The header uses its v1 identity; per-map state is hashed recursively.
 func normalisedFields(info SaveInfo, s *saveState) map[string]any {
-	// The active animal registry writes grouped components. Hash the same
-	// detached animal.State representation as the existing native Core.
+	// Hash an animal in the field that older saves kept it in.
 	normal := *s
 	if s.AnimalFormat == 1 {
 		normal.Animals = make([]entry[animal.State], 0, len(s.AnimalRecords))
 		for _, r := range s.AnimalRecords {
-			normal.Animals = append(normal.Animals, entry[animal.State]{ID: r.ID, V: r.State.State()})
+			normal.Animals = append(normal.Animals, entry[animal.State]{ID: r.ID, V: r.State})
 		}
 		normal.AnimalFormat, normal.AnimalRecords = 0, nil
 		if s.World != nil {

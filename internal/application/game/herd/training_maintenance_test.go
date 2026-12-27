@@ -11,8 +11,10 @@ import (
 )
 
 func TestTrainingMaintenancePreservesPrerequisiteFrontier(t *testing.T) {
-	a := animal.State{Species: animal.TimberWolf, Tame: true,
-		Trained: [training.LegacySkills]uint8{3, 3 | TrainToggled, 2}}
+	a := animal.State{
+		Identity: animal.Identity{Species: animal.TimberWolf, Tame: true},
+		Handling: animal.Handling{Trained: [training.LegacySkills]uint8{3, 3 | TrainToggled, 2}},
+	}
 	interval := training.DecayInterval(animal.Wildness(a.Species))
 	now := uint64(100)
 	m := training.Maintenance{DecayAt: now + interval}
@@ -43,7 +45,7 @@ func TestTrainingMaintenancePreservesPrerequisiteFrontier(t *testing.T) {
 
 func TestTrainingMaintenanceWildnessAndPenProtection(t *testing.T) {
 	const first = uint64(100)
-	wolf := animal.State{Species: animal.TimberWolf, Tame: true, Name: "Wildling"}
+	wolf := animal.State{Identity: animal.Identity{Species: animal.TimberWolf, Tame: true, Name: "Wildling"}}
 	interval := training.DecayInterval(animal.Wildness(wolf.Species))
 	wolfMaintenance := training.Maintenance{}
 	if AdvanceTraining(&wolf, &wolfMaintenance, first) || wolfMaintenance.DecayAt != first+interval {
@@ -58,7 +60,7 @@ func TestTrainingMaintenanceWildnessAndPenProtection(t *testing.T) {
 		t.Fatal("fifth neglected tameness stage should become wild")
 	}
 
-	dog := animal.State{Species: animal.Labrador, Tame: true}
+	dog := animal.State{Identity: animal.Identity{Species: animal.Labrador, Tame: true}}
 	dog.Trained[training.Obedience] = 3
 	dogMaintenance := training.Maintenance{}
 	AdvanceTraining(&dog, &dogMaintenance, first)
@@ -71,8 +73,10 @@ func TestTrainingMaintenanceWildnessAndPenProtection(t *testing.T) {
 		t.Fatalf("domestic animal state: %+v", dog)
 	}
 
-	goat := animal.State{Species: animal.Goat, Tame: true,
-		Trained: [training.LegacySkills]uint8{3, 2, 1}}
+	goat := animal.State{
+		Identity: animal.Identity{Species: animal.Goat, Tame: true},
+		Handling: animal.Handling{Trained: [training.LegacySkills]uint8{3, 2, 1}},
+	}
 	goatMaintenance := training.Maintenance{DecayAt: 1, TameLoss: 4}
 	if AdvanceTraining(&goat, &goatMaintenance, 20*training.DecayMaxTicks) ||
 		goatMaintenance.DecayAt != 1 || goatMaintenance.TameLoss != 4 || goat.Trained != [training.LegacySkills]uint8{3, 2, 1} {

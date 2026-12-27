@@ -130,7 +130,7 @@ func TestMarketCapacityUsesActiveBookAndNativeCarriers(t *testing.T) {
 	if _, why := o.PlanTrade(1, 1, buy, incoming); why == "" {
 		t.Fatal("accepted 40 kg with one person")
 	}
-	beast := Beast{ID: 2, State: animal.State{Species: animal.Woolhorn, Tame: true}}
+	beast := Beast{ID: 2, State: animal.State{Identity: animal.Identity{Species: animal.Woolhorn, Tame: true}}}
 	if kg := caravan.PackKg(animal.BodySize(beast.State.Species)); kg < 5 {
 		t.Fatalf("fixture carrier %d kg", kg)
 	}

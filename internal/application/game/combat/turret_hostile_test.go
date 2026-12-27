@@ -80,21 +80,21 @@ func TestHostileTurretPicksTheColonyOnly(t *testing.T) {
 	f.guests = map[entity.EntityID]bool{4: true}
 	f.raider(1, 10, 7, weapon.Rifle)
 	f.pos[4] = [2]int{10, 8}
-	f.beast(2, 11, 7, animal.State{Species: animal.Deer})
-	f.beast(3, 12, 7, animal.State{Species: animal.TimberWolf})
-	f.beast(5, 13, 7, animal.State{Species: animal.Deer, Tame: true, Injury: 1 << 20}) // dead
+	f.beast(2, 11, 7, animal.State{Identity: animal.Identity{Species: animal.Deer}})
+	f.beast(3, 12, 7, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}})
+	f.beast(5, 13, 7, animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}, Vitals: animal.Vitals{Injury: 1 << 20}}) // dead
 	scanOnce(f, c)
 	if tu.Firing(50) {
 		t.Fatalf("no target for it here: %+v", tu.Aim(50))
 	}
 	f.pawn(6, 10, 15, weapon.Rifle)
-	f.beast(7, 10, 14, animal.State{Species: animal.Deer, Tame: true})
+	f.beast(7, 10, 14, animal.State{Identity: animal.Identity{Species: animal.Deer, Tame: true}})
 	scanOnce(f, c)
 	if tu.Aim(50).Target != 7 {
 		t.Fatalf("the nearer of colonist and tame animal: %+v", tu.Aim(50))
 	}
 	f2, c2 := hostileRig(t)
-	f2.beast(3, 12, 7, animal.State{Species: animal.TimberWolf, Manhunter: f2.now + 100000})
+	f2.beast(3, 12, 7, animal.State{Identity: animal.Identity{Species: animal.TimberWolf}, Threat: animal.Threat{Manhunter: f2.now + 100000}})
 	scanOnce(f2, c2)
 	if c2.Turrets.Aim(50).Target != 3 {
 		t.Fatalf("a manhunter is its enemy too: %+v", c2.Turrets.Aim(50))
@@ -257,7 +257,7 @@ func TestOrderedAttackGoesForIt(t *testing.T) {
 	st := c.Strikes
 	f.build(51, construction.SentryTurret, 20, 5)
 	f.raider(2, 10, 5, weapon.Rifle)
-	f.beast(3, 10, 5, animal.State{Species: animal.Deer})
+	f.beast(3, 10, 5, animal.State{Identity: animal.Identity{Species: animal.Deer}})
 	if st.OrderedAt(3, 2, 10, 5) != 3 || st.OrderedAt(0, 2, 10, 5) != 2 || st.OrderedAt(0, 0, 10, 5) != 50 {
 		t.Fatal("animal, then raider, then the turret")
 	}

@@ -150,7 +150,9 @@ func TestGroupedOffMapRejectsIncompleteOrMixedWorldRecords(t *testing.T) {
 		{"missing record", func(s *saveState) { s.WorldAnimalRecords = nil }},
 		{"duplicate", func(s *saveState) { s.WorldAnimalRecords = append(s.WorldAnimalRecords, s.WorldAnimalRecords[0]) }},
 		{"foreign record", func(s *saveState) { s.WorldAnimalRecords[0].ID = 999 }},
-		{"legacy mixed", func(s *saveState) { *s.World.Stashed[0].Beast = animal.State{Species: animal.Labrador} }},
+		{"legacy mixed", func(s *saveState) {
+			*s.World.Stashed[0].Beast = animal.State{Identity: animal.Identity{Species: animal.Labrador}}
+		}},
 		{"missing world", func(s *saveState) { s.World = nil }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
