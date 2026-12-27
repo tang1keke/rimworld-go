@@ -21,6 +21,16 @@ import (
 
 // MED-08: aging and chronic conditions in the game.
 
+// stepAgingConds advances only patients under the current map pass.
+func (g *Game) stepAgingConds(now uint64) {
+	aging.StepIDs(agingHost{g}, now, ownPatients(g))
+}
+
+// rollAging is the daily heart-attack and dementia rolls.
+func (g *Game) rollAging(now uint64) {
+	aging.RollDaily(agingHost{g}, now, g.clock.Calendar())
+}
+
 // agingColony is n colonists of the given age.
 func agingColony(t *testing.T, seed uint64, n, years int) (*Game, []entity.EntityID) {
 	t.Helper()
@@ -74,8 +84,8 @@ func rollDays(g *Game, n int) {
 	}
 }
 
-// TestNoOnsetWithoutBirthday: the daily roll never starts an age
-// condition, so a colonist whose biological age stands still keeps a
+// TestNoOnsetWithoutBirthday: the daily roll never starts a chronic
+// condition (a heart attack may strike the old any day), so a colonist whose biological age stands still keeps a
 // clean body however many calendar days pass.
 func TestNoOnsetWithoutBirthday(t *testing.T) {
 	t.Parallel()
@@ -86,8 +96,10 @@ func TestNoOnsetWithoutBirthday(t *testing.T) {
 		g.stepAgingConds(now)
 	}
 	for _, id := range ids {
-		if c := agingConds(g, id); len(c) != 0 {
-			t.Fatalf("an 85-year-old who never had a birthday developed %+v", c)
+		for _, c := range agingConds(g, id) {
+			if c.Kind != body.CondHeartAttack {
+				t.Fatalf("an 85-year-old who never had a birthday developed %+v", c)
+			}
 		}
 	}
 }
@@ -542,7 +554,7 @@ func TestHumanAsthmaActualBirthday(t *testing.T) {
 	r := asthmaSuccessRoll(t)
 	g.stream(streamMedical)
 	g.streams.m[streamMedical] = r
-	g.skillsDaily(id, now)
+	aging.Day(agingHost{g}, now)
 	if age := g.sk.bios[id].AgeDays; age != 40*clock.DaysPerYear {
 		t.Fatalf("age %d", age)
 	}

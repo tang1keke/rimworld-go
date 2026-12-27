@@ -136,22 +136,22 @@ func TestWorldPawnMothballPreventionMatchesHealthState(t *testing.T) {
 	g, id := freshWorldPawn(t)
 	v, _ := g.vital.Get(id)
 	b := g.ensureBody(id, &v)
-	if !worldpawn.ShouldMothball(offMapPawns{g}, id) {
+	if !worldpawn.ShouldMothball(offMapPawns{agingHost{g}}, id) {
 		t.Fatal("healthy world pawn should be mothball-eligible")
 	}
 	b.Wounds = []body.Wound{{Part: body.ArmL, Dmg: 10, Kind: body.Cut}}
-	if worldpawn.ShouldMothball(offMapPawns{g}, id) {
+	if worldpawn.ShouldMothball(offMapPawns{agingHost{g}}, id) {
 		t.Fatal("open wound must prevent mothball")
 	}
 	b.Wounds[0].Permanent = true
-	if !worldpawn.ShouldMothball(offMapPawns{g}, id) {
+	if !worldpawn.ShouldMothball(offMapPawns{agingHost{g}}, id) {
 		t.Fatal("permanent wound should not prevent mothball")
 	}
 	b.Wounds = nil
 	if !b.Develop(body.CondAsthma, body.LungL, 0) {
 		t.Fatal("failed to add chronic asthma")
 	}
-	if !worldpawn.ShouldMothball(offMapPawns{g}, id) {
+	if !worldpawn.ShouldMothball(offMapPawns{agingHost{g}}, id) {
 		t.Fatal("low-priority chronic condition should allow mothball")
 	}
 }

@@ -27,6 +27,8 @@ import (
 //     saved and two runs of the same seed agree. Artery blockage kills
 //     at full severity; a carcinoma destroys its part (killing when the
 //     part is vital) or, in remission, fades away.
+//   - Old age alone wears a body down too: immunity builds slower
+//     (AgeImmunity) and the heart can fail (AgeHeartAttackMTB).
 //   - A heart attack starts at 400 and moves by −400..+600 every hour;
 //     each tend has a chance to ease it by 300. Below 0 it is over, at
 //     1000 the heart stops (StepHeartAttack).
@@ -95,6 +97,61 @@ func AlzheimerThoughtNullification(b *Body) int {
 	return chance[min(int(c.Stage), len(chance)-1)]
 }
 
+// HumanLifeDays is a person's life expectancy in biological days.
+const HumanLifeDays = 80 * clock.DaysPerYear // wiki: Human (80 years)
+
+// onLine is the value at age on the line from (from, a) to (to, b).
+func onLine(age, from, to, a, b int64) int32 {
+	return int32(a + (b-a)*(age-from)/(to-from))
+}
+
+// ageShare is a biological age as permille of the life expectancy.
+func ageShare(ageDays, lifeDays int) int64 { return int64(ageDays) * 1000 / int64(lifeDays) }
+
+// AgeImmunity is how much of its immunity gain an ageing body keeps
+// (permille): whole up to 65 % of the life expectancy, half from 150 %.
+// wiki: Immunity Gain Speed (Age).
+func AgeImmunity(ageDays, lifeDays int) int32 {
+	switch age := ageShare(ageDays, lifeDays); {
+	case age <= 650:
+		return 1000
+	case age <= 800:
+		return onLine(age, 650, 800, 1000, 950)
+	case age <= 1000:
+		return onLine(age, 800, 1000, 950, 900)
+	case age <= 1200:
+		return onLine(age, 1000, 1200, 900, 800)
+	case age <= 1500:
+		return onLine(age, 1200, 1500, 800, 500)
+	}
+	return 500
+}
+
+// PersonImmunityGain is a person's immunity gain factor from its body
+// (permille; nil: a whole one) and its biological age.
+func PersonImmunityGain(b *Body, ageDays int) int32 {
+	gain := AgeImmunity(ageDays, HumanLifeDays)
+	if b == nil {
+		return gain
+	}
+	return b.ImmunityGain() * gain / 1000
+}
+
+// AgeHeartAttackMTB is the mean days between the heart attacks old age
+// brings by itself, with or without a blocked artery; 0 up to 60 % of the
+// life expectancy. wiki: Ailments (Heart attack).
+func AgeHeartAttackMTB(ageDays, lifeDays int) int32 {
+	switch age := ageShare(ageDays, lifeDays); {
+	case age <= 600:
+		return 0
+	case age <= 800:
+		return onLine(age, 600, 800, 9_999_999, 2500)
+	case age <= 1000:
+		return onLine(age, 800, 1000, 2500, 300)
+	}
+	return 300
+}
+
 // AsthmaBirthdayChance interpolates the public human birthday graph
 // (wiki: Ailments#Asthma; ages 0, 16, 24, 40 at life expectancy 80).
 // Values are millionths. Scaling by species life expectancy for animals
@@ -154,7 +211,7 @@ type Chronic struct {
 }
 
 // chronics is every aging kind that starts by itself, in kind order. The
-// heart attack is not here: it comes from an artery blockage.
+// heart attack is not here: it comes from an artery blockage or old age.
 var chronics = []Chronic{
 	{Kind: CondBadBack, OnsetAge: 41, Base: 20, Slope: 8, Cap: 250, Parts: []Part{Spine}, permanent: true},          // wiki: Ailments (41)
 	{Kind: CondCataract, OnsetAge: 49, Base: 15, Slope: 6, Cap: 200, Parts: []Part{EyeL, EyeR}, permanent: true},    // wiki: Ailments (49)

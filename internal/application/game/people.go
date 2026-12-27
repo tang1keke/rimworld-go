@@ -195,6 +195,15 @@ func (g *Game) personBio(id entity.EntityID) (pawngen.Pawn, bool) {
 	return pawngen.Pawn{}, false
 }
 
+// setPersonBio replaces the identity personBio reads.
+func setPersonBio(g *Game, id entity.EntityID, p pawngen.Pawn) {
+	if _, own := g.sk.bios[id]; own {
+		g.sk.bios[id] = p
+	} else if q := g.personOf(id); q != nil && q.HasBio {
+		q.Bio = p
+	}
+}
+
 // personName is what the social log and tab call id.
 func (g *Game) personName(id entity.EntityID) string {
 	if n, ok := g.names.Get(id); ok && n != "" {

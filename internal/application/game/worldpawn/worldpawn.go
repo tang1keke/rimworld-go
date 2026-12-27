@@ -15,7 +15,6 @@ import (
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/needs"
-	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 )
@@ -59,9 +58,6 @@ type Records interface {
 	EnsureBody(id entity.EntityID, v *health.Record) *body.Body
 	Need(id entity.EntityID) (needs.Pair, bool)
 	SetNeed(id entity.EntityID, n needs.Pair)
-	Bio(id entity.EntityID) (pawngen.Pawn, bool)
-	SetBio(id entity.EntityID, p pawngen.Pawn)
-	RebuildStats(id entity.EntityID)
 }
 
 // Medicine is the medical rules and random streams.
@@ -122,14 +118,6 @@ func Step(h Host, m *Mothballed, now uint64) {
 	}
 
 	prepareMothballs(h, m, ids)
-	mothballTick := now%mothballInterval == 0
-	if mothballTick {
-		for _, id := range ids {
-			if (*m)[id] {
-				stepMothballed(h, id, now)
-			}
-		}
-	}
 
 	medicalDue := cadence.Due(now, clock.TicksPerHour, cadence.OffMedical, 0)
 	for _, id := range ids {
@@ -140,7 +128,7 @@ func Step(h Host, m *Mothballed, now uint64) {
 		stepTick(h, id, now, medicalDue)
 	}
 
-	if mothballTick {
+	if now%mothballInterval == 0 {
 		finishMothballs(h, m, ids)
 	}
 }
@@ -377,7 +365,7 @@ func stepHealth(h Host, id entity.EntityID, now uint64) {
 
 // stepNeeds is the off-map counterpart of phaseNeeds. Map-only
 // comfort/beauty sampling is intentionally skipped; hunger/rest/recreation,
-// overdose, downed hunger, and the daily age/skill hook still advance.
+// overdose, downed hunger, and the daily skill hook still advance.
 func stepNeeds(h Host, id entity.EntityID, now uint64) {
 	v, ok := h.Vital(id)
 	if dead(v, ok) {
@@ -421,32 +409,6 @@ func stepTend(h Host, id entity.EntityID, now uint64) {
 	if b.TendAll(body.TendQuality(in), now) > 0 {
 		h.BodyChanged(id, b, &v)
 		h.UpdateDowned(id, b, &v)
-	}
-}
-
-// stepMothballed is the core's lightweight equivalent of
-// TickMothballed(15000): the current save model stores whole days for age,
-// so only the deterministic daily age bucket is advanced here. Health,
-// needs, tend and chronic progression remain frozen.
-func stepMothballed(h Host, id entity.EntityID, now uint64) {
-	if !live(h, id) || h.Asleep(id) {
-		return
-	}
-	p, ok := h.Bio(id)
-	if !ok {
-		return
-	}
-	day := uint64(clock.TicksPerDay)
-	if (now+day-uint64(id%24)*clock.TicksPerHour)%day != 0 {
-		return
-	}
-	if c, ok := h.(interface{ Calendar() clock.CalendarPolicy }); ok && !c.Calendar().BiologicalDayDue(now) {
-		return
-	}
-	p.AgeDays++
-	h.SetBio(id, p)
-	if p.AgeDays%pawngen.DaysPerYear == 0 {
-		h.RebuildStats(id)
 	}
 }
 

@@ -137,20 +137,19 @@ type relPlan struct {
 	auntAge  int
 }
 
-// ageOf is id's age in years (0: unknown).
+// ageOf is id's chronological age in years (0: unknown): kin are set apart
+// by their births, not by how long either slept in stasis.
 func (g *Game) ageOf(id entity.EntityID) int {
-	if p, ok := g.personBio(id); ok {
-		return p.AgeYears()
-	}
-	return 0
+	p, _ := g.personBio(id)
+	return p.ChronoYears()
 }
 
 // relPlans lists the ways a new relative can join colonist c's family.
 func (g *Game) relPlans(c entity.EntityID) []relPlan {
 	cp := g.ensurePerson(c)
 	cAge := g.ageOf(c)
-	if cAge <= 0 {
-		return nil
+	if cb, _ := g.personBio(c); cAge <= 0 || cb.StasisDays > 0 && cAge > relativeMaxAge {
+		return nil // unknown, or born too long ago to have kin alive
 	}
 	r := g.stream(streamWorld)
 	var out []relPlan

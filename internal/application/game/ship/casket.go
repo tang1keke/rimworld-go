@@ -56,13 +56,14 @@ func (s *State) Do(h Host, pawn entity.EntityID, j job.Record) {
 // awake beside it).
 func (s *State) Leave(h Host, id entity.EntityID) string {
 	pawn := s.Sleeper(id)
-	switch {
-	case pawn == 0:
+	if pawn == 0 {
 		return "nobody sleeps in it"
-	case !h.Wake(pawn, id):
+	}
+	s.setSleeper(id, 0) // out of stasis first: waking puts it back in care
+	if !h.Wake(pawn, id) {
+		s.setSleeper(id, pawn)
 		return "no room beside it"
 	}
-	s.setSleeper(id, 0)
 	h.Changed()
 	return ""
 }
@@ -76,8 +77,8 @@ func (s *State) Prune(h Host) {
 			i++
 			continue
 		}
-		h.Wake(e.Pawn, e.Casket)
 		s.sleepers = append(s.sleepers[:i], s.sleepers[i+1:]...)
+		h.Wake(e.Pawn, e.Casket)
 		h.Changed()
 	}
 }

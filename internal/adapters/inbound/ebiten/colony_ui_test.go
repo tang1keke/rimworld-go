@@ -202,6 +202,11 @@ func TestBioTabFields(t *testing.T) {
 	if got := inspectorpkg.BioName(b); got != `Ada "Sparks" Voss` {
 		t.Fatalf("name = %q", got)
 	}
+	slept := b
+	slept.ChronoYears = 331
+	if got := inspectorpkg.BioInfoLine(slept); got != "Female, age 31 (331), heavy build" {
+		t.Errorf("info line after stasis = %q", got)
+	}
 	if got := inspectorpkg.BioInfoLine(b); got != "Female, age 31, heavy build" {
 		t.Fatalf("info = %q", got)
 	}

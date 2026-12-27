@@ -487,3 +487,28 @@ func TestGenerateReadsTheRulesBook(t *testing.T) {
 		}
 	}
 }
+
+func TestTwoAges(t *testing.T) {
+	p := Pawn{AgeDays: 31*DaysPerYear + 59}
+	if p.AgeYears() != 31 || p.ChronoYears() != 31 {
+		t.Fatalf("awake all its life: %d (%d)", p.AgeYears(), p.ChronoYears())
+	}
+	p.StasisDays = 300*DaysPerYear + 1
+	if p.AgeYears() != 31 || p.ChronoYears() != 332 {
+		t.Fatalf("after 300 years and a day in stasis: %d (%d)", p.AgeYears(), p.ChronoYears())
+	}
+}
+
+func TestAncientStasisSpansDecadesToCenturies(t *testing.T) {
+	lo, hi := int32(1<<30), int32(0)
+	for slot := range 500 {
+		d := AncientStasis(7, slot)
+		if d != AncientStasis(7, slot) {
+			t.Fatal("not a pure function of seed and slot")
+		}
+		lo, hi = min(lo, d), max(hi, d)
+	}
+	if lo < 30*DaysPerYear || lo > 60*DaysPerYear || hi > 400*DaysPerYear || hi < 350*DaysPerYear {
+		t.Fatalf("stasis from %d to %d years", lo/DaysPerYear, hi/DaysPerYear)
+	}
+}

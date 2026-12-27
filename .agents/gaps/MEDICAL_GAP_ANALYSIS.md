@@ -251,6 +251,10 @@ Columns: severity per day / tended-quality reduction / immune severity per day /
 | Carcinoma | 23; starts 300, +3/day x 0.45-1.65; excision needs 4 industrial medicine, Medical 10, 25 % death on failure | Ailments |
 | Heart attack | starts 400; random -400..+600 per interval; 600 -> consciousness max 100; 1000 -> death | Ailments |
 | Onset curve between onset age and cap | linear to a cap | **original** |
+| Heart attack from old age alone | mean days by biological age over life expectancy (80 years): 60 % 9999999, 80 % 2500, 100 % 300, linear, flat after (**original**); colonies of 2 or more | Ailments (Heart attack) |
+| Immunity gain by age | biological age over life expectancy: 65 % x1, 80 % x0.95, 100 % x0.9, 120 % x0.8, 150 % x0.5, linear | Immunity Gain Speed |
+| Two ages | biological stands still in cryptosleep, chronological counts from birth; no rule but new kin's ages reads the second | Characters, Cryptosleep casket, Children |
+| Years an ancient sleeper lay | 30 to 400 | **original** ("decades or centuries", Characters) |
 
 ### 4.9 Care levels (MED-03)
 

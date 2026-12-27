@@ -6,9 +6,11 @@ package game
 import (
 	"slices"
 
+	"rimworld-go/internal/application/game/aging"
 	"rimworld-go/internal/application/game/diet"
 	"rimworld-go/internal/application/game/letters"
 	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
@@ -63,7 +65,7 @@ func (g *Game) isPatient(id entity.EntityID, b *body.Body) bool {
 		return false
 	}
 	v, ok := g.vital.Get(id)
-	return ok && v.Status != health.Dead && (g.worldSt == nil || !g.worldSt.ax9.Asleep(id)) // AX-9: stasis suspends illness
+	return ok && v.Status != health.Dead && !agingHost{g}.Asleep(id) // AX-9: stasis suspends illness
 }
 
 // markPatient adds id to the index (once).
@@ -136,7 +138,44 @@ func (h agingHost) Eligible(id entity.EntityID) bool {
 	_, aged := h.g.sk.bios[id]
 	return ok && v.Status != health.Dead && aged && !h.g.prison.Is(id) && !h.g.isRaider(id) && !h.g.visitor(id)
 }
-func (h agingHost) Bio(id entity.EntityID) pawngen.Pawn { return h.g.sk.bios[id] }
+func (h agingHost) Bio(id entity.EntityID) pawngen.Pawn {
+	p, _ := h.g.personBio(id)
+	return p
+}
+func (h agingHost) SetBio(id entity.EntityID, p pawngen.Pawn) { setPersonBio(h.g, id, p) }
+func (h agingHost) RebuildStats(id entity.EntityID)           { h.g.rebuildStats(id) }
+func (h agingHost) Asleep(id entity.EntityID) bool { // in a stasis casket or the ship's
+	w := h.g.worldSt
+	return w != nil && (w.ax9.Asleep(id) || w.ship.Asleep(id))
+}
+func (h agingHost) Role(id entity.EntityID) aging.Role {
+	switch p := h.g.personOf(id); {
+	case h.g.prison.Is(id):
+		return aging.Held
+	case p != nil && (p.Where == whereKidnapped || p.Where == whereOffMap):
+		return aging.Taken
+	case h.g.isRaider(id), p != nil && p.Where != whereColony && p.Where != whereCaravan:
+		return aging.Record
+	}
+	return aging.Colonist
+}
+func (h agingHost) Lives(person func(entity.EntityID), beast func(entity.EntityID, *animal.State)) {
+	eachMap(h.g, func() {
+		for _, id := range slices.Concat(h.g.pawnIDs, h.g.raiderIDs) {
+			person(id)
+		}
+	})
+	if h.g.worldSt == nil {
+		return
+	}
+	for _, r := range h.g.worldSt.stashed {
+		if r.Beast != nil {
+			beast(r.ID, r.Beast)
+		} else {
+			person(r.ID)
+		}
+	}
+}
 func (h agingHost) Vital(id entity.EntityID) (health.Record, bool) {
 	return h.g.vital.Get(id)
 }
@@ -159,6 +198,9 @@ func (h agingHost) Letter(now uint64, x, y int, id entity.EntityID, title string
 	kind := letters.Caution
 	if threat {
 		kind = letters.Threat
+	}
+	if !h.g.positions.Has(id) {
+		id = 0 // off the map: nothing to jump to
 	}
 	h.g.post(MessageView{Tick: now, X: x, Y: y, Focus: id, Letter: true, Title: title, Kind: kind, Msg: msg})
 }

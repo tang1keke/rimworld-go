@@ -49,6 +49,9 @@ func BioTip(tr lang.Tr, p game.PawnView, b game.BioView, c dossierview.Card) []T
 		head = lang.Tf(tr, "%s of %s", head, c.Faction)
 	}
 	out := []TipLine{{Text: head}}
+	if p.ChronoYears > p.AgeYears {
+		out = append(out, TipLine{Text: lang.Tf(tr, "Biological age %d, chronological age %d: the body does not age in stasis", p.AgeYears, p.ChronoYears)})
+	}
 	if b.Childhood != "" {
 		out = append(out, TipLine{Text: lang.Tf(tr, "Childhood: %s", b.Childhood)})
 	}

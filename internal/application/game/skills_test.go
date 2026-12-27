@@ -5,6 +5,7 @@ package game
 
 import (
 	"bytes"
+	"rimworld-go/internal/application/game/aging"
 	"rimworld-go/internal/application/game/dossierview"
 	rlab "rimworld-go/internal/application/game/research"
 	"rimworld-go/internal/application/game/roster"
@@ -241,6 +242,7 @@ func TestDecayNoFlapInPlay(t *testing.T) {
 	changes, last := 0, uint8(12)
 	for day := 0; day < 60; day++ {
 		g.dayPasses(id)
+		aging.LiveDay(agingHost{g}, id, uint64(g.clock.Now()))
 		if day%2 == 1 {
 			g.learn(id, skill.Mining, 3000)
 		}
@@ -256,7 +258,7 @@ func TestDecayNoFlapInPlay(t *testing.T) {
 	p0 := g.sk.bios[id].AgeDays
 	start := uint64(g.clock.Now())
 	for now := start; now < start+uint64(24*2500); now++ {
-		g.skillsDaily(id, now)
+		aging.Day(agingHost{g}, now)
 	}
 	if got := g.sk.bios[id].AgeDays - p0; got != 1 {
 		t.Fatalf("daily hook ran %d times in a day", got)
@@ -426,7 +428,7 @@ func TestBirthdayRebuildsStats(t *testing.T) {
 	if g.statOf(id, stat.WorkSpeed) != 1000 {
 		t.Fatalf("49: work %d", g.statOf(id, stat.WorkSpeed))
 	}
-	g.dayPasses(id)
+	aging.LiveDay(agingHost{g}, id, uint64(g.clock.Now()))
 	if g.sk.bios[id].AgeYears() != 50 || g.statOf(id, stat.WorkSpeed) != 950 || g.statOf(id, stat.MoveSpeed) != 950 {
 		t.Fatalf("50: age %d work %d move %d", g.sk.bios[id].AgeYears(), g.statOf(id, stat.WorkSpeed), g.statOf(id, stat.MoveSpeed))
 	}

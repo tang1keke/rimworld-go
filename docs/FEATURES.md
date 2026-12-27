@@ -146,6 +146,7 @@ The full feature list, grouped by area. Back to the [README](../README.md). The 
   - A powered vitals monitor.
   - Painkillers, a disease-prevention tablet and overdose.
   - Chronic conditions of age (bad back, cataract, dementia, artery blockage and heart attacks, carcinoma).
+  - Biological and chronological age: years in a stasis casket pass without ageing the body, and both ages show ("31 (331)"). An old body builds immunity slower and risks a heart attack. Everyone in the colony ages wherever they are: at home, downed, travelling or held.
   - Animals that bleed and get tended too.
   - Colonists in pain, wounded or sick rest in bed until they heal (a per-colonist "Rest when hurt" setting, on by default), and any bed can be marked Medical.
 - **Blood:** hits spray blood (ichor from hive insects), wounded colonists and animals look bloodied until they heal, and the floor keeps splats, drip trails and pools that dry to brown, fade over 7 days and wash off in rain or snow.

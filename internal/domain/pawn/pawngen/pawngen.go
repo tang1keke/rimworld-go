@@ -55,7 +55,9 @@ const (
 )
 
 // Pawn is a generated colonist's identity. AgeDays is biological age in
-// in-game days (60 per year).
+// in-game days (60 per year). StasisDays are the days, on the same
+// calendar, it spent in stasis without ageing: chronological age is the sum
+// of the two (wiki: Characters). Pawns from saves without it read 0, equal ages.
 type Pawn struct {
 	First, Nick, Last    string
 	Look                 look.Look
@@ -65,6 +67,7 @@ type Pawn struct {
 	Skills               skill.Set
 	Conditions           []Condition
 	Temperament          Temperament
+	StasisDays           int32
 }
 
 // ForcedTrait makes a trait appear with a chance (percent; 0 or >= 100
@@ -82,6 +85,7 @@ type Rules struct {
 	CondChance     uint8 // chance of ForcedCond in percent; 0 = always
 	Tech           backstory.Tag
 	NoClothes      bool
+	Ancient        bool            // slept decades or centuries in a casket (AncientStasis)
 	Taken          map[string]bool // nicknames already used
 	// Legacy rolls traits from the original set with the original weights
 	// (trait.Generated), so a seed makes exactly the pawn it made before
@@ -112,11 +116,17 @@ const (
 	vestPct       = 40
 	legacyAge     = 30
 	maxNameTries  = 64
+
+	// Years an ancient casket's sleeper lay in it: "decades or centuries"
+	// (wiki: Characters); the bounds are original tuning.
+	ancientStasisMin = 30
+	ancientStasisMax = 400
 )
 
 // Salts for the independent random streams of one candidate.
 const (
 	bodySalt = 0x50574e47454e4231 // body, story, skills, look
+	coldSalt = 0x50574e47454e5331 // years in an ancient casket
 	nameSalt = 0x50574e47454e4e31 // names (kept apart so Taken can't shift the rest)
 )
 
@@ -155,6 +165,9 @@ func Generate(seed uint64, slot, roll int, r Rules) Pawn {
 
 	p.First, p.Nick, p.Last = rollName(randx.New(streamSeed(seed, slot, roll, nameSalt)), p.Look.Sex, r.Taken)
 	p.Temperament = temperamentFor(p)
+	if r.Ancient {
+		p.StasisDays = AncientStasis(seed, slot)
+	}
 	return p
 }
 
@@ -558,8 +571,28 @@ func (p Pawn) RemappedTraits(to func(trait.ID) trait.ID) Pawn {
 	return p
 }
 
-// AgeYears is p's age in whole years.
+// AgeYears is p's biological age in whole years: the age every rule about
+// its body, looks and heart reads.
 func (p Pawn) AgeYears() int { return int(p.AgeDays) / DaysPerYear }
+
+// ChronoYears is p's chronological age in whole years: the time since its
+// birth, stasis included (wiki: Characters).
+func (p Pawn) ChronoYears() int { return (int(p.AgeDays) + int(p.StasisDays)) / DaysPerYear }
+
+// WithAges is p with both ages of of; a zero of leaves p's.
+func (p Pawn) WithAges(of Pawn) Pawn {
+	if of.AgeDays > 0 {
+		p.AgeDays, p.StasisDays = of.AgeDays, of.StasisDays
+	}
+	return p
+}
+
+// AncientStasis is the stasis (days) of the sleeper in slot of an ancient
+// casket, a pure function of (seed, slot).
+func AncientStasis(seed uint64, slot int) int32 {
+	rng := randx.New(streamSeed(seed, slot, 0, coldSalt))
+	return int32(ancientStasisMin*DaysPerYear + rng.IntN((ancientStasisMax-ancientStasisMin)*DaysPerYear))
+}
 
 // DisplayName is the nickname shown on the map, or the first name.
 func (p Pawn) DisplayName() string {

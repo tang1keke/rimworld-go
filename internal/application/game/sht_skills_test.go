@@ -104,6 +104,21 @@ func TestDecayInGame(t *testing.T) {
 	}
 }
 
+// TestDecayNeedsAColonistBio: skills kept without a colonist bio stand still.
+func TestDecayNeedsAColonistBio(t *testing.T) {
+	t.Parallel()
+	g := New(Config{Seed: 1, Width: 12, Height: 8})
+	id := spawnGen(t, g, 2, 2, genPawn("Ox", func(p *pawngen.Pawn) {
+		p.Skills[skill.Mining] = skill.Skill{Level: 15, Passion: skill.Minor}
+	}))
+	delete(g.sk.bios, id)
+	was := *g.sk.skills[id]
+	g.dayPasses(id)
+	if *g.sk.skills[id] != was {
+		t.Fatalf("decayed without a bio: %+v from %+v", *g.sk.skills[id], was)
+	}
+}
+
 // TestScrapperBrawler: the Scrapper trait sets Melee.Brawler (+4 hit).
 func TestScrapperBrawler(t *testing.T) {
 	t.Parallel()

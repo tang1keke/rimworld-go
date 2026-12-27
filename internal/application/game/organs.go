@@ -4,6 +4,7 @@
 package game
 
 import (
+	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/sim/entity"
 )
@@ -18,13 +19,11 @@ import (
 // kills with health.CauseOrganFailure. Filtration also slows immunity
 // (one kidney: 75 %), feeding the infection race.
 
-// organImmunityGain is id's immunity gain factor from its organs
-// (permille; 1000 without a body): blood filtration weighs on it.
+// organImmunityGain is id's immunity gain factor from its organs and age
+// (permille; 1000 without a body or a bio): blood filtration weighs on it.
 func (g *Game) organImmunityGain(id entity.EntityID) int32 {
-	if b := g.bodies[id]; b != nil {
-		return b.ImmunityGain()
-	}
-	return 1000
+	p, _ := g.personBio(id)
+	return body.PersonImmunityGain(g.bodies[id], int(p.AgeDays))
 }
 
 // stepOrganFailure kills every living patient whose body has an organ

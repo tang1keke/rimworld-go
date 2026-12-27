@@ -6,6 +6,7 @@ package ebiten
 import (
 	"fmt"
 	"image/color"
+	"path/filepath"
 	"rimworld-go/internal/adapters/inbound/ebiten/architect"
 	"rimworld-go/internal/adapters/inbound/ebiten/gfx"
 	"rimworld-go/internal/adapters/inbound/ebiten/hudlayout"
@@ -103,6 +104,19 @@ func pressCmd(a *App, c inspectorpkg.Button) {
 		}
 	default:
 		a.applyClick(c.ID)
+	}
+}
+
+// The pane's second line is in the player's language, both ages included.
+func TestPawnPaneSubtitleTranslated(t *testing.T) {
+	t.Parallel()
+	s := paneSim()
+	s.pawns[0].AgeYears, s.pawns[0].ChronoYears, s.pawns[0].Prisoner = 31, 331, true
+	a, _ := paneApp(t, s)
+	a.shell.shellTexts.dir = filepath.Join("..", "..", "..", "..", "assets", "lang")
+	a.shell.shellTexts.use("ko-KR")
+	if got := a.insp.Pawn().PawnPane(1).Subtitle; !strings.HasPrefix(got, "포로, 31 (331)세") {
+		t.Fatalf("Korean subtitle %q", got)
 	}
 }
 

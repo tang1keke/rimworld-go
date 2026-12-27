@@ -60,6 +60,8 @@ func TestPawnSubtitleNamesAllyAndVisitor(t *testing.T) {
 		want string
 	}{
 		{game.PawnView{Visitor: true, Ally: true, AgeYears: 30}, "Ally, Age 30"},
+		{game.PawnView{AgeYears: 30, ChronoYears: 30}, "Age 30"},
+		{game.PawnView{AgeYears: 30, ChronoYears: 330, Title: "Medic"}, "Age 30 (330), Medic"},
 		{game.PawnView{Visitor: true}, "Visitor"},
 		{game.PawnView{Prisoner: true, Visitor: true}, "Prisoner"},
 		{game.PawnView{}, "Colonist"},

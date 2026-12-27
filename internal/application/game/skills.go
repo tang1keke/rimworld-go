@@ -9,7 +9,6 @@ import (
 	"rimworld-go/internal/application/game/saveutil"
 	"slices"
 
-	"rimworld-go/internal/application/game/aging"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/diet"
 	"rimworld-go/internal/application/game/gearfacts"
@@ -509,8 +508,7 @@ func (g *Game) combatLearn(id entity.EntityID, ranged bool, xp int) {
 }
 
 // skillsDaily runs once a day at id's hour bucket (id % 24, as mental
-// breaks spread theirs): skill decay, a day of age, and on birthdays a
-// stat rebuild (age bands move work and move speed).
+// breaks spread theirs): skill decay. Age has its own owner (aging.Day).
 func (g *Game) skillsDaily(id entity.EntityID, now uint64) {
 	if (now+uint64(clock.TicksPerDay)-uint64(id%24)*clock.TicksPerHour)%clock.TicksPerDay != 0 {
 		return
@@ -518,35 +516,24 @@ func (g *Game) skillsDaily(id entity.EntityID, now uint64) {
 	g.dayPasses(id)
 }
 
-// dayPasses is one day for id's skills and age.
+// dayPasses is one day for id's skills.
 func (g *Game) dayPasses(id entity.EntityID) {
-	p, ok := g.sk.bios[id]
-	if !ok {
+	set := g.sk.skills[id]
+	if _, ok := g.sk.bios[id]; !ok || set == nil {
 		return
 	}
-	if set := g.sk.skills[id]; set != nil {
-		changed := false
-		for sk := range set {
-			l, before := set[sk].Level, roster.TotalXP(set[sk])
-			skill.DecayDay(&set[sk])
-			if loss := before - roster.TotalXP(set[sk]); loss > 0 {
-				lg := g.learnLogOf(id)
-				lg.Today[sk] -= int32(loss)
-			}
-			changed = changed || set[sk].Level != l
+	changed := false
+	for sk := range set {
+		l, before := set[sk].Level, roster.TotalXP(set[sk])
+		skill.DecayDay(&set[sk])
+		if loss := before - roster.TotalXP(set[sk]); loss > 0 {
+			lg := g.learnLogOf(id)
+			lg.Today[sk] -= int32(loss)
 		}
-		if changed {
-			g.rebuildStats(id)
-		}
+		changed = changed || set[sk].Level != l
 	}
-	if !g.clock.Calendar().BiologicalDayDue(uint64(g.clock.Now())) {
-		return
-	}
-	p.AgeDays++
-	g.sk.bios[id] = p
-	if p.AgeDays%pawngen.DaysPerYear == 0 {
-		g.rebuildStats(id) // birthday
-		aging.Birthday(agingHost{g}, id, uint64(g.clock.Now()))
+	if changed {
+		g.rebuildStats(id)
 	}
 }
 
@@ -762,10 +749,11 @@ func (g *Game) fillPawnBio(pv *PawnView) {
 	pv.CanTalk = g.alive(pv.ID) && g.capacity(pv.ID, body.Talking) > 0
 	p, ok := g.sk.bios[pv.ID]
 	if !ok {
-		p = legacyBio(pv.ID, pv.Name)
+		stored, _ := g.personBio(pv.ID) // a raider's or visitor's: only its ages show
+		p = legacyBio(pv.ID, pv.Name).WithAges(stored)
 	}
 	pv.Sex, pv.Build, pv.AgeYears = p.Look.Sex.Label(), p.Look.Build.Label(), p.AgeYears()
-	pv.Look, pv.Title = p.Look, p.Title(backstoriesOf(g))
+	pv.ChronoYears, pv.Look, pv.Title = p.ChronoYears(), p.Look, p.Title(backstoriesOf(g))
 	pv.Incapable = p.Incapable(backstoriesOf(g), traitsOf(g)).WorkMask()
 	for sk := skill.ID(0); sk < skill.NumSkills; sk++ {
 		s := g.skillOf(pv.ID, sk)

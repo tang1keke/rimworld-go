@@ -109,6 +109,9 @@ func (s *State) CasketOf(pawn entity.EntityID) entity.EntityID {
 	return 0
 }
 
+// Asleep reports pawn in one of the ship's caskets (nil-safe).
+func (s *State) Asleep(pawn entity.EntityID) bool { return s != nil && s.CasketOf(pawn) != 0 }
+
 // setSleeper puts pawn in casket (0 empties it).
 func (s *State) setSleeper(casket, pawn entity.EntityID) {
 	i, ok := slices.BinarySearchFunc(s.sleepers, casket, func(e Sleeper, id entity.EntityID) int { return int(e.Casket) - int(id) })
