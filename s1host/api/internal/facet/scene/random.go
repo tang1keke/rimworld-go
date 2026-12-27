@@ -136,3 +136,26 @@ func AnyEvent(g *game.Game, r *randx.Rand) {
 		}
 	}
 }
+
+// Busy is the colony that costs are measured on: 29 people and 500 stacks to
+// haul.
+func Busy() (*game.Game, error) {
+	names := make([]string, 29)
+	for i := range names {
+		names[i] = "P" + string(rune('A'+i))
+	}
+	g, err := game.S1NewColony(game.Config{Seed: 5, Width: 120, Height: 120}, names)
+	if err != nil {
+		return nil, err
+	}
+	hx, hy := game.S1Home(g)
+	for i := range 500 {
+		k := []item.Kind{item.Wood, item.Steel, item.Meal, item.Cloth}[i%4]
+		if _, err := g.SpawnStack(k, 40, hx-20+i%40, hy+10+i/40); err != nil {
+			return nil, err
+		}
+	}
+	g.Enqueue(command.Command{Kind: command.DesignateStockpile, X: hx - 20, Y: hy - 25, X2: hx + 20, Y2: hy - 12})
+	g.Enqueue(command.Command{Kind: command.DesignateHaul, X: 0, Y: 0, X2: 119, Y2: 119, Enabled: true})
+	return g, nil
+}

@@ -6,9 +6,9 @@ package facet
 import (
 	"testing"
 
+	"rimworld-go/api/internal/facet/scene"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/economy/item"
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/modapi"
 )
@@ -17,26 +17,13 @@ import (
 // nobody asks anything, with the stock lanes following, and with those lanes
 // reading every 60 ticks. Compare them with each other.
 func BenchmarkStockTick(b *testing.B) {
-	names := make([]string, 29)
-	for i := range names {
-		names[i] = "P" + string(rune('A'+i))
-	}
 	for _, mode := range []string{"no host", "nothing followed", "stock followed", "stock read each 60"} {
 		b.Run(mode, func(b *testing.B) {
-			g, err := game.S1NewColony(game.Config{Seed: 5, Width: 120, Height: 120}, names)
+			g, err := scene.Busy()
 			if err != nil {
 				b.Fatal(err)
 			}
 			m := game.S1CurrentMap(g)
-			hx, hy := game.S1Home(g)
-			for i := range 500 {
-				k := []item.Kind{item.Wood, item.Steel, item.Meal, item.Cloth}[i%4]
-				if _, err := g.SpawnStack(k, 40, hx-20+i%40, hy+10+i/40); err != nil {
-					b.Fatal(err)
-				}
-			}
-			g.Enqueue(command.Command{Kind: command.DesignateStockpile, X: hx - 20, Y: hy - 25, X2: hx + 20, Y2: hy - 12})
-			g.Enqueue(command.Command{Kind: command.DesignateHaul, X: 0, Y: 0, X2: 119, Y2: 119, Enabled: true})
 			var w *watched
 			var scopes []*scope
 			if mode != "no host" {

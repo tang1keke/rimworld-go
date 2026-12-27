@@ -30,7 +30,7 @@ import (
 
 // maze is a map with walls, doors, cover and people on random cells.
 func maze(t *testing.T, seed uint64) (colony, *rand.Rand) {
-	c, r := clear(t, 34, 26), rand.New(rand.NewPCG(seed, 1))
+	c, r := openGrass(t, 34, 26), rand.New(rand.NewPCG(seed, 1))
 	for range 170 {
 		x, y := r.IntN(34), r.IntN(26)
 		switch r.IntN(8) {
@@ -161,7 +161,7 @@ func TestSightOfTheWholeMapAgreesWithTheCore(t *testing.T) {
 }
 
 func TestFilterNamesAreTheCoresNames(t *testing.T) {
-	c, r := clear(t, 16, 12), rand.New(rand.NewPCG(1, 2))
+	c, r := openGrass(t, 16, 12), rand.New(rand.NewPCG(1, 2))
 	book := game.S1SkillStateContent(game.S1Sk(c.g)).Items
 	names := coreview.NewFilterNames(book)
 	var kinds []item.Kind
@@ -191,7 +191,7 @@ func TestFilterNamesAreTheCoresNames(t *testing.T) {
 func TestStorageRoomAgreesWithTheCore(t *testing.T) {
 	kinds := []item.Kind{item.Wood, item.Steel, item.Meal, item.Cloth}
 	for seed := range uint64(8) {
-		c, r := clear(t, 32, 24), rand.New(rand.NewPCG(seed, 3))
+		c, r := openGrass(t, 32, 24), rand.New(rand.NewPCG(seed, 3))
 		c.do(command.Command{Kind: command.DesignateStockpile, X: 10, Y: 4, X2: 15, Y2: 7})
 		c.build("shelf", "wood", 20, 10)
 		c.build("shelf", "wood", 24, 10)
@@ -217,7 +217,7 @@ func TestStorageRoomAgreesWithTheCore(t *testing.T) {
 }
 
 func TestTreesBlockBuildingAsInTheCore(t *testing.T) {
-	c := clear(t, 40, 40)
+	c := openGrass(t, 40, 40)
 	n := map[bool]int{}
 	for k := range plant.Species(math.MaxUint8) {
 		name := plant.DefOf(k).Name
@@ -242,7 +242,7 @@ func TestTreesBlockBuildingAsInTheCore(t *testing.T) {
 }
 
 func TestStepsTakeAsLongAsInTheCore(t *testing.T) {
-	c := clear(t, 24, 16)
+	c := openGrass(t, 24, 16)
 	hurt := c.pawn(5, 5)
 	c.pawn(8, 5)
 	c.g.DevLosePart(hurt, "left leg")
@@ -264,7 +264,7 @@ func TestStepsTakeAsLongAsInTheCore(t *testing.T) {
 // TestToolsAreTheOnesTheCoreStrikesWith rolls every tool of a weapon: the list
 // has what the core picks, with the same chances.
 func TestToolsAreTheOnesTheCoreStrikesWith(t *testing.T) {
-	c := clear(t, 24, 16)
+	c := openGrass(t, 24, 16)
 	for i, k := range []item.Kind{0, item.Club, item.Rifle, item.Knife} {
 		id := c.pawn(3+3*i, 5)
 		if k != 0 {
@@ -305,7 +305,7 @@ func TestToolsAreTheOnesTheCoreStrikesWith(t *testing.T) {
 func TestFlightPreviewIsTheWayTaken(t *testing.T) {
 	ran := 0
 	for seed := range uint64(12) {
-		c, r := clear(t, 40, 40), rand.New(rand.NewPCG(seed, 4))
+		c, r := openGrass(t, 40, 40), rand.New(rand.NewPCG(seed, 4))
 		id := c.pawn(15+r.IntN(10), 15+r.IntN(10))
 		pos, _ := game.S1MapPositions(c.m).Get(id)
 		for range 90 {
@@ -342,7 +342,7 @@ func TestFlightPreviewIsTheWayTaken(t *testing.T) {
 }
 
 func TestAnimalNeedsAreTheCoresPercentages(t *testing.T) {
-	c := clear(t, 24, 16)
+	c := openGrass(t, 24, 16)
 	for i, species := range []string{"deer", "rat", "hare"} {
 		c.g.SpawnAnimal(species, 4+4*i, 5)
 	}

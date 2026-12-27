@@ -28,8 +28,8 @@ import (
 // The tests of this file set a scene, read the row and then let the core play
 // it: what the row says is what the core does or refuses.
 
-// clear is a colony on open grass with nothing in the way.
-func clear(t *testing.T, w, h int) colony {
+// openGrass is a colony on open grass with nothing in the way.
+func openGrass(t *testing.T, w, h int) colony {
 	c := newColony(t, w, h)
 	c.g.SetGround(0, 0, w-1, h-1, "grass", "", "")
 	c.g.SetWeather(weather.Clear, 0)
@@ -75,7 +75,7 @@ func (c colony) does(kind job.Kind, ticks int) bool {
 func TestPrisonBedCountsOnlyInAPrison(t *testing.T) {
 	for name, walled := range map[string]bool{"in the open": false, "in a room": true} {
 		t.Run(name, func(t *testing.T) {
-			c := clear(t, 40, 30)
+			c := openGrass(t, 40, 30)
 			captor, captive := c.pawn(8, 20), c.g.DevJoinOffer(11, 20)
 			for range 40 {
 				if v, _ := game.S1Vital(c.g).Get(captive); v.Status != health.Alive {
@@ -112,7 +112,7 @@ func TestPrisonBedCountsOnlyInAPrison(t *testing.T) {
 func TestForbiddenBenchGivesNoWork(t *testing.T) {
 	for name, forbidden := range map[string]bool{"open": false, "forbidden": true} {
 		t.Run(name, func(t *testing.T) {
-			c := clear(t, 32, 24)
+			c := openGrass(t, 32, 24)
 			pawn := c.pawn(8, 8)
 			bench := c.build("workbench", "wood", 12, 8)
 			c.stack(item.Wood, 60, 10, 10, nil)
@@ -135,7 +135,7 @@ func TestHearthsWantWhatHaulersBring(t *testing.T) {
 		"empty": {}, "forbidden": {cmd: command.SetForbidden}, "to be taken down": {cmd: command.DesignateDeconstruct}, "full": {full: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			c := clear(t, 32, 24)
+			c := openGrass(t, 32, 24)
 			pawn := c.pawn(8, 8)
 			c.g.SetWork(pawn, work.Construct, false)
 			fire := c.build("campfire", "wood", 12, 8)
@@ -164,7 +164,7 @@ func TestHearthsWantWhatHaulersBring(t *testing.T) {
 // let stop the shot is the one the row counts.
 func TestSomeoneLyingInTheLineOfFireLowersTheChance(t *testing.T) {
 	chance := func(lying bool) (behavior.CombatAttackFact, int) {
-		c := clear(t, 48, 20)
+		c := openGrass(t, 48, 20)
 		shooter := c.pawn(5, 10)
 		c.g.Arm(shooter, item.Rifle)
 		c.g.Raid(1)
@@ -205,7 +205,7 @@ func TestSomeoneLyingInTheLineOfFireLowersTheChance(t *testing.T) {
 // TestFieldNearAShipIsSown: residents sow in the blight of a crashed ship, so
 // the row calls the cell growable, as the core does.
 func TestFieldNearAShipIsSown(t *testing.T) {
-	c := clear(t, 120, 120)
+	c := openGrass(t, 120, 120)
 	if !game.S1MapRaid(c.m).Ships.Crash(0, uint64(c.g.Tick())) {
 		t.Fatal("no room for the ship")
 	}
@@ -240,7 +240,7 @@ func TestJoinOfferIsShownWhileItCanBeTaken(t *testing.T) {
 	}
 	for name, dies := range map[string]bool{"here": false, "dead": true} {
 		t.Run(name, func(t *testing.T) {
-			c := clear(t, 32, 24)
+			c := openGrass(t, 32, 24)
 			c.pawn(8, 8)
 			guest := c.g.DevJoinOffer(12, 8)
 			letter := offers(c)
@@ -270,7 +270,7 @@ func TestDamageIsReadyWhenSomebodyMendsIt(t *testing.T) {
 		"raid": func(c colony, _ entity.EntityID) { c.g.Raid(1) },
 	} {
 		t.Run(name, func(t *testing.T) {
-			c := clear(t, 32, 24)
+			c := openGrass(t, 32, 24)
 			c.pawn(8, 8)
 			wall := c.build("wall", "wood", 12, 8)
 			for i := range game.S1HomeStateCells(game.S1MapHomeArea(c.m)) {
