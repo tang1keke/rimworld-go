@@ -5,6 +5,7 @@ package game
 
 import (
 	"rimworld-go/internal/application/game/pathstage"
+	"rimworld-go/internal/application/game/postpone"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/world/temperature"
 )
@@ -32,4 +33,24 @@ func (m S1Map) SetPool(p pathstage.Pool) {
 	for _, mp := range m.g.maps {
 		mp.regs.paths.SetPool(p)
 	}
+}
+
+// S1HostOf returns the host attached to g, nil without one.
+func S1HostOf(g *Game) S1Host { return g.scripts.s1 }
+
+// S1OnPostponedCopy runs read with a copy of the postponed work in place of
+// the store: planning drops expired entries as it looks, and a read must not
+// change what is saved.
+func S1OnPostponedCopy(g *Game, read func()) {
+	if g.postponed.Len() == 0 {
+		read()
+		return
+	}
+	saved := g.postponed.Store
+	c := postpone.New()
+	saved.All(c.Put)
+	c.Rev, c.SweepAt = saved.Rev, saved.SweepAt
+	g.postponed.Store = c
+	defer func() { g.postponed.Store = saved }()
+	read()
 }

@@ -46,6 +46,7 @@ type tree struct {
 	fset *token.FileSet
 	meta map[string]*listed
 	pkgs map[string]*pkg
+	dirs []string // of the modules, to list what a generated file imports anew
 }
 
 // source is a directory of a module and the packages wanted from it.
@@ -58,31 +59,12 @@ func load(sources ...source) (*tree, error) {
 	t := &tree{fset: token.NewFileSet(), meta: map[string]*listed{}, pkgs: map[string]*pkg{}}
 	var order []string
 	for _, s := range sources {
-		cmd := exec.Command("go", append([]string{"list", "-e", "-deps",
-			"-json=ImportPath,Dir,Name,GoFiles,ImportMap,Standard,Error"}, s.patterns...)...)
-		cmd.Dir = s.dir
-		cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOWORK=off")
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		out, err := cmd.Output()
+		t.dirs = append(t.dirs, s.dir)
+		more, err := t.list(s)
 		if err != nil {
-			return nil, fmt.Errorf("go list in %s: %w\n%s", s.dir, err, stderr.String())
+			return nil, err
 		}
-		for dec := json.NewDecoder(bytes.NewReader(out)); ; {
-			var l listed
-			if err := dec.Decode(&l); errors.Is(err, io.EOF) {
-				break
-			} else if err != nil {
-				return nil, err
-			}
-			if l.Error != nil && len(l.GoFiles) == 0 {
-				return nil, fmt.Errorf("go list in %s: %s: %s", s.dir, l.ImportPath, l.Error.Err)
-			}
-			if t.meta[l.ImportPath] == nil && l.ImportPath != "unsafe" {
-				t.meta[l.ImportPath] = &l
-				order = append(order, l.ImportPath)
-			}
-		}
+		order = append(order, more...)
 	}
 	for _, p := range order {
 		if _, err := t.load(p); err != nil {
@@ -97,12 +79,47 @@ func load(sources ...source) (*tree, error) {
 	return t, nil
 }
 
+// list asks the go command about packages and what they import; it returns the
+// new ones, importers last.
+func (t *tree) list(s source) (order []string, err error) {
+	cmd := exec.Command("go", append([]string{"list", "-e", "-deps",
+		"-json=ImportPath,Dir,Name,GoFiles,ImportMap,Standard,Error"}, s.patterns...)...)
+	cmd.Dir = s.dir
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOWORK=off")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("go list in %s: %w\n%s", s.dir, err, stderr.String())
+	}
+	for dec := json.NewDecoder(bytes.NewReader(out)); ; {
+		var l listed
+		if err := dec.Decode(&l); errors.Is(err, io.EOF) {
+			return order, nil
+		} else if err != nil {
+			return nil, err
+		}
+		if l.Error != nil && len(l.GoFiles) == 0 {
+			return nil, fmt.Errorf("go list in %s: %s: %s", s.dir, l.ImportPath, l.Error.Err)
+		}
+		if t.meta[l.ImportPath] == nil && l.ImportPath != "unsafe" {
+			t.meta[l.ImportPath] = &l
+			order = append(order, l.ImportPath)
+		}
+	}
+}
+
 func (t *tree) load(path string) (*pkg, error) {
 	if path == "unsafe" {
 		return &pkg{path: path, types: types.Unsafe}, nil
 	}
 	if p := t.pkgs[path]; p != nil {
 		return p, nil
+	}
+	if t.meta[path] == nil && !isOwn(path) && len(t.dirs) > 0 {
+		if _, err := t.list(source{t.dirs[0], []string{path}}); err != nil {
+			return nil, err
+		}
 	}
 	l := t.meta[path]
 	if l == nil {
