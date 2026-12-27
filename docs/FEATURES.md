@@ -145,6 +145,7 @@ The full feature list, grouped by area. Back to the [README](../README.md). The 
   - Surgery with success chances, organ harvest and transplant, euthanasia and anesthetic.
   - A powered vitals monitor.
   - Painkillers, a disease-prevention tablet and overdose.
+  - Hard drugs (ash flake, silverdust, battle tonic) that lift mood, dull pain and boost a fighter, at the risk of overdose, addiction and a hard withdrawal. Only the Unrestricted drug policy hands them out for fun.
   - Chronic conditions of age (bad back, cataract, dementia, artery blockage and heart attacks, carcinoma).
   - Biological and chronological age: years in a stasis casket pass without ageing the body, and both ages show ("31 (331)"). An old body builds immunity slower and risks a heart attack. Everyone in the colony ages wherever they are: at home, downed, travelling or held.
   - Animals that bleed and get tended too.

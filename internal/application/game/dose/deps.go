@@ -24,6 +24,7 @@ import (
 // interface, so that building the component allocates nothing per tick.
 type Host struct {
 	Pawns  Pawns
+	Ways   Ways
 	Minds  Minds
 	Bodies Bodies
 	Stock  Stock
@@ -53,10 +54,19 @@ type Pawns interface {
 	Now() uint64
 	Colonist(id entity.EntityID) bool
 	Pos(id entity.EntityID) (x, y int)
+	// Job is id's job; false for a pawn off the map.
 	Job(id entity.EntityID) (job.Record, bool)
 	SetJob(id entity.EntityID, j job.Record)
 	StartJob(id entity.EntityID, rec job.Record) bool
 	Interrupt(id entity.EntityID, why job.FailReason)
+}
+
+// Ways is where a pawn may and can go.
+type Ways interface {
+	// AreaAllows: id's allowed area admits work at (x, y); Reachable: there is
+	// a way.
+	AreaAllows(id entity.EntityID, x, y int) bool
+	Reachable(id entity.EntityID, x, y int) bool
 }
 
 // Minds is the recreation, rest, traits, memories and log a dose touches.
@@ -94,6 +104,12 @@ type Stock interface {
 	Stack(id entity.EntityID) (item.Stack, bool)
 	PutStack(id entity.EntityID, st item.Stack)
 	DeleteItem(id entity.EntityID)
+	// Claims is the reservation table, asked afresh on every use.
+	Claims() Claims
+}
+
+// Claims is the reservation table.
+type Claims interface {
 	// EntityOwner is who has reserved id.
 	EntityOwner(id entity.EntityID) (entity.EntityID, bool)
 }

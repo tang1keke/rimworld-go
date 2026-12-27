@@ -16,8 +16,8 @@ import (
 // loads at 100 % (friendly fire as it always was), and a game without a
 // setup loads unchanged.
 func TestSaveV20FriendlyFire(t *testing.T) {
-	if SaveVersion != 23 {
-		t.Fatalf("SaveVersion %d, want 23", SaveVersion)
+	if SaveVersion != 24 {
+		t.Fatalf("SaveVersion %d, want 24", SaveVersion)
 	}
 	g := buildSetup(t, setupFor(t, "broken_hull", func(s *Setup) {
 		s.MapSize = 60

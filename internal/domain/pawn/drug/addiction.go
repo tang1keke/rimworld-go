@@ -11,7 +11,7 @@ const (
 	craveStop  = 700
 )
 
-// Craving is the drug the colonist needs now, with hysteresis.
+// Craving is the first drug the colonist needs now, with hysteresis.
 func (s *State) Craving() (item.Kind, bool) {
 	for _, a := range s.Addictions {
 		if a.Seeking {
@@ -19,4 +19,14 @@ func (s *State) Craving() (item.Kind, bool) {
 		}
 	}
 	return 0, false
+}
+
+// Craves reports whether a dose of drug k relieves any craving of now.
+func (s *State) Craves(k item.Kind) bool {
+	for i := range s.Addictions {
+		if s.Addictions[i].Seeking && Relieves(k, s.Addictions[i].Drug) {
+			return true
+		}
+	}
+	return false
 }

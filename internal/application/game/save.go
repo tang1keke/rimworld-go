@@ -124,7 +124,6 @@ import (
 // v19 (DEF 3.1) adds Kit.DamageTaken and LogEntry.Kind: older saves read 0.
 // v20 (SHT-007): friendly fire; older saves 100 %.
 // migrateSave runs the steps a save's version is missing.
-
 // v21 preserves the previous Labor field and stores extended work bits separately.
 // v21 appends Artistic: historical eleven-skill gob arrays remain readable
 // through legacy fields, while current arrays use v21-named wire fields.
@@ -133,8 +132,9 @@ import (
 // v23 (FOOD-3) keeps an animal corpse's yield and the nutrition eaten from
 // it in one group (item.Carcass). An older stack's yield loads into it; an
 // older binary would miss the yield, so it must refuse the save.
+// v24 (MED-15) adds body conditions an older build breaks on; nothing to migrate.
 // SaveVersion is the version new saves are written with.
-const SaveVersion = 23 // original tuning: save wire version
+const SaveVersion = 24 // original tuning: save wire version
 
 // minSaveVersion is the oldest version Load still reads.
 const minSaveVersion = 1
@@ -1131,6 +1131,10 @@ func (g *Game) migrateSave(v int) {
 		if g.hasSetup() {
 			g.ng.setup.Difficulty.FriendlyFire = 100
 		}
+		fallthrough
+	case v < 23: // v21: Artistic and extended labor masks; v22: animal caps; v23 (FOOD-3): carcass group reads flat Yield, young growth adds GrowthLost
+		fallthrough
+	case v < 24: // MED-15 (v24): hard-drug body conditions appended; older saves read new drugs as never taken
 	}
 	g.med.legacyWounds = nil // read only: a v6 save never writes Wounds
 }

@@ -4,6 +4,8 @@
 package dose
 
 import (
+	"slices"
+
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/drug"
 	"rimworld-go/internal/domain/pawn/recreation"
@@ -23,39 +25,46 @@ func (d Drugs) moodAllows(id entity.EntityID, p drug.Preset) bool {
 // fromPack starts a dose out of id's pack (CSE-011), the first of kinds it
 // holds: into its hands and down the throat where it stands. True once the dose
 // has left the pack: a job that cannot start is left failed with the dose on it,
-// so that the job's end puts it back or down, and the next look waits.
-func (d Drugs) fromPack(id entity.EntityID, kinds []item.Kind, now uint64) bool {
+// so that the job's end puts it back or down, and the next look is to wait.
+// Where id stands outside its allowed area it leaves a craftable hard drug in.
+func (d Drugs) fromPack(id entity.EntityID, kinds []item.Kind) (out bool, wait uint64) {
 	if !d.h.Habits.PackDoses() {
-		return false
+		return false, 0
 	}
+	x, y := d.h.Pawns.Pos(id)
 	for _, k := range kinds {
-		if !d.h.Habits.PackHas(id, k) {
+		if !d.h.Habits.PackHas(id, k) || drug.Hard(k) && !d.reach(id, x, y) {
 			continue
 		}
 		stack, ok := d.h.Habits.Unpack(id, k)
 		if !ok {
-			return false
+			return false, 0
 		}
 		if !d.startHeld(id, stack) {
-			d.State(id).Retry = now + retryBusyRechecks*d.recheck
+			wait = retryBusyRechecks * d.recheck
 		}
-		return true
+		return true, wait
 	}
-	return false
+	return false, 0
 }
 
 // Allowed lists the drugs id's policy lets it take now for a reason other than
 // its own boredom (a drink in company, a friend's gift), as if bored.
 func (d Drugs) Allowed(id entity.EntityID) []item.Kind {
-	s := (*d.states)[id]
-	var crave item.Kind
-	craving := false
-	if s != nil {
-		crave, craving = s.Craving()
-	} else {
+	s, now := (*d.states)[id], d.h.Pawns.Now()
+	if s == nil {
 		s = &drug.State{Policy: drug.SocialDrinking}
 	}
-	return d.kinds(id, s, true, crave, craving, d.h.Pawns.Now())
+	if _, craving := s.Craving(); !craving {
+		return d.kinds(id, s, true, 0, false, now)
+	}
+	var out []item.Kind
+	for _, a := range s.Addictions {
+		if a.Seeking {
+			out = append(out, d.kinds(id, s, true, a.Drug, true, now)...)
+		}
+	}
+	return out
 }
 
 // DrinkFor is the drink id takes along to relax in company (CSE-008): k, from
@@ -81,9 +90,44 @@ func (d Drugs) DrinkFor(id entity.EntityID) (k item.Kind, stack entity.EntityID,
 
 // GiftFor is the dose visitor may bring patient (CSE-007), as DrinkFor, from
 // what patient's policy allows: turn says which of them it thinks of first (the
-// policy order shuffled, by the caller's hash).
+// policy order shuffled, by the caller's hash). A craftable hard drug comes only
+// after every other, and a craving goes by the order of its addictions.
 func (d Drugs) GiftFor(visitor, patient entity.EntityID, turn uint64) (k item.Kind, stack entity.EntityID, x, y int, ok bool) {
-	kinds := d.Allowed(patient)
+	kinds := d.gifts(patient)
+	if s := (*d.states)[patient]; s != nil {
+		if _, craving := s.Craving(); craving {
+			return d.giftOf(visitor, kinds, 0)
+		}
+	}
+	mild, hard := split(kinds)
+	if k, stack, x, y, ok = d.giftOf(visitor, mild, turn); ok {
+		return k, stack, x, y, ok
+	}
+	return d.giftOf(visitor, hard, turn)
+}
+
+// gifts are the drugs patient may be given now: what its policy allows and its
+// blood bears.
+func (d Drugs) gifts(patient entity.EntityID) []item.Kind {
+	return d.careful(patient, (*d.states)[patient], d.Allowed(patient), d.h.Pawns.Now())
+}
+
+// TakesGift reports patient may still be given the dose held as stack: GiftFor's
+// rule, asked again at the bedside.
+func (d Drugs) TakesGift(patient, stack entity.EntityID) bool {
+	st, ok := d.h.Stock.Stack(stack)
+	return ok && slices.Contains(d.gifts(patient), st.Kind)
+}
+
+// IsDose reports stack is a stack of a drug.
+func (d Drugs) IsDose(stack entity.EntityID) bool {
+	st, ok := d.h.Stock.Stack(stack)
+	return ok && st.Kind.IsDrug()
+}
+
+// giftOf is the first of kinds, from the turn-th on and around, that visitor
+// carries, else the first with a stack in reach.
+func (d Drugs) giftOf(visitor entity.EntityID, kinds []item.Kind, turn uint64) (k item.Kind, stack entity.EntityID, x, y int, ok bool) {
 	if len(kinds) == 0 {
 		return 0, 0, 0, 0, false
 	}
