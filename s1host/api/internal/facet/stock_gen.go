@@ -11,12 +11,8 @@ import (
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/application/game/craft"
-	"rimworld-go/internal/application/game/haul"
 	"rimworld-go/internal/application/game/travel"
-	"rimworld-go/internal/domain/ai/job"
-	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/economy/item"
@@ -25,40 +21,6 @@ import (
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 )
-
-// BehaviorMaterialFacts uses the existing native free-stock admission,
-// frame demand and delivery slots. Incoming shares remain separate from
-// actually delivered material, including every extra slot.
-func BehaviorMaterialFacts(g *game.Game) (out behavior.MaterialFacts) {
-	if g == nil || game.S1CurrentMap(g) == nil {
-		return out
-	}
-	out = behavior.MaterialFacts{Map: game.S1MapId(game.S1CurrentMap(g)), Tick: uint64(g.Tick()), SourceKnown: true,
-		FreeStock: behaviorMiningFreeReachableStock(g, miningHomeBFS(g).Reachable), FrameDemand: BehaviorMiningFrameMaterialDemand(g)}
-	for _, id := range game.S1MapFrameIDs(game.S1CurrentMap(g)) {
-		fr, ok := game.S1MapFrames(game.S1CurrentMap(g)).Get(id)
-		if !ok || game.S1Fogged(g, fr.X, fr.Y) {
-			continue
-		}
-		row := behavior.FrameMaterialState{Frame: uint64(id)}
-		for i, key := range haul.Keys(id) {
-			slot, ok := haul.SlotOf(id, fr, key)
-			if !ok {
-				continue
-			}
-			role := "extra"
-			switch i {
-			case 0:
-				role = "primary"
-			case 1:
-				role = "components"
-			}
-			row.Slots = append(row.Slots, behavior.FrameMaterialSlot{Key: uint64(slot.Key), Kind: game.S1SkillStateContent(game.S1Sk(g)).Items.Name(slot.Kind), Role: role, Need: slot.Need, Delivered: slot.Have, Incoming: game.S1HaulStateIncoming(game.S1MapHaul(game.S1CurrentMap(g)))[slot.Key]})
-		}
-		out.Frames = append(out.Frames, row)
-	}
-	return
-}
 
 // BehaviorHaulFacts projects every native physical stack and its pawn-specific storage availability; memo (may be nil) shares the pawn-free storage facts of one observation.
 func BehaviorHaulFacts(g *game.Game, id entity.EntityID, memo *haulread.ZoneMemo) behavior.HaulRead {
@@ -130,68 +92,6 @@ func behaviorColonyStockRow(g *game.Game, stackID entity.EntityID, st item.Stack
 	}
 }
 
-// behaviorHaulStorage exposes the real storage filters and cell capacity,
-// then asks the native destination search for the actual best admissible
-// cell. The summary counts room-bearing cells above the source's native
-// re-haul priority floor, including cells currently held by tile claims.
-func behaviorHaulStorage(g *game.Game, id entity.EntityID, st item.Stack, memo *haulread.ZoneMemo, includeCells bool) behavior.HaulStorage {
-	facts := behavior.HaulStorage{}
-	floor := game.S1NoPriority
-	if st.Carrier == 0 {
-		if z, ok := game.S1StorageAt(g, st.X, st.Y); ok && z.AllowsStack(st) {
-			floor = z.Priority
-		}
-	}
-
-	home := miningHomeBFS(g)
-	facts = haulread.ZoneFacts(st, game.S1MapZones(game.S1CurrentMap(g)).Zones(), game.S1SkillStateContent(game.S1Sk(g)).Items.StackLimit(st.Kind),
-		floor, game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), home.Reachable, id, storageZonesHost{g}, memo, includeCells, (*game.S1NewHaulHostG(g)).MealRule())
-	anyX, anyY, anyFound := game.S1StorageCell(g, st, st.X, st.Y, nil, game.S1NoPriority)
-	if anyFound {
-		facts.AnyDestinationFound = true
-		facts.AnyDestinationX, facts.AnyDestinationY = anyX, anyY
-	}
-	// Reuse the actual search only for exactly the same origin, area
-	// restriction and source-priority floor. Different scopes still run
-	// the original Native destination search.
-	x, y, ok := anyX, anyY, anyFound
-	if st.Carrier != 0 {
-		// A carried stack has no source storage priority. Use the
-		// carrier's location to choose the nearest admissible cell.
-		nearX, nearY := st.X, st.Y
-		if pos, exists := game.S1MapPositions(game.S1CurrentMap(g)).Get(st.Carrier); exists {
-			nearX, nearY = pos.X, pos.Y
-		}
-		if nearX != st.X || nearY != st.Y || id != 0 && game.S1RestrictedRef(g, id) != 0 {
-			var keep func(int, int) bool
-			if id != 0 {
-				keep = func(x, y int) bool { return game.S1InArea(g, id, x, y) }
-			}
-			x, y, ok = game.S1StorageCell(g, st, nearX, nearY, keep, game.S1NoPriority)
-		}
-	} else if floor != game.S1NoPriority || game.S1RestrictedRef(g, id) != 0 {
-		x, y, ok = game.S1HaulDest(g, id, st, 0)
-	}
-	if ok {
-		facts.DestinationFound = true
-		facts.DestinationX, facts.DestinationY = x, y
-		facts.DestinationRoom = game.S1HaulRoom(g, st.Kind, x, y)
-		facts.DestinationInAllowedArea = game.S1InArea(g, id, x, y)
-		if id == 0 {
-			facts.DestinationReachable = haulread.ReachableAdjacent(game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), x, y, home.Reachable)
-		} else {
-			facts.DestinationReachable = game.S1Reachable(g, id, x, y)
-		}
-		if zid, ok := game.S1MapZones(game.S1CurrentMap(g)).At(x, y); ok {
-			facts.DestinationZone = uint64(zid)
-		}
-		if z, ok := game.S1StorageAt(g, x, y); ok {
-			facts.DestinationPriority = int(z.Priority)
-		}
-	}
-	return facts
-}
-
 // BehaviorMapStock reports every physical stack, including excluded and
 // carried stacks, with no pawn-specific work-area or pack filter.
 func BehaviorMapStock(g *game.Game) behavior.HaulRead {
@@ -237,16 +137,6 @@ func behaviorStorageForStack(g *game.Game, pawn, stack entity.EntityID, memo *ha
 	return behaviorStorageRead(g, pawn, st, memo, includeCells), true
 }
 
-// The validity of a selected physical stack/worker is independent of
-// its computed storage destination. Both read paths use this admission.
-func behaviorStorageStackKnown(g *game.Game, pawn entity.EntityID, st item.Stack) bool {
-	return st.Qty > 0 && (pawn == 0 || behaviorStockPawnExists(g, pawn))
-}
-
-func behaviorStorageRead(g *game.Game, pawn entity.EntityID, st item.Stack, memo *haulread.ZoneMemo, includeCells bool) behavior.HaulStorage {
-	return behaviorHaulStorage(g, pawn, st, memo, includeCells)
-}
-
 // BehaviorStorageForKind checks a default stack of the requested kind.
 // Call BehaviorStorageForStack for quality, rot or other special filters.
 func BehaviorStorageForKind(g *game.Game, pawn entity.EntityID, name string) (behavior.HaulStorage, bool) {
@@ -255,10 +145,6 @@ func BehaviorStorageForKind(g *game.Game, pawn entity.EntityID, name string) (be
 		return behavior.HaulStorage{}, false
 	}
 	return behaviorHaulStorage(g, pawn, item.Stack{Kind: kind, Qty: 1}, nil, true), true
-}
-
-func behaviorStockPawnExists(g *game.Game, id entity.EntityID) bool {
-	return game.S1IsPawn(g, id) && game.S1OnMap(g, id)
 }
 
 // BehaviorItemFacts is stack id as the native owner holds it (a copy) and
@@ -282,34 +168,6 @@ func BehaviorItemStockFacts(g *game.Game, id uint64) (st item.Stack, free int, z
 	free = nativeStackFree(game.S1CurrentMap(g), entity.EntityID(id), st)
 	zone, stored = nativeStackStorageZone(g, st)
 	return st, free, zone, stored, true
-}
-
-// nativeStackFree is the clamped physical quantity used by selected stock facts.
-func nativeStackFree(m *game.S1MapState, id entity.EntityID, st item.Stack) int {
-	if game.S1MapReserve(m) == nil {
-		return st.Qty
-	}
-	return min(st.Qty, max(0, game.S1MapReserve(m).Free(id, st.Qty)))
-}
-
-// nativeStackStorageZone reads actual storage admission at the viewed map.
-func nativeStackStorageZone(g *game.Game, st item.Stack) (zone uint64, stored bool) {
-	if st.Carrier == 0 {
-		if z, found := game.S1StorageAt(g, st.X, st.Y); found {
-			return uint64(z.ID), z.AllowsStack(st)
-		}
-	}
-	return 0, false
-}
-
-// nativeStackStorage uses the same physical zone and building slot for
-// whole-map production input and selected storage field readers.
-func nativeStackStorage(g *game.Game, id entity.EntityID, st item.Stack) (zone uint64, piece, slot uint8, stored bool) {
-	if st.Carrier == 0 {
-		zone, stored = nativeStackStorageZone(g, st)
-		piece, slot = game.S1HaulStateStore(game.S1MapHaul(game.S1CurrentMap(g))).Buildings.Slot(game.S1MapZones(game.S1CurrentMap(g)), (*game.S1NewHaulHostG(g)), id, st)
-	}
-	return
 }
 
 // BehaviorItemStorageFacts evaluates the same defaults used by a newly
@@ -342,84 +200,10 @@ func fillBehaviorItemCorpseFacts(g *game.Game, st item.Stack, out *behavior.Item
 	out.CorpseOriginKnown, out.CorpseColonist = nativeCorpseOrigin(g, game.S1CurrentMap(g), st.Of)
 }
 
-// behaviorNativeStacks is the physical production input view.
-func behaviorNativeStacks(g *game.Game) []behavior.NativeStack {
-	return behaviorNativeStackRows(g, game.S1MapItemIDs(game.S1CurrentMap(g)))
-}
-
-func behaviorNativeStackRows(g *game.Game, ids []entity.EntityID) []behavior.NativeStack {
-	out := make([]behavior.NativeStack, 0, len(ids))
-	for _, id := range ids {
-		if st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(id); ok && st.Qty > 0 {
-			out = append(out, behaviorNativeStackRow(g, id, st))
-		}
-	}
-	return out
-}
-
-func behaviorNativeStackRow(g *game.Game, id entity.EntityID, st item.Stack) behavior.NativeStack {
-	row := haulread.NativeStackRow(id, st, game.S1SkillStateContent(game.S1Sk(g)).Items, game.S1MapReserve(game.S1CurrentMap(g)).Free(id, st.Qty), game.S1Fogged(g, st.X, st.Y))
-	row.StorageHaulHeld = storageHaulHeld(game.S1CurrentMap(g), id)
-	row.StorageZone, row.StoragePiece, row.StorageSlot, row.Stored = nativeStackStorage(g, id, st)
-	return row
-}
-
-// BehaviorGroundFirstLooseItem reads the SAME first loose stack selected
-// by native OrderEquip/OrderHaul via ground.First (itemAt). Iterate the
-// original item list in its canonical order rather than warming the
-// mutable derived ground index during a passive external source read.
-// A valid empty cell is known empty (id=0); an invalid cell is unknown.
-// ItemIDs and Item/ProductionFacts give the selected stack's actual kind,
-// condition, quantity, carrier and current reservation ownership.
-func BehaviorGroundFirstLooseItem(g *game.Game, x, y int) (uint64, bool) {
-	if g == nil || game.S1CurrentMap(g) == nil || !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(x, y) {
-		return 0, false
-	}
-	for _, id := range game.S1MapItemIDs(game.S1CurrentMap(g)) {
-		if st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(id); ok && st.Carrier == 0 &&
-			st.X == x && st.Y == y {
-			return uint64(id), true
-		}
-	}
-	return 0, true
-}
-
 // BehaviorProductionFacts exposes every input stack and reservation. The
 // existing detached Map Recipes, Bills and Stockpiles provide the rest.
 func BehaviorProductionFacts(g *game.Game) behavior.ProductionFacts {
 	return behavior.ProductionFacts{Stacks: behaviorNativeStacks(g)}
-}
-
-// mapSupplyHost supplies the native inventory and construction book, without
-// exposing them to a non-owning provider.
-type mapSupplyHost struct{ g *game.Game }
-
-func (h mapSupplyHost) ItemIDs() []entity.EntityID { return game.S1MapItemIDs(game.S1CurrentMap(h.g)) }
-
-func (h mapSupplyHost) FrameIDs() []entity.EntityID {
-	return game.S1MapFrameIDs(game.S1CurrentMap(h.g))
-}
-
-func (h mapSupplyHost) Stack(id entity.EntityID) *item.Stack {
-	return game.S1MapStacks(game.S1CurrentMap(h.g)).Ref(id)
-}
-
-func (h mapSupplyHost) Frame(id entity.EntityID) *construction.Frame {
-	return game.S1MapFrames(game.S1CurrentMap(h.g)).Ref(id)
-}
-
-func (h mapSupplyHost) Free(id entity.EntityID, qty int) int {
-	return game.S1MapReserve(game.S1CurrentMap(h.g)).Free(id, qty)
-}
-
-func (h mapSupplyHost) Stored(st item.Stack) bool { return game.S1InMatchingStockpile(h.g, st) }
-
-func (h mapSupplyHost) Incoming(id entity.EntityID) int {
-	return game.S1HaulStateIncoming(game.S1MapHaul(game.S1CurrentMap(h.g)))[id]
-}
-
-func (h mapSupplyHost) SlotNeed(id entity.EntityID, fr construction.Frame, slot haul.Slot) int {
-	return game.S1SlotNeed(h.g, id, fr, slot)
 }
 
 // BehaviorNativeMapWork reads the authoritative home cleaning queue and
@@ -447,81 +231,6 @@ func BehaviorNativeMapWork(g *game.Game) behavior.NativeMapWork {
 	supply := behaviorNativeMapWorkSupply(g)
 	out.FramesReady, out.LooseCount, out.FrameMaterialMissing, out.FrameSupply = supply.FramesReady, supply.LooseCount, supply.FrameMaterialMissing, supply.FrameSupply
 	return out
-}
-
-// storageZonesHost exposes the indexed physical stacks and tile capacities.
-type storageZonesHost struct{ g *game.Game }
-
-func (h storageZonesHost) Cells(z zone.ID) [][2]int {
-	return game.S1MapZones(game.S1CurrentMap(h.g)).Cells(z)
-}
-
-func (h storageZonesHost) Capacity(k item.Kind, x, y int) int { return game.S1CellCap(h.g, k, x, y) }
-
-func (h storageZonesHost) VisitStacks(x, y int, visit func(item.Stack)) {
-	g := h.g
-	for _, id := range game.S1IndexesGround(game.S1MapIdx(game.S1CurrentMap(g))).Loose((*game.S1NewHaulHostG(g)), x, y) {
-		if st := game.S1MapStacks(game.S1CurrentMap(g)).Ref(id); st != nil {
-			visit(*st)
-		}
-	}
-}
-
-func (h storageZonesHost) Reserved(x, y int) (entity.EntityID, bool) {
-	return game.S1MapReserve(game.S1CurrentMap(h.g)).TileOwner(x, y)
-}
-
-func (h storageZonesHost) Reachable(id entity.EntityID, x, y int) bool {
-	return game.S1Reachable(h.g, id, x, y)
-}
-
-func (h storageZonesHost) Allows(id entity.EntityID, x, y int) bool {
-	return game.S1InArea(h.g, id, x, y)
-}
-
-func (h storageZonesHost) Blocked(x, y int, building bool) bool {
-	return (*game.S1NewHaulHostG(h.g)).Blocked(x, y, building)
-}
-
-func (h storageZonesHost) Walkable(x, y int) bool {
-	return game.S1MapGrid(game.S1CurrentMap(h.g)).Walkable(x, y)
-}
-
-// BehaviorMedicineReserve reads free, home-reachable native medicine doses.
-func BehaviorMedicineReserve(g *game.Game) int {
-	x, y := game.S1Home(g)
-	if !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(x, y) || !game.S1MapGrid(game.S1CurrentMap(g)).Walkable(x, y) {
-		return 0
-	}
-	return haulread.MedicineReserve(game.S1MapItemIDs(game.S1CurrentMap(g)), mapSupplyHost{g}, miningHomeBFS(g).Reachable, game.S1MapGrid(game.S1CurrentMap(g)).Width())
-}
-
-// BehaviorColonyFoodReserve counts home-reachable, unclaimed human-edible nutrition while
-// retaining an active hauler's own claim as available in its delivery.
-func BehaviorColonyFoodReserve(g *game.Game) int {
-	x, y := game.S1Home(g)
-	if !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(x, y) || !game.S1MapGrid(game.S1CurrentMap(g)).Walkable(x, y) {
-		return 0
-	}
-	return haulread.ColonyFoodReserve(game.S1MapItemIDs(game.S1CurrentMap(g)), mapSupplyHost{g}, miningHomeBFS(g).Reachable, game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapReserve(game.S1CurrentMap(g)).Export()) + peerPackFoodReserve(g)
-}
-
-func (h mapSupplyHost) Owner(id entity.EntityID) (entity.EntityID, bool) {
-	return game.S1MapReserve(game.S1CurrentMap(h.g)).EntityOwner(id)
-}
-
-func (h mapSupplyHost) FreeFor(owner, id entity.EntityID, qty int) int {
-	return game.S1MapReserve(game.S1CurrentMap(h.g)).FreeFor(owner, id, qty)
-}
-
-func (h mapSupplyHost) Job(id entity.EntityID) (job.Record, bool) {
-	return game.S1MapJobs(game.S1CurrentMap(h.g)).Get(id)
-}
-
-func (h mapSupplyHost) Fogged(x, y int) bool { return game.S1Fogged(h.g, x, y) }
-
-func (h mapSupplyHost) GetStack(id entity.EntityID) (item.Stack, bool) {
-	return game.S1MapStacks(game.S1CurrentMap(h.g)).Get(id)
 }
 
 // BehaviorStackFirstLooseBatch uses the exact native first-loose roster
@@ -638,89 +347,10 @@ func BehaviorProductionStockPage(g *game.Game, cursor, limit uint32) (out []beha
 	return
 }
 
-// homeFireCount is the map-level firefighting demand. The native work
-// giver still checks each worker's permitted area, route and reservation.
-// Keep the total map fire census separate for environmental observations.
-func homeFireCount(m *game.S1MapState) int {
-	n, w := 0, game.S1MapGrid(m).Width()
-	for _, f := range game.S1FireStateFires(game.S1MapFire(m)) {
-		if f.Size > 0 && homeIn(game.S1MapHomeArea(m), f.Y*w+f.X) {
-			n++
-		}
-	}
-	return n
-}
-
-func peerPackFoodReserve(g *game.Game) int {
-	x, y := game.S1Home(g)
-	if !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(x, y) || !game.S1MapGrid(game.S1CurrentMap(g)).Walkable(x, y) {
-		return 0
-	}
-	mask := miningHomeBFS(g).Reachable
-	n := 0
-	for _, donor := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
-		n += peerPackFoodNutrition(g, donor, mask)
-	}
-	return n
-}
-
-// One actual roster member's reserve contribution, shared by the original
-// reserve and its incremental native writer. No other pawn is read here.
-func peerPackFoodNutrition(g *game.Game, donor entity.EntityID, mask []uint8) int {
-	if !game.S1Colonist(g, donor) || !game.S1Alive(g, donor) || game.S1Visitor(g, donor) {
-		return 0
-	}
-	v, ok := game.S1Vital(g).Get(donor)
-	if !ok || v.Status == health.Dead {
-		return 0
-	}
-	pos, exists := game.S1MapPositions(game.S1CurrentMap(g)).Get(donor)
-	if !exists || !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(pos.X, pos.Y) || game.S1Fogged(g, pos.X, pos.Y) || mask[pos.Y*game.S1MapGrid(game.S1CurrentMap(g)).Width()+pos.X] == 0 {
-		return 0
-	}
-	n := 0
-	for _, e := range game.S1SenseOf(g).Gear.Pack(donor).Items {
-		if coreview.HumanFoodKind(e.Stack.Kind) && e.Stack.Qty > 0 && !e.Stack.Rotten() {
-			n += e.Stack.Qty * e.Stack.Kind.Nutrition()
-		}
-	}
-	return n
-}
-
-// needsTendingAt uses the real medical predicate at an explicit tick.
-// Clock writers must compare old and new treatment deadlines, not read
-// the already advanced clock twice.
-func needsTendingAt(g *game.Game, id entity.EntityID, now uint64) bool {
-	v, ok := game.S1Vital(g).Get(id)
-	if !ok || v.Status == health.Dead || !game.S1IsPawn(g, id) {
-		return false
-	}
-	if b := game.S1Bodies(g)[id]; b != nil {
-		return b.TendDue(now) || v.Injury > b.Damage()
-	}
-	return v.Injury > 0 && now >= game.S1Care(g).Doctor.TendedUntil(id)
-}
-
 // behaviorMiningFreeReachableStack applies the native reservation and home
 // reachability admission rule shared by mining and hauling.
 func behaviorMiningFreeReachableStack(g *game.Game, id entity.EntityID, st *item.Stack, homeReachable []uint8) (int, bool) {
 	return haulread.FreeReachableStack(id, st, homeReachable, game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), mapSupplyHost{g})
-}
-
-// behaviorMiningFreeReachableStock projects currently usable physical stock.
-func behaviorMiningFreeReachableStock(g *game.Game, homeReachable []uint8) []behavior.MiningMaterialStock {
-	return haulread.FreeReachableStock(homeReachable, game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), game.S1SkillStateContent(game.S1Sk(g)).Items, mapSupplyHost{g})
-}
-
-// BehaviorMiningFrameMaterialDemand totals missing native frame materials.
-func BehaviorMiningFrameMaterialDemand(g *game.Game) []behavior.MiningMaterialDemand {
-	frames := make([]construction.Frame, 0, len(game.S1MapFrameIDs(game.S1CurrentMap(g))))
-	for _, id := range game.S1MapFrameIDs(game.S1CurrentMap(g)) {
-		if fr, ok := game.S1MapFrames(game.S1CurrentMap(g)).Get(id); ok {
-			frames = append(frames, fr)
-		}
-	}
-	return haulread.FrameMaterialDemand(frames, game.S1SkillStateContent(game.S1Sk(g)).Items)
 }
 
 var nativeObsFacilityItemStorage = nativeObservationFamily(modapi.ObservationFacetItems, "StorageZone")
@@ -745,87 +375,6 @@ func fillNativeFacilityItemFields(g *game.Game, m *game.S1MapState, id uint64, s
 	}
 }
 
-// Shared physical storage projection. StockSource membership includes
-// fogged and carried stacks, unlike PF3; this helper does not widen that
-// visibility policy or read unrelated stack quantities and corpse fields.
-func observationFacilityStockStorageFields(g *game.Game, m *game.S1MapState, id uint64) (map[string]any, bool) {
-	st, ok := game.S1MapStacks(m).Get(entity.EntityID(id))
-	if !ok || st.Qty <= 0 {
-		return nil, false
-	}
-	previous := game.S1CurrentMap(g)
-	game.S1SetMap(g, m)
-	defer func() { game.S1SetMap(g, previous) }()
-	fields := make(map[string]any, 4)
-	fillNativeFacilityStackStorageFields(g, entity.EntityID(id), st, fields)
-	return fields, true
-}
-
-func fillNativeFacilityStackStorageFields(g *game.Game, id entity.EntityID, st item.Stack, fields map[string]any) {
-	zid, piece, slot, stored := nativeStackStorage(g, id, st)
-	fields["StorageZone"], fields["StoragePiece"], fields["StorageSlot"], fields["Stored"] = zid, piece, slot, stored
-}
-
-var nativeObsFacilityStockSourceStorage = nativeObservationFamily(modapi.ObservationFacetStockSource, "StorageZone")
-
-var nativeObsFacilityMaterialStock = nativeObservationFamily(modapi.ObservationFacetMaterialFacts, "FreeStock")
-
-var nativeObsFacilityFrameDemand = nativeObservationFamily(modapi.ObservationFacetMaterialFacts, "FrameDemand")
-
-var nativeObsFacilityFrameMaterial = nativeObservationFamily(modapi.ObservationFacetMaterialFacts, "Frames")
-
-func observationFacilityMaterialFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
-	previous := game.S1CurrentMap(g)
-	game.S1SetMap(g, m)
-	defer func() { game.S1SetMap(g, previous) }()
-	fields := make(map[string]any)
-	if mask&nativeObsFacilityMaterialStock != 0 {
-		fields["FreeStock"] = behaviorMiningFreeReachableStock(g, miningHomeBFS(g).Reachable)
-	}
-	if mask&nativeObsFacilityFrameDemand != 0 {
-		fields["FrameDemand"] = BehaviorMiningFrameMaterialDemand(g)
-	}
-	if mask&nativeObsFacilityFrameMaterial != 0 {
-		var rows []behavior.FrameMaterialState
-		for _, id := range game.S1MapFrameIDs(game.S1CurrentMap(g)) {
-			fr, ok := game.S1MapFrames(game.S1CurrentMap(g)).Get(id)
-			if !ok || game.S1Fogged(g, fr.X, fr.Y) {
-				continue
-			}
-			row := behavior.FrameMaterialState{Frame: uint64(id)}
-			for i, key := range haul.Keys(id) {
-				slot, ok := haul.SlotOf(id, fr, key)
-				if !ok {
-					continue
-				}
-				role := "extra"
-				switch i {
-				case 0:
-					role = "primary"
-				case 1:
-					role = "components"
-				}
-				row.Slots = append(row.Slots, behavior.FrameMaterialSlot{Key: uint64(slot.Key), Kind: game.S1SkillStateContent(game.S1Sk(g)).Items.Name(slot.Kind), Role: role, Need: slot.Need, Delivered: slot.Have, Incoming: game.S1HaulStateIncoming(game.S1MapHaul(game.S1CurrentMap(g)))[slot.Key]})
-			}
-			rows = append(rows, row)
-		}
-		fields["Frames"] = rows
-	}
-	return fields, true
-}
-
-const nativeObsStockSourceFacet = modapi.ObservationFacetStockSource
-
-var nativeObsStockSourceIdentity = nativeObservationFamily(nativeObsStockSourceFacet, "ID")
-
-var nativeObsStockSourcePosition = nativeObservationFamily(nativeObsStockSourceFacet, "X")
-
-var nativeObsStockSourceQuantity = nativeObservationFamily(nativeObsStockSourceFacet, "Quantity")
-
-var nativeObsStockSourceDesignation = nativeObservationFamily(nativeObsStockSourceFacet, "Forbidden")
-
-var nativeObsStockSourceDecay = nativeObservationFamily(nativeObsStockSourceFacet, "Rotten")
-
 func nativeObservationStockSourceFree(qty, free int) int {
 	return min(qty, max(0, free))
 }
@@ -836,54 +385,6 @@ func observationStockSourceFree(m *game.S1MapState, id entity.EntityID, qty int)
 		free = game.S1MapReserve(m).Free(id, qty)
 	}
 	return nativeObservationStockSourceFree(qty, free)
-}
-
-// A counted claim on a storage-only haul is a relocation, not material consumption.
-// This classification is a physical Native fact, never a release of the claim.
-func nativeStorageHaulJob(r *job.Record) bool {
-	return r != nil && r.Kind == job.Haul && r.Active() && !r.Forced && r.Dest == 0 && len(r.Route) == 0
-}
-
-func storageHaulHeld(m *game.S1MapState, id entity.EntityID) int {
-	st, ok := game.S1MapStacks(m).Get(id)
-	if !ok {
-		return 0
-	}
-	return storageHaulHeldAt(m, id, st)
-}
-
-func storageHaulHeldAt(m *game.S1MapState, id entity.EntityID, st item.Stack) int {
-	if game.S1MapReserve(m) == nil {
-		return 0
-	}
-	// A storage relocation remains nonconsuming after the count claim is
-	// released at pickup. Prove the exact physical carrier and its active
-	// haul record, never a crafting or construction carrier.
-	if st.Carrier != 0 {
-		r, known := game.S1MapJobs(m).Get(st.Carrier)
-		if known && nativeStorageHaulJob(&r) && r.Carry == id {
-			return st.Qty
-		}
-		return 0
-	}
-	n := 0
-	for _, c := range coreview.TableTargetClaims(game.S1MapReserve(m), id) {
-		if c.Count <= 0 {
-			continue
-		}
-		r, ok := game.S1MapJobs(m).Get(c.Owner)
-		if !ok || !nativeStorageHaulJob(&r) {
-			continue
-		}
-		matched := r.Target == id
-		for i := 0; !matched && i+1 < len(r.Pickups); i += 2 {
-			matched = r.Pickups[i] == id
-		}
-		if matched {
-			n += c.Count
-		}
-	}
-	return n
 }
 
 func observationWorkFoodFieldsStockSource(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
@@ -926,20 +427,11 @@ func observationWorkFoodFieldsStockSource(g *game.Game, m *game.S1MapState, face
 
 }
 
-func nativeObservationFamily(facet modapi.FacetID, path string) modapi.FamilyMask {
-	mask, _ := modapi.ObservationFieldFamily(facet, path)
-	return mask
-}
-
 var nativeObsItemIdentity = nativeObservationFamily(modapi.ObservationFacetItems, "ID")
 
 var nativeObsItemPosition = nativeObservationFamily(modapi.ObservationFacetItems, "X")
 
 var nativeObsItemFood = nativeObservationFamily(modapi.ObservationFacetItems, "Food")
-
-func observationItemVisible(m *game.S1MapState, st *item.Stack) bool {
-	return st != nil && !fogAt(game.S1MapFog(m), game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height(), st.X, st.Y)
-}
 
 var nativeObsItemDecay = nativeObservationFamily(modapi.ObservationFacetItems, "RotElapsed")
 
@@ -998,20 +490,6 @@ type nativeObservationStockClass struct {
 
 func nativeObservationStockClassification(st item.Stack) nativeObservationStockClass {
 	return nativeObservationStockClass{st.Kind.RawPenaltyFree(), travel.Deliverable(st), st.Kind.IsFood(), st.Kind.IsMedicine(), st.Kind.IsCorpse() || st.Kind == item.Bones, coreview.KindIsAnimalCorpse(st.Kind)}
-}
-
-type nativeObservationStockQuantity struct{ total, free, carried, reserved int }
-
-func observationStockQuantity(m *game.S1MapState, id entity.EntityID, st item.Stack) nativeObservationStockQuantity {
-	if st.Carrier != 0 {
-		return nativeObservationStockQuantity{total: st.Qty, carried: st.Qty}
-	}
-	free := st.Qty
-	if game.S1MapReserve(m) != nil {
-		free = game.S1MapReserve(m).Free(id, st.Qty)
-	}
-	free = min(max(0, free), st.Qty)
-	return nativeObservationStockQuantity{total: st.Qty, free: free, reserved: st.Qty - free}
 }
 
 func observationMapStockFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask, home []uint8) (map[string]any, bool) {
@@ -1110,17 +588,10 @@ func observationItemFields(g *game.Game, m *game.S1MapState, id uint64, mask mod
 		// Its immutable definition changes only with the item kind/visibility writers.
 		var stats *behavior.TacticalWeaponStats
 		if kind, ok := item.ParseKind(game.S1SkillStateContent(game.S1Sk(g)).Items.Name(st.Kind)); ok && kind.IsWeapon() {
-			z := coreview.BehaviorTacticalWeaponStats(coreview.WeaponStats(weapon.ForItem(kind)))
+			z := coreview.BehaviorTacticalWeaponStats(weapon.Stats(weapon.ForItem(kind)))
 			stats = &z
 		}
 		fields["WeaponStats"] = stats
 	}
 	return fields, true
-}
-
-// prisonBedFor is the safe prison bed for target (care/beds.go ranks it;
-// from: where the carrier stands).
-func prisonBedFor(g *game.Game, target entity.EntityID, from game.Position) (entity.EntityID, bool) {
-	bid := care.PrisonBedFor(game.S1Care(g), target, from.X, from.Y)
-	return bid, bid != 0
 }
