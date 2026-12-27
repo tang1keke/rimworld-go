@@ -400,6 +400,7 @@ saveState.Bios21{key} rimworld-go/internal/domain/sim/entity.EntityID = uint64
 saveState.Bios21{} rimworld-go/internal/domain/pawn/pawngen.Pawn
 saveState.Bios21{}.Adulthood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.Bios21{}.AgeDays int32
+saveState.Bios21{}.AgeRemainder uint16
 saveState.Bios21{}.Childhood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.Bios21{}.Conditions []rimworld-go/internal/domain/pawn/pawngen.Condition
 saveState.Bios21{}.Conditions[] rimworld-go/internal/domain/pawn/pawngen.Condition = uint8
@@ -1346,6 +1347,7 @@ saveState.NG121.Setup.Colonists []rimworld-go/internal/domain/pawn/pawngen.Pawn
 saveState.NG121.Setup.Colonists[] rimworld-go/internal/domain/pawn/pawngen.Pawn
 saveState.NG121.Setup.Colonists[].Adulthood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.NG121.Setup.Colonists[].AgeDays int32
+saveState.NG121.Setup.Colonists[].AgeRemainder uint16
 saveState.NG121.Setup.Colonists[].Childhood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.NG121.Setup.Colonists[].Conditions []rimworld-go/internal/domain/pawn/pawngen.Condition
 saveState.NG121.Setup.Colonists[].Conditions[] rimworld-go/internal/domain/pawn/pawngen.Condition = uint8
@@ -1755,6 +1757,7 @@ saveState.People21.Persons[] rimworld-go/internal/application/game.personSave
 saveState.People21.Persons[].Bio rimworld-go/internal/domain/pawn/pawngen.Pawn
 saveState.People21.Persons[].Bio.Adulthood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.People21.Persons[].Bio.AgeDays int32
+saveState.People21.Persons[].Bio.AgeRemainder uint16
 saveState.People21.Persons[].Bio.Childhood rimworld-go/internal/domain/pawn/backstory.ID = uint16
 saveState.People21.Persons[].Bio.Conditions []rimworld-go/internal/domain/pawn/pawngen.Condition
 saveState.People21.Persons[].Bio.Conditions[] rimworld-go/internal/domain/pawn/pawngen.Condition = uint8

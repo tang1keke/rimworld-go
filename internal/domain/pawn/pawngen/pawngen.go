@@ -68,6 +68,7 @@ type Pawn struct {
 	Conditions           []Condition
 	Temperament          Temperament
 	StasisDays           int32
+	AgeRemainder         uint16 // fractional biological day, 0..999 permille; older saves read 0
 }
 
 // ForcedTrait makes a trait appear with a chance (percent; 0 or >= 100
@@ -579,10 +580,10 @@ func (p Pawn) AgeYears() int { return int(p.AgeDays) / DaysPerYear }
 // birth, stasis included (wiki: Characters).
 func (p Pawn) ChronoYears() int { return (int(p.AgeDays) + int(p.StasisDays)) / DaysPerYear }
 
-// WithAges is p with both ages of of; a zero of leaves p's.
+// WithAges is p with both ages and any partial day of of; a zero of leaves p's.
 func (p Pawn) WithAges(of Pawn) Pawn {
 	if of.AgeDays > 0 {
-		p.AgeDays, p.StasisDays = of.AgeDays, of.StasisDays
+		p.AgeDays, p.StasisDays, p.AgeRemainder = of.AgeDays, of.StasisDays, of.AgeRemainder
 	}
 	return p
 }

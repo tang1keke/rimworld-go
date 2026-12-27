@@ -194,7 +194,7 @@ func Birthday(h Host, id entity.EntityID, now uint64) {
 		return
 	}
 	bio := h.Bio(id)
-	if body.AsthmaBirthday(int(bio.AgeDays), body.HumanLifeDays, h.Roll) {
+	if body.AsthmaBirthday(bio.AgeYears()*pawngen.DaysPerYear, body.HumanLifeDays, h.Roll) {
 		v, _ := h.Vital(id)
 		b := h.EnsureBody(id, &v)
 		if b != nil && body.DevelopAsthma(b, now) {
