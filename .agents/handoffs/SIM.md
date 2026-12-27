@@ -540,3 +540,14 @@ Incident point budget and threat routing · 2026-11-26 · once known
 - Limits: no player HUD line, because threats already show as letters and the dev overlay line is the read model; no assets. Game non-test lines net -1, no budget line raised.
 - Boxes: vanilla **Incident definition** [x] (checklist 25.1); gap EAI-034 note (done, unchanged).
 - Open: the ship part and mech raid nested in `raid.Threats.Major` skip cooldown and the first-day gap (pre-existing; lead to file); `fireScheduled` keeps its own key switch.
+
+## SIM-176-construction-ejects-everyone
+Every creature steps out of finished buildings · 2026-12-26 · this commit
+- Changed: animals, raiders and visitors standing where a blocking building is finished, moved to or set down, or where a grave is filled, are moved out of it as colonists already were; before, a downed one stayed inside the wall. Someone under the middle of a large building gets out too. Raiders on a lost bridge now reach dry ground like the others.
+- Changed: a raider or visitor moved while walking looks for a new way from the new cell and keeps its job, or fails it as unreachable when there is none. An animal drops its path and picks again.
+- Decisions: the way out runs through the footprint only and over ground the creature can walk, so livestock stay in their pen while it has a free cell beside the building; with none, a fence cell is better than the wall. Cell order is original tuning (wiki: Wall gives only that walls are impassable).
+- Decisions: a building and a lost bridge move each creature only to ground of its own while there is any (`displacedQuery`): raiders not into a shut door, people not onto an animal flap, livestock not onto a fence. Being pushed is no step: a trap there does not spring.
+- Decisions: an ejection, like a fall from a lost bridge, comes on top of the tick's normal step, so it drops the creature index (one tile of slack); the next query rebuilds it. Cost only when a blocking building completes; nothing per tick.
+- Limits: the root game package is 3 lines smaller (a walk job taking a new path or arriving is now `pathstage.Rewalk` and `Arrived`, before written out per case in `movePawn`); no save change; no new HUD, the map shows the creature beside the building.
+- Boxes: checklist **Completed building** [x] (unchanged, note updated).
+- Open: a colonist pushed out in mid-walk keeps its old path, so its next step can cross the new wall (older than this change); searching again changes the pinned hash of `TestGrownGolden`, where it happens twice; no issue yet.

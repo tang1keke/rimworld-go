@@ -112,14 +112,18 @@ func (g *Game) foundationGone(b construction.Building) {
 	for _, c := range cells {
 		g.grid.SetWalkable(c[0], c[1], g.cellWalkable(c[0], c[1]))
 	}
-	for _, ids := range [][]entity.EntityID{g.pawnIDs, g.animalIDs} {
+	for _, ids := range [][]entity.EntityID{g.pawnIDs, g.raiderIDs, g.animalIDs} {
 		for _, id := range ids {
 			pos, ok := g.positions.Get(id)
 			if !ok || !covers(cells, pos.X, pos.Y) || g.grid.Walkable(pos.X, pos.Y) {
 				continue
 			}
-			if x, y, ok := g.combat.Tiles.WalkableNear(pos.X, pos.Y, relocateR); ok {
-				g.positions.Set(id, Position{X: x, Y: y})
+			x, y, ok := g.combat.Tiles.OpenNear(pos.X, pos.Y, relocateR, displacedQuery(g, id).Walkable)
+			if !ok { // no ground of its own: any footing rather than the water
+				x, y, ok = g.combat.Tiles.WalkableNear(pos.X, pos.Y, relocateR)
+			}
+			if ok {
+				displace(g, id, Position{X: x, Y: y})
 			}
 		}
 	}

@@ -573,7 +573,7 @@ This is the heart of autonomous colony behavior.
     -   Construction skill affects speed and result.
     -   Failed construction may waste resources if independently chosen
         balance supports it.
--   [x] **Completed building** (blocking defs set unwalkable and eject pawns; beds claimable; facing kept; no room/power invalidate) (2026-11-20 audit: game/tick.go:completeFrame calls markRoomsDirty, structVer++ (power.go keys on structVer), SetWalkable, ejectPawns)
+-   [x] **Completed building** (blocking defs set unwalkable and eject pawns; beds claimable; facing kept; no room/power invalidate) (2026-11-20 audit: game/tick.go:completeFrame calls markRoomsDirty, structVer++ (power.go keys on structVer), SetWalkable, ejectCreatures: everyone on the footprint)
     -   Replace frame with functional building.
     -   Invalidate navigation/rooms/power/etc. only as needed.
 -   [x] **Repair** (builders mend damaged buildings once no raiders are standing)
