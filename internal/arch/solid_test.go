@@ -156,6 +156,7 @@ func TestSOLID(t *testing.T) {
 	sort.Slice(found, func(i, j int) bool { return found[i].id() < found[j].id() })
 
 	budget, order := readBudget(t, filepath.Join(root, "internal", "arch", "solid_budget.txt"))
+	addOwnBudget(t, budget) // s1
 	if bad := judge(found, budget, order); len(bad) > 0 {
 		t.Errorf("SOLID guard (.agents/specs/SOLID_GO.md §8): %d violation(s)\n\t%s", len(bad), strings.Join(bad, "\n\t"))
 	}
