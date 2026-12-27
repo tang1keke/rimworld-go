@@ -6,9 +6,11 @@
 package facet
 
 import (
+	"cmp"
 	"math"
 	"slices"
 
+	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/lister"
 	"rimworld-go/api/internal/worldpawnread"
 	"rimworld-go/internal/application/game"
@@ -27,6 +29,76 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
+// BehaviorTradeQuoteSelection observes original Native TradeQuote results
+// without another market model. The visible identity checks deliberately
+// do not treat an unknown or fogged trader as a known refused candidate.
+func BehaviorTradeQuoteSelection(g *game.Game, requests []behavior.TradeQuoteRequest) ([]behavior.TradeQuoteResult, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || !behavior.ValidTradeQuoteRequests(requests) {
+		return nil, false
+	}
+	// Cache only inside this original read. Never retain state across K.
+	type pair struct{ buyer, trader entity.EntityID }
+	type input struct {
+		value tradeQuoteInput
+		ok    bool
+	}
+	type basisKey struct {
+		pair
+		gift bool
+	}
+	type reviewKey struct {
+		trader entity.EntityID
+		gift   bool
+	}
+	inputs := make(map[pair]input, len(requests))
+	reviews := make(map[reviewKey]string)
+	bases := make(map[basisKey]string, len(requests))
+	rows := make([]behavior.TradeQuoteResult, 0, len(requests))
+	for _, req := range requests {
+		row := behavior.TradeQuoteResult{TradeQuoteRequest: req}
+		buyer, trader := entity.EntityID(req.Buyer), entity.EntityID(req.Trader)
+		if visibleHomeResident(g, buyer) && (trader == 0 || visibleQuoteTrader(g, trader)) {
+			row.Known = true
+			k := pair{buyer, trader}
+			in, prepared := inputs[k]
+			if !prepared {
+				in.value, in.ok = quoteInput(g, buyer, trader)
+				inputs[k] = in
+			}
+			if !in.ok {
+				rows = append(rows, row)
+				continue
+			}
+			quote, ok := quoteFromInput(in.value, req.Offer, req.Gift)
+			row.Available = ok
+			if ok {
+				row.Quote = &quote
+				if !in.value.terms.Hostile {
+					key := basisKey{k, req.Gift}
+					basis, ready := bases[key]
+					if !ready {
+						basis = tradeQuoteBasis(g, buyer, trader, req.Gift, in.value)
+						bases[key] = basis
+					}
+					row.Basis = basis
+					rk := reviewKey{trader, req.Gift}
+					review, ready := reviews[rk]
+					if !ready {
+						review = tradeQuoteReviewBasis(g, trader, req.Gift, in.value)
+						reviews[rk] = review
+					}
+					row.ReviewBasis = review
+				}
+				if s := game.S1TradeStateSession(game.S1Trade(g)); s != nil && game.S1TradeSessionNegotiator(s) == buyer && game.S1TradeSessionTrader(s) == trader {
+					row.SessionMatch = true
+				}
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows, true
+}
+
 func visibleQuoteTrader(g *game.Game, trader entity.EntityID) bool {
 	if game.S1CaravanByTrader(game.S1Trade(g), trader) == nil || !game.S1Visitor(g, trader) {
 		return false
@@ -36,6 +108,33 @@ func visibleQuoteTrader(g *game.Game, trader entity.EntityID) bool {
 }
 
 var nativeObsQuoteComputed = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Known")
+
+// Project only the requested TQ01 row and requested complete K2 families.
+// Reuse the original physical settlement preview and its existing public
+// Basis and ReviewBasis values. No new digest, census of offers, read cache,
+// session or grant. As with other Game-owned map reads, select the internal
+// map context for the duration of the read; never change g.view or ViewMap.
+func observationTradeQuoteFields(g *game.Game, m *game.S1MapState, req behavior.TradeQuoteRequest, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || game.S1MapId(m) != 0 {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsQuoteSelection != 0 {
+		fields["Buyer"], fields["Trader"], fields["Gift"], fields["Offer"] = req.Buyer, req.Trader, req.Gift, req.Offer
+	}
+	if mask&nativeObsQuoteComputed != 0 {
+		current := game.S1CurrentMap(g)
+		game.S1SetMap(g, m)
+		defer func() { game.S1SetMap(g, current) }()
+		rows, ok := BehaviorTradeQuoteSelection(g, []behavior.TradeQuoteRequest{req})
+		if ok && len(rows) == 1 && rows[0].Known {
+			r := rows[0]
+			fields["Known"], fields["Available"], fields["SessionMatch"] = r.Known, r.Available, r.SessionMatch
+			fields["Quote"], fields["Basis"], fields["ReviewBasis"] = r.Quote, r.Basis, r.ReviewBasis
+		}
+	}
+	return fields, len(fields) != 0
+}
 
 // PF67 requests are a global singleton. Their deadlines are absolute, so
 // advancing the clock without a queue mutation does not change the row.
@@ -185,6 +284,10 @@ func tradeRadioFacilities(g *game.Game) []behavior.TradeFacilityView {
 	return out
 }
 
+func tradeInventoryFromGoods(g *game.Game, stockpile, beacon store.TradeGoods) behavior.TradeInventoryView {
+	return behavior.TradeInventoryView{Stockpile: tradeStackViews(g, stockpile.Stacks()), StockpileCounts: coreview.TradeCountViews(game.S1SkillStateContent(game.S1Sk(g)).Items, stockpile.Counts()), Beacon: tradeStackViews(g, beacon.Stacks()), BeaconCounts: coreview.TradeCountViews(game.S1SkillStateContent(game.S1Sk(g)).Items, beacon.Counts())}
+}
+
 // CommsPreview projects the same native radio dialog before UseComms opens
 // a session. It reports the live faction action costs/refusals and orbital
 // call state; Comms* commands still revalidate when they are applied.
@@ -216,6 +319,25 @@ func CommsPreview(g *game.Game, operator, console entity.EntityID) (game.CommsVi
 	return v, true
 }
 
+func tradeStackViews(g *game.Game, stacks []trade.GiftStack) []behavior.TradeStackView {
+	out := make([]behavior.TradeStackView, 0, len(stacks))
+	book := game.S1SkillStateContent(game.S1Sk(g)).Items
+	for _, entry := range stacks {
+		st := entry.Stack
+		free := min(st.Qty, max(0, game.S1MapReserve(game.S1CurrentMap(g)).Free(entity.EntityID(entry.ID), st.Qty)))
+		out = append(out, behavior.TradeStackView{
+			ID: entry.ID, Kind: book.Name(st.Kind), KindID: uint8(st.Kind), Category: book.Category(st.Kind),
+			Building: coreview.BuildingKey(st.Building), BuildingID: st.Building, Qty: st.Qty,
+			FreeCount: free, ReservedCount: st.Qty - free, X: st.X, Y: st.Y,
+			UnitValue: book.StackValue(st), Stuff: coreview.ItemKey(book, st.Stuff),
+			Quality: int(st.Quality), Wear: st.Wear, Unclaimed: st.Unclaimed,
+			Reserved: free < st.Qty, GiftIndividual: trade.GiftIndividual(st),
+		})
+	}
+	slices.SortFunc(out, func(a, b behavior.TradeStackView) int { return cmp.Compare(a.ID, b.ID) })
+	return out
+}
+
 // tradeQuoteInput is the exact native input of the public quote. The item
 // book is frozen for a run. One bounded list may share the same input for
 // many different offers; no read opens a session or commits a settlement.
@@ -243,6 +365,72 @@ func quoteInput(g *game.Game, negotiator, trader entity.EntityID) (tradeQuoteInp
 		return tradeQuoteInput{}, false
 	}
 	return tradeQuoteInput{party: p, terms: game.S1TermsFor(g, negotiator, game.S1TradePartyF(&p)), book: game.S1SkillStateContent(game.S1Sk(g)).Items, goods: game.S1ColonyGoods(g, trader == 0)}, true
+}
+
+func quoteFromInput(in tradeQuoteInput, offer string, gift bool) (behavior.TradeQuote, bool) {
+	p := in.party
+	deltas, err := trade.DecodeOffer(in.book, offer)
+	if err != nil || gift && game.S1TradePartyF(&p) == nil {
+		return behavior.TradeQuote{Reject: game.ReasonOfferBroken}, true
+	}
+	terms := in.terms
+	if terms.Hostile {
+		return behavior.TradeQuote{}, false
+	}
+	if gift {
+		terms.Inspired = false
+	}
+	gd := in.goods
+	res, _, valid := trade.SettlePhysical(in.book, deltas, gd.Counts(), *game.S1TradePartyStock(&p), terms, gift, gd.Stacks())
+	if !valid {
+		return behavior.TradeQuote{Reject: game.ReasonOfferBroken}, true
+	}
+	q := behavior.TradeQuote{OK: res.OK(), Reject: res.Reject.String(), SilverCenti: res.SilverCenti, Silver: res.Silver, Goodwill: res.Goodwill}
+	for _, l := range res.Buy {
+		q.Buy = append(q.Buy, behavior.TradeCountView{Kind: in.book.Name(l.Kind), KindID: uint8(l.Kind), Qty: l.Qty})
+	}
+	for _, l := range res.Sell {
+		q.Sell = append(q.Sell, behavior.TradeCountView{Kind: in.book.Name(l.Kind), KindID: uint8(l.Kind), Qty: l.Qty})
+	}
+	return q, true
+}
+
+// The quote basis is a content fingerprint, not a signature. All of its
+// inputs are taken from the same native owner as quoteFromInput. A
+// continuation may compare it only with an authenticated earlier source
+// from the same world/lease/epoch and exact buyer/trader/gift tuple. The
+// final command must still revalidate the actual current quote and session.
+func tradeQuoteBasis(g *game.Game, buyer, trader entity.EntityID, gift bool, in tradeQuoteInput) string {
+	fields := tradeQuoteMarketFields(g, trader, gift, in)
+	fields["buyer"], fields["terms"] = buyer, in.terms
+	return tradeQuoteFingerprint("TQB1", fields)
+}
+
+// ReviewBasis represents all potential visible home-resident quote owners,
+// not just the requested window. Every buyer's native eligibility and actual
+// terms are captured from the same quote owner. It is independent of offer
+// and selected buyer, but deliberately not of trader, gift, or session.
+func tradeQuoteReviewBasis(g *game.Game, trader entity.EntityID, gift bool, in tradeQuoteInput) string {
+	type residentTerms struct {
+		ID       entity.EntityID
+		Eligible bool
+		Terms    trade.Terms
+	}
+	cohort := make([]residentTerms, 0, len(game.S1MapPawnIDs(game.S1CurrentMap(g))))
+	for _, id := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
+		if !visibleHomeResident(g, id) {
+			continue
+		}
+		row := residentTerms{ID: id}
+		if p, ok := quoteParty(g, id, trader); ok {
+			row.Eligible = true
+			row.Terms = game.S1TermsFor(g, id, game.S1TradePartyF(&p))
+		}
+		cohort = append(cohort, row)
+	}
+	fields := tradeQuoteMarketFields(g, trader, gift, in)
+	fields["cohort"] = cohort
+	return tradeQuoteFingerprint("TQC1", fields)
 }
 
 func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in tradeQuoteInput) map[string]any {

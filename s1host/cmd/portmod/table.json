@@ -408,7 +408,7 @@
 			"call": "{rimworld-go/internal/application/game}.S1AgeRate($r, $1)"
 		},
 		"Game.commsViewRead": {
-			"call": "$r.CommsView()"
+			"call": "behaviorCommsViewOK($r.CommsView())"
 		},
 		"observedStandingWalker": {
 			"call": "{@Game.standingWalker}($1, $2)"
@@ -538,6 +538,21 @@
 		},
 		"PawnFactsReadContext.opinionRows": {
 			"call": "{rimworld-go/api/internal/rosterread}.OpinionRows($1, $2)"
+		},
+		"domain/economy/trade.SettlePhysical": {
+			"call": "{rimworld-go/internal/domain/economy/trade}.SettlePhysical($1, $2, $3, $4, $5, $6, $7)"
+		},
+		"domain/economy/trade.GiftIndividual": {
+			"call": "{rimworld-go/internal/domain/economy/trade}.GiftIndividual($2)"
+		},
+		"tradeQuoteFingerprint": {
+			"call": "tradeQuoteFingerprint($1, $2)"
+		},
+		"application/game/behavior.CommsPreviewWitness.Preview": {
+			"call": "$r.Preview"
+		},
+		"application/game/behavior.TradeCommsReadModel.TradeStatus": {
+			"call": "$r.TradeStatus"
 		}
 	},
 	"split": {
