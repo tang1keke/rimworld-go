@@ -397,6 +397,147 @@
 		},
 		"Game.reachableSpot": {
 			"call": "{@Game.reachableSpot}($g, $1, $2, $3)"
+		},
+		"vetNeeded": {
+			"call": "{@Game.needsVet}($1, $3, $4, $5)"
+		},
+		"Game.animalAgeDays": {
+			"call": "($1).GrowthDays($2, {@Game.clock}($r).Calendar())"
+		},
+		"Game.biologicalRate": {
+			"call": "{rimworld-go/internal/application/game}.S1AgeRate($r, $1)"
+		},
+		"Game.commsViewRead": {
+			"call": "$r.CommsView()"
+		},
+		"observedStandingWalker": {
+			"call": "{@Game.standingWalker}($1, $2)"
+		},
+		"Game.needsTendingAt": {
+			"call": "{@Game.needsTending}($r, $1)"
+		},
+		"Game.forcedJobTarget": {
+			"call": "{@Game.forcedJob}($r, $1, $2, $3, $4, $5)"
+		},
+		"Game.roomViewsRequested": {
+			"call": "{@Game.roomViews}($r)"
+		},
+		"domain/world/mining.YieldAmount": {
+			"to": "domain/world/mining.Amount"
+		},
+		"reachableWorkSpot": {
+			"call": "{rimworld-go/internal/domain/ai/pathing}.ReachableSpot($3, $4, false, func(x, y int) bool { return $1(x, y) && $2(x, y) })"
+		},
+		"Game.opinionTermsWithRead": {
+			"call": "{@Game.opinionTermsWithKin}($r, $1, $2, $3, func() []{rimworld-go/internal/domain/pawn/social}.Kind { return $4.kinOf($1, $2) })"
+		},
+		"tradeGoods": {
+			"to": "application/game/store.TradeGoods"
+		},
+		"tradeGoods.counts": {
+			"call": "$r.Counts()"
+		},
+		"tradeGoods.stacks": {
+			"call": "$r.Stacks()"
+		},
+		"Game.tradeViewRead": {
+			"call": "$r.TradeView()"
+		},
+		"application/game/care.Care.CaptureBlock": {
+			"call": "{rimworld-go/internal/application/game/care}.S1CaptureWhy($r, $1, $2, true)"
+		},
+		"application/game/care.Care.CapturePlanBlock": {
+			"call": "{rimworld-go/internal/application/game/care}.S1CaptureWhy($r, $1, $2, false)"
+		},
+		"Game.nativeFatalGuard": {
+			"call": "fatalGuard($g, $1)"
+		},
+		"application/game/care.Feeding.Due": {
+			"call": "{rimworld-go/internal/application/game/care}.S1FeedingDue($r, $1)"
+		},
+		"application/game/care.Feeding.DueAt": {
+			"call": "{rimworld-go/internal/application/game/care}.S1FeedingDue($r, $1)"
+		},
+		"application/game/care.Doctor.PatientAssignmentEligible": {
+			"call": "{rimworld-go/internal/application/game/care}.S1WaitsForDoctor($r, $1)"
+		},
+		"application/game/combat.Gear.CurrentShieldStops": {
+			"call": "{rimworld-go/internal/application/game/combat}.S1ShieldStops($r, $1, $2)"
+		},
+		"application/game/combat.Strikes.AnimalFoe": {
+			"call": "{@application/game/combat.Strikes.foeID}($r, $1, $3)"
+		},
+		"application/game/combat.Strikes.downed": {
+			"to": "application/game/combat.Strikes.downedAt"
+		},
+		"application/game/combat.Sight.CoverAtReadOnly": {
+			"call": "{rimworld-go/internal/application/game}.S1CoverAt($g, $1, $2)"
+		},
+		"application/game/combat.Sight.ReadOnly": {
+			"call": "{rimworld-go/internal/application/game/combat}.S1ReadSight($r)"
+		},
+		"application/game/combat.Strikes.AttackObserver": {
+			"call": "{rimworld-go/api/internal/coreview}.NewAttackObserver($r, $1)"
+		},
+		"application/game/combat.Gear.reachForDef": {
+			"call": "$r.Reach($1, wk)"
+		},
+		"application/game/combat.animalNatural": {
+			"call": "{@application/game/combat.Strikes.natural}(s, id, $2)"
+		},
+		"application/game/combat.stockContact": {
+			"call": "{@application/game/combat.Strikes.melee}(s, id, $1, d, $2, $3, $4, $5)"
+		},
+		"application/game/craft.Bills.AppendObservationViews": {
+			"to": "application/game/craft.Bills.AppendViews"
+		},
+		"application/game/craft.Shop.ReadyRead": {
+			"call": "{rimworld-go/api/internal/coreview}.BillReady($r, func(id, bench {rimworld-go/internal/domain/sim/entity}.EntityID) bool { return workFoodBillPostponedRead(g, id, bench) })"
+		},
+		"application/game/craft.Shop.ReadyReadWithPostponed": {
+			"call": "{rimworld-go/api/internal/coreview}.BillReady($r, $1)"
+		},
+		"application/game/craft.Shop.ProspectiveRecipeReady": {
+			"call": "{rimworld-go/internal/application/game/craft}.S1RecipeReady($r, $1, $2, $3, ^$4, $5, $6)"
+		},
+		"application/game/industry.Mill.Planned": {
+			"call": "{rimworld-go/internal/application/game/industry}.S1MillOutput($r, $1, $2)"
+		},
+		"application/game/industry.FuelSpecOf": {
+			"call": "{rimworld-go/internal/application/game/industry}.FuelSpec($1.Kind)"
+		},
+		"application/game/sense.Wander.Available": {
+			"call": "{rimworld-go/internal/application/game/sense}.S1CanStroll($r, $1)"
+		},
+		"domain/building/construction.Building.SlotOf": {
+			"call": "{rimworld-go/internal/domain/building/construction}.BedSlot($r, $1)"
+		},
+		"domain/building/construction.Building.CanClaim": {
+			"call": "{rimworld-go/internal/domain/building/construction}.CanClaimBed($r, $1)"
+		},
+		"domain/building/construction.Building.Owner": {
+			"call": "{rimworld-go/internal/domain/building/construction}.BedOwner($r, $1)"
+		},
+		"domain/building/construction.Building.DeconstructWork": {
+			"call": "{rimworld-go/internal/domain/building/construction}.DeconstructTicks($r.Kind)"
+		},
+		"domain/economy/trade.StackValue": {
+			"call": "$1.StackValue($2)"
+		},
+		"Game.activeLetters": {
+			"call": "{rimworld-go/internal/application/game}.S1OpenLetters($r)"
+		},
+		"Game.liveJoinLetter": {
+			"call": "true"
+		},
+		"Game.observedMoveRate": {
+			"call": "{rimworld-go/internal/application/game}.S1MoveSpeed($g, $1)"
+		},
+		"application/game/store.Dispensers.Find": {
+			"call": "{rimworld-go/internal/application/game/store}.Paste{}.Find($3, $4, $5, $6)"
+		},
+		"PawnFactsReadContext.opinionRows": {
+			"call": "{rimworld-go/api/internal/rosterread}.OpinionRows($1, $2)"
 		}
 	},
 	"split": {
@@ -609,6 +750,9 @@
 		"*rimworld-go/internal/application/game/cellmarks.Set": "map[[2]int]bool"
 	},
 	"judged": {
+		"domain/world/mining.YieldAmount": "same: the core's own amount for a miner's yield",
+		"application/game/combat.Strikes.downed": "core: the question at a tick is the same one",
+		"application/game/craft.Bills.AppendObservationViews": "core: its own views, all of them at once",
 		"Game.fogged": "same: the fog test was moved into the method",
 		"Game.home": "same: first resident in roster order with a bed, then the landing spot",
 		"Game.haulDest": "core: no closed cells; slice 25 puts them into the area check",
@@ -906,8 +1050,25 @@
 		"^agingSalt$",
 		"^domain/economy/item\\.Stack\\.SetForbidden",
 		"^craft\\.Bills\\.(InvalidGuardedRows|invalidGuardCanRetire|EditStamp)",
-		"^combat\\.Strikes\\.AttackObserver$",
 		"^combat\\.Sight\\.refreshChunks$",
-		"^fillAnimalPresentationMotion$"
-	]
+		"^fillAnimalPresentationMotion$",
+		"^combat\\.AttackObserver\\.ObserveAttack$",
+		"^tacticalProbeHost\\.PackedCells$",
+		"^(opinionRows(Cache|Entry)|detachOpinionRows|boolWord)$",
+		"^PawnFactsReadContext\\.(prepareOpinionRows|opinionRowsKey)$",
+		"^domain/pawn/social\\.Ancestry\\.AppendKey$",
+		"^store\\.(Dispensers|dispenserKey|only)",
+		"^combat\\.(Sight\\.(chunkFresh|chunkVersion|ChunkSourceKey)|Doors\\.SightKey)$",
+		"^Game\\.(tacticalCellKey|joinCandidate|exactSupplyJob|nearestFreeMatching|tradeJobTarget)$",
+		"^(exactSupplyRequested|joinDeadline|effectiveJoinDeadline)$",
+		"^moveOrderCellRefusal$",
+		"^observedTradePod$",
+		"^careBeds\\.ShelteredSleepCell$",
+		"^Game\\.safeThermalCell$",
+		"^behaviorSafeSleepDemand$",
+		"^raid\\.ShipParts\\.BlightsDuringGrow$"
+	],
+	"unknown": {
+		"nativeObsSafeSleep": "where a cell is safe to sleep: with the PR on cold and heat"
+	}
 }

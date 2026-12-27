@@ -17,11 +17,9 @@ import (
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/pawngen"
-	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
 	"rimworld-go/pkg/behavior"
-	"rimworld-go/pkg/mathx"
 )
 
 func BehaviorMapRequest(r maps.Request) behavior.MapRequest {
@@ -88,8 +86,6 @@ func BehaviorCaravanState(state caravan.State) string {
 // factionView is one faction row (game/factionview).
 func FactionView(f faction.Faction) game.FactionView { return factionview.Of(f) }
 
-func Manhattan(ax, ay, bx, by int) int { return mathx.Abs(ax-bx) + mathx.Abs(ay-by) }
-
 // bioName is what a bio is called on the map: the nickname, else the
 // first name.
 func BioName(p pawngen.Pawn) string {
@@ -98,10 +94,6 @@ func BioName(p pawngen.Pawn) string {
 	}
 	return p.First
 }
-
-// tradeWait is how long a negotiator or radio operator stands at the
-// trader or console before the session opens.
-const TradeWait = 60
 
 func TradeCountViews(b item.Book, counts map[item.Kind]int) []behavior.TradeCountView {
 	out := make([]behavior.TradeCountView, 0, len(counts))
@@ -128,7 +120,7 @@ func TradeStockView(b item.Book, stock trade.Stock) behavior.TradeStockView {
 			stack := lot.Stack
 			lineView.Lots = append(lineView.Lots, behavior.TradeStockLotView{
 				ID: lot.ID, Kind: b.Name(stack.Kind), KindID: uint8(stack.Kind), Building: BuildingKey(stack.Building), BuildingID: stack.Building,
-				Qty: stack.Qty, UnitValue: StackValue(b, stack),
+				Qty: stack.Qty, UnitValue: b.StackValue(stack),
 				Stuff: ItemKey(b, stack.Stuff), Quality: int(stack.Quality), Wear: stack.Wear,
 				Apparel: TradeApparelView(b, stack),
 			})
@@ -179,31 +171,4 @@ func MemberIDs(ids []entity.EntityID) []uint64 {
 		out[i] = uint64(id)
 	}
 	return out
-}
-
-// joinOfferWait: a stranger who asked waits this long for an answer.
-const JoinOfferWait = clock.TicksPerDay
-
-// Owner is the first claimant that is not id (for "owned by" reasons).
-func BuildingOwner(b construction.Building, id uint64) uint64 {
-	if b.Claimant != 0 && b.Claimant != id {
-		return b.Claimant
-	}
-	if b.Claimant2 != id {
-		return b.Claimant2
-	}
-	return 0
-}
-
-// StackValue is a physical stack's market value using the run's item book.
-// Core items retain their material, quality and HP modifiers; plugin kinds
-// use their book-defined value (plugins have no core physical modifiers).
-func StackValue(b item.Book, st item.Stack) int {
-	if int(st.Kind) >= b.Len() {
-		return 0
-	}
-	if b.Plugin(st.Kind) {
-		return b.Value(st.Kind)
-	}
-	return item.StackValue(st)
 }

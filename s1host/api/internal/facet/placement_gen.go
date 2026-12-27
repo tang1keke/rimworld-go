@@ -223,61 +223,6 @@ func powerPlanWitness(g *game.Game, r behavior.PowerPlanRequest) behavior.PowerP
 	return row
 }
 
-// behaviorSafeSleepDemand counts independent, reachable sheltered sleeping
-// slots, honoring ownership and allowed areas. Temperature is reported
-// separately: a cold intact bedroom needs heating, not a duplicate house.
-// The caller uses the native read-only room projection.
-func behaviorSafeSleepDemand(g *game.Game) (residents []uint64, shelterDeficit, safeDeficit int) {
-	for _, id := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
-		src := observationPawnSource(g, game.S1CurrentMap(g), id)
-		vital, ok := game.S1Vital(g).Get(id)
-		if !ok {
-			continue
-		}
-		member := operationalMembershipSource(g, game.S1CurrentMap(g), id, src, &vital)
-		if member.present && member.alive && member.colonist && !member.visitor && !member.prisoner {
-			residents = append(residents, uint64(id))
-		}
-	}
-	type slot struct {
-		x, y, bx, by int
-		owner        uint64
-	}
-	var slots []slot
-	beds := (*game.S1NewCareBedsG(g))
-	for _, bid := range game.S1MapBldgIDs(game.S1CurrentMap(g)) {
-		b, ok := game.S1MapBldgs(game.S1CurrentMap(g)).Get(bid)
-		if !ok || !b.Kind.Sleeps() || b.Medical || b.ForPrisoners || b.Forbidden || b.Ruin || b.Ancient || b.Hostile || b.Deconstruct || b.Uninstall {
-			continue
-		}
-		owners := [2]uint64{b.Claimant, b.Claimant2}
-		for i := 0; i < b.Kind.Sleepers(); i++ {
-			x, y := construction.SleepCell(b.Kind, b.Facing, b.X, b.Y, i)
-			if careBedsShelteredSleepCell(beds, x, y) {
-				slots = append(slots, slot{x, y, b.X, b.Y, owners[i]})
-			}
-		}
-	}
-	// Match each resident to at most one slot, including both halves of
-	// a double bed. An augmenting path avoids a flexible resident taking
-	// the only slot accessible to a restricted resident.
-	sheltered := make([][]int, len(residents))
-	safe := make([][]int, len(residents))
-	for i, raw := range residents {
-		id := entity.EntityID(raw)
-		for j, s := range slots {
-			if s.owner != 0 && s.owner != raw || !game.S1AreaAllows(g, id, s.bx, s.by) || !game.S1AreaAllows(g, id, s.x, s.y) || !game.S1Reachable(g, id, s.x, s.y) {
-				continue
-			}
-			sheltered[i] = append(sheltered[i], j)
-			if safeThermalCell(g, id, s.x, s.y) && !false {
-				safe[i] = append(safe[i], j)
-			}
-		}
-	}
-	return residents, len(residents) - matchedSleepSlots(sheltered, len(slots)), len(residents) - matchedSleepSlots(safe, len(slots))
-}
-
 func matchedSleepSlots(edges [][]int, slots int) int {
 	owners := make([]int, slots)
 	seen := make([]int, slots)
@@ -335,13 +280,29 @@ func BehaviorBurialDestination(g *game.Game, worker, corpse uint64) (grave uint6
 	return uint64(dest), x, y, ok
 }
 
-func careBedsShelteredSleepCell(h game.S1CareBeds, x, y int) bool {
-	room := game.S1RoomAt(game.S1CareBedsG(&h), x, y)
-	return game.S1RoofAt(game.S1CareBedsG(&h), x, y).Roofed() && room >= 0 && !game.S1MapThermo(game.S1CurrentMap(game.S1CareBedsG(&h))).PsychOutdoors(room)
+// The native observation and its reader share the original immutable
+// CellCache projection. Only the public detached result copies it.
+func behaviorTacticalCellsShared(g *game.Game) (out behavior.TacticalCellsPage) {
+	read := func() {
+		host := tacticalProbeSourceHost(g)
+		w, h := host.key.Width, host.key.Height
+		cells := host.packedCellsShared(w, h)
+		ok := len(cells.Flags) == w*h
+		out = behavior.TacticalCellsPage{Map: game.S1MapId(game.S1CurrentMap(g)), Tick: uint64(game.S1Clock(g).Now()), Width: w, Height: h, SourceKnown: ok, Cells: cells}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return
 }
 
-func safeThermalCell(g *game.Game, id entity.EntityID, x, y int) bool {
-	return game.S1BandsOf(g, id).Comfortable(int(game.S1TemperatureAt(g, x, y))) && !game.S1FireNear(g, x, y, 1)
+// Placement evaluates exact walkable approach cells itself. The general
+// reachable-work-spot dilation is not one of its inputs. This private page
+// is never exposed as a complete tactical work page.
+func placementAccessMasks(g *game.Game) behavior.TacticalAccessPage {
+	return tacticalAccessMasks(g, true, false, nil, false, nil, nil)
 }
 
 var nativeObsPlacementSelection = nativeObservationFamily(modapi.ObservationFacetCurrentPlacementFacts, "Build")
@@ -395,8 +356,6 @@ var nativeObsOptions = nativeObservationFamily(modapi.ObservationFacetConstructi
 var nativeObsBedDemandSelection = nativeObservationFamily(modapi.ObservationFacetBedDemand, "Protected")
 
 var nativeObsBedDemand = nativeObservationFamily(modapi.ObservationFacetBedDemand, "Demand")
-
-var nativeObsSafeSleep = nativeObservationFamily(modapi.ObservationFacetBedDemand, "SafeSleepDeficit")
 
 var nativeObsStorageSelection = nativeObservationFamily(modapi.ObservationFacetStorageDestinations, "Pawn")
 

@@ -12,6 +12,7 @@ import (
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/workfacts"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/postpone"
 	"rimworld-go/internal/domain/ai/job"
@@ -30,6 +31,12 @@ import (
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 )
+
+// BehaviorHostilePawn is the same public hostile pawn classification
+// used by the environment source, without changing renderer identity.
+func BehaviorHostilePawn(g *game.Game, p game.PawnView) bool {
+	return p.Status != "dead" && (p.Hostile || localMentalThreat(g, p.ID))
+}
 
 // RecipeBook is the run's frozen recipe book (core's plus the enabled plugins').
 func RecipeBook(g *game.Game) recipe.Book { return game.S1Craft(g).Bills.Book() }
@@ -229,9 +236,9 @@ func observationWorkFoodCareRows(g *game.Game, m *game.S1MapState, ids []entity.
 				continue
 			}
 			d := nativeWorkFoodPawnContribution(workfacts.PawnInput{
-				Alive: true, NeedsTending: needsTendingAt(g, id, now),
+				Alive: true, NeedsTending: game.S1NeedsTending(g, id),
 				Operations: len(game.S1OperationsOf(g, id)),
-				FeedDue:    game.S1MapPositions(current).Has(id) && coreview.FeedingDueAt(game.S1Care(g).Feed, id, now),
+				FeedDue:    game.S1MapPositions(current).Has(id) && care.S1FeedingDue(game.S1Care(g).Feed, id),
 			})
 			out.Tending += d.Tending
 			out.PawnDoctor += d.PawnDoctor
@@ -487,6 +494,26 @@ func observationWorkFoodReadyMask(g *game.Game, m *game.S1MapState, id entity.En
 func workFoodBillPostponedRead(g *game.Game, pawn, bench entity.EntityID) bool {
 	v, ok := game.S1MapPostponed(game.S1CurrentMap(g)).Store.Get(postpone.Key{Pawn: pawn, Kind: job.Bill, Target: bench})
 	return ok && uint64(game.S1Clock(g).Now()) < v.Until && !(v.Unreach && game.S1MapPostponed(game.S1CurrentMap(g)).Rev != game.S1MapGrid(game.S1CurrentMap(g)).Version())
+}
+
+// Full exposes a boolean, not the writer's ready-worker count. Stop after
+// the first actual eligible worker whose unchanged Shop predicate succeeds.
+func observationWorkFoodAnyReady(g *game.Game, m *game.S1MapState) (found bool) {
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	readBehaviorConstructionRooms(g, func() {
+		ready := coreview.BillReady(game.S1Craft(g).Shop, func(a0 entity.EntityID, a1 entity.EntityID) bool { return workFoodBillPostponedRead(g, a0, a1) })
+		for _, ids := range [][]entity.EntityID{game.S1MapPawnIDs(m), game.S1MapRaiderIDs(m)} {
+			for _, id := range ids {
+				if mask := observationWorkFoodReadyMask(g, m, id); mask != 0 && ready(id, mask) {
+					found = true
+					return
+				}
+			}
+		}
+	})
+	return
 }
 
 func nativeObservationWorkFoodProductionAggregateMask(a *nativeObservationWorkFoodProduction, facet modapi.FacetID) modapi.FamilyMask {

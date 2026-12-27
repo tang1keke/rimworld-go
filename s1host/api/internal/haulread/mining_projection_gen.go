@@ -8,9 +8,9 @@ package haulread
 import (
 	"slices"
 
-	"rimworld-go/api/internal/coreview"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/geology"
+	"rimworld-go/internal/domain/world/mining"
 	"rimworld-go/internal/domain/world/roof"
 	"rimworld-go/pkg/behavior"
 )
@@ -91,7 +91,7 @@ func MiningProjection(w, h, hx, hy int, distances []int, reachable []uint8, pawn
 func MiningWorkerYield(id entity.EntityID, ores []behavior.MiningOreYield, source MiningYieldSource) behavior.MiningWorkerYield {
 	out := behavior.MiningWorkerYield{Pawn: uint64(id), YieldPermil: source.Yield(id), OreYields: make([]behavior.MiningPawnOreYield, 0, len(ores))}
 	for _, ore := range ores {
-		out.OreYields = append(out.OreYields, behavior.MiningPawnOreYield{Ore: ore.Ore, Count: coreview.YieldAmount(ore.ScaledCount, out.YieldPermil)})
+		out.OreYields = append(out.OreYields, behavior.MiningPawnOreYield{Ore: ore.Ore, Count: mining.Amount(ore.ScaledCount, out.YieldPermil)})
 	}
 	return out
 }

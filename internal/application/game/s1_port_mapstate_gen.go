@@ -7,9 +7,9 @@ package game
 
 import (
 	"rimworld-go/internal/application/game/animalstate"
+	gameaqua "rimworld-go/internal/application/game/aqua"
 	"rimworld-go/internal/application/game/combat"
 	gameraid "rimworld-go/internal/application/game/raid"
-	"rimworld-go/internal/application/game/thermo"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/reservation"
 	"rimworld-go/internal/domain/building/construction"
@@ -108,9 +108,9 @@ func S1MapStacks(v *mapState) *component.Store[item.Stack] { return v.stacks }
 
 func S1MapStructVer(v *mapState) uint64 { return v.structVer }
 
-func S1MapTerr(v *mapState) *terrain.Map { return &v.terr }
+func S1MapTanks(v *mapState) *gameaqua.Tanks { return v.tanks }
 
-func S1MapThermo(v *mapState) *thermo.Model { return v.thermo }
+func S1MapTerr(v *mapState) *terrain.Map { return &v.terr }
 
 func S1MapTile(v *mapState) int { return v.tile }
 
