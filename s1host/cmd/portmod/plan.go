@@ -411,7 +411,13 @@ func (p *port) closure(g group) (map[*decl]bool, error) {
 						continue
 					}
 					for _, n := range f.Decls {
-						if !p.leftOut(p.old.t.pkgs[path], n) {
+						if g, ok := n.(*ast.GenDecl); ok {
+							for _, s := range g.Specs {
+								if !p.specLeftOut(path, s) {
+									queue = append(queue, p.follow(p.old.t.pkgs[path], s, nil)...)
+								}
+							}
+						} else if !p.leftOut(p.old.t.pkgs[path], n) {
 							queue = append(queue, p.follow(p.old.t.pkgs[path], n, nil)...)
 						}
 					}

@@ -21,6 +21,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -349,7 +350,7 @@ func (p *port) needs(f *ast.File, name string) {
 	})
 }
 
-// handFiles are the package's files that no run has written.
+// handFiles are the files of a default build that no run has written.
 func handFiles(dir string) ([]string, error) {
 	names, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
@@ -361,7 +362,11 @@ func handFiles(dir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !strings.HasSuffix(n, "_test.go") && !strings.Contains(string(b), header) {
+		built, err := build.Default.MatchFile(dir, filepath.Base(n))
+		if err != nil {
+			return nil, err
+		}
+		if built && !strings.HasSuffix(n, "_test.go") && !strings.Contains(string(b), header) {
 			out = append(out, n)
 		}
 	}
@@ -526,7 +531,21 @@ func (p *port) generate() (map[string]*written, error) {
 
 // leftOut: n does not move with its package.
 func (p *port) leftOut(q *pkg, n ast.Decl) bool {
+	if g, ok := n.(*ast.GenDecl); ok {
+		return len(g.Specs) > 0 && !slices.ContainsFunc(g.Specs, func(s ast.Spec) bool {
+			return !p.specLeftOut(q.path, s)
+		})
+	}
 	return p.namesByHand(q.path, declNames(n)) || p.c.Leave[declKey(q, n)] != ""
+}
+
+// specLeftOut: one spec of a moved package does not move.
+func (p *port) specLeftOut(path string, s ast.Spec) bool {
+	names := specNames(s)
+	hand := p.hand[p.c.Packages[path].To]
+	return len(names) > 0 && !slices.ContainsFunc(names, func(n string) bool {
+		return !hand[n] && p.c.Leave[path+"."+n] == ""
+	})
 }
 
 // namesByHand: all names are written by hand in the package that path moves to.
@@ -569,7 +588,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 				w.skip = map[ast.Node]bool{}
 				var kids []ast.Node
 				for _, s := range n.Specs {
-					w.skip[s] = p.namesByHand(path, specNames(s))
+					w.skip[s] = p.specLeftOut(path, s)
 					kids = append(kids, s)
 				}
 				body.WriteString(w.join(n.TokPos, n.End(), kids) + "\n\n")

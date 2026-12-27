@@ -85,10 +85,7 @@
 		},
 		"rimworld-go/internal/adapters/outbound/wasmhost": {
 			"to": "rimworld-go/api/internal/wasm",
-			"move": true,
-			"files": [
-				"^(abi|commands_v2|config|doc|event|host|imports|lifecycle|loader|mod_command|observation|prepared_asset|provider|query|savecopy|state|stats)"
-			]
+			"move": true
 		},
 		"rimworld-go/internal/adapters/outbound/wasmhost/wasmrewrite": {
 			"to": "rimworld-go/api/internal/wasm/wasmrewrite",
@@ -96,7 +93,10 @@
 		},
 		"rimworld-go/pkg/wasmhost": {
 			"to": "rimworld-go/api/wasmhost",
-			"move": true
+			"move": true,
+			"files": [
+				"^(host|fleet)\\.go$"
+			]
 		},
 		"rimworld-go/api/headless": {
 			"to": "rimworld-go/api/headless",
@@ -844,7 +844,15 @@
 		"application/behaviorhost.nativeReadView.loadMaps": "the new host has its own",
 		"application/behaviorhost.nativeReadView.valid": "the new host has its own",
 		"application/behaviorhost.nativeReadView.withMap": "the new host has its own",
-		"application/behaviorhost.originalItemValue": "the new host has its own"
+		"application/behaviorhost.originalItemValue": "the new host has its own",
+		"rimworld-go/pkg/wasmhost.Select": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Select": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.NewColony": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.Load": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.installOrderedScripts": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.Close": "no caller; headless selects",
+		"rimworld-go/pkg/wasmhost.Selection": "no caller; headless selects"
 	},
 	"groups": [
 		{
@@ -1028,7 +1036,8 @@
 			"roots": [
 				"package:rimworld-go/internal/adapters/outbound/wasmhost",
 				"package:rimworld-go/internal/adapters/outbound/wasmhost/wasmtest",
-				"package:rimworld-go/internal/adapters/outbound/wasmhost/wasmrewrite"
+				"package:rimworld-go/internal/adapters/outbound/wasmhost/wasmrewrite",
+				"package:rimworld-go/pkg/wasmhost"
 			]
 		},
 		{
@@ -1364,7 +1373,8 @@
 		"^Game\\.safeThermalCell$",
 		"^behaviorSafeSleepDemand$",
 		"^raid\\.ShipParts\\.BlightsDuringGrow$",
-		"^application/behaviorhost\\."
+		"^application/behaviorhost\\.",
+		"^rimworld-go/pkg/wasmhost\\."
 	],
 	"renumbered": [
 		"^domain/sim/command\\."
