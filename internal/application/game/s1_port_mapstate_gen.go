@@ -6,6 +6,10 @@
 package game
 
 import (
+	"rimworld-go/internal/application/game/animalstate"
+	"rimworld-go/internal/application/game/combat"
+	gameraid "rimworld-go/internal/application/game/raid"
+	"rimworld-go/internal/application/game/thermo"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/reservation"
 	"rimworld-go/internal/domain/building/construction"
@@ -13,8 +17,32 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
+	"rimworld-go/internal/domain/world/area"
+	"rimworld-go/internal/domain/world/biome"
+	"rimworld-go/internal/domain/world/geology"
 	"rimworld-go/internal/domain/world/grid"
+	"rimworld-go/internal/domain/world/plant"
+	"rimworld-go/internal/domain/world/temperature"
+	"rimworld-go/internal/domain/world/terrain"
 )
+
+func S1MapAnimalIDs(v *mapState) []entity.EntityID { return v.animalIDs }
+
+func S1MapAnimals(v *mapState) *animalstate.Registry { return v.animals }
+
+func S1MapAreas(v *mapState) *area.Set { return v.areas }
+
+func S1MapBiome(v *mapState) biome.ID { return v.biome }
+
+func S1MapBldgIDs(v *mapState) []entity.EntityID { return v.bldgIDs }
+
+func S1MapBldgs(v *mapState) *component.Store[construction.Building] { return v.bldgs }
+
+func S1MapBr(v *mapState) *bridgeState { return &v.br }
+
+func S1MapClimate(v *mapState) *temperature.Climate { return &v.climate }
+
+func S1MapCombat(v *mapState) *combat.Combat { return v.combat }
 
 func S1MapFilth(v *mapState) *filthState { return &v.filth }
 
@@ -25,6 +53,10 @@ func S1MapFog(v *mapState) *fogState { return &v.fog }
 func S1MapFrameIDs(v *mapState) []entity.EntityID { return v.frameIDs }
 
 func S1MapFrames(v *mapState) *component.Store[construction.Frame] { return v.frames }
+
+func S1MapGeo(v *mapState) *geology.Map { return &v.geo }
+
+func S1MapGrass(v *mapState) *grassState { return &v.grass }
 
 func S1MapGrid(v *mapState) *grid.Grid { return v.grid }
 
@@ -40,16 +72,46 @@ func S1MapItemIDs(v *mapState) []entity.EntityID { return v.itemIDs }
 
 func S1MapJobs(v *mapState) *component.Store[job.Record] { return v.jobs }
 
+func S1MapMines(v *mapState) map[[2]int]bool { return v.mines }
+
 func S1MapPawnIDs(v *mapState) []entity.EntityID { return v.pawnIDs }
+
+func S1MapPlantIDs(v *mapState) []entity.EntityID { return v.plantIDs }
+
+func S1MapPlants(v *mapState) *component.Store[plant.Plant] { return v.plants }
 
 func S1MapPositions(v *mapState) *component.Store[Position] { return v.positions }
 
+func S1MapPostponed(v *mapState) *postState { return &v.postponed }
+
+func S1MapPw(v *mapState) *powerState { return v.pw }
+
+func S1MapRaid(v *mapState) *gameraid.Raid { return v.raid }
+
+func S1MapRaidGroups(v *mapState) []gameraid.Group { return v.raidGroups }
+
 func S1MapRaiderIDs(v *mapState) []entity.EntityID { return v.raiderIDs }
 
+func S1MapRaiders(v *mapState) map[entity.EntityID]gameraid.Raider { return v.raiders }
+
+func S1MapRegs(v *mapState) *regionState { return &v.regs }
+
 func S1MapReserve(v *mapState) *reservation.Table { return v.reserve }
+
+func S1MapRoomDirty(v *mapState) bool { return v.roomDirty }
+
+func S1MapRoomGrid(v *mapState) []int { return v.roomGrid }
+
+func S1MapRooms(v *mapState) []roomStats { return v.rooms }
 
 func S1MapStacks(v *mapState) *component.Store[item.Stack] { return v.stacks }
 
 func S1MapStructVer(v *mapState) uint64 { return v.structVer }
+
+func S1MapTerr(v *mapState) *terrain.Map { return &v.terr }
+
+func S1MapThermo(v *mapState) *thermo.Model { return v.thermo }
+
+func S1MapTile(v *mapState) int { return v.tile }
 
 func S1MapZones(v *mapState) *zone.Map { return v.zones }

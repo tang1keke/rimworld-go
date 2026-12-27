@@ -16,3 +16,7 @@ func S1PartOwner(v *part) entity.EntityID { return v.owner }
 func S1TableCounts(v *Table) map[entity.EntityID][]part { return v.counts }
 
 func S1TableEntityOwner(v *Table) map[entity.EntityID]entity.EntityID { return v.entityOwner }
+
+func S1TableOwnedEnt(v *Table) map[entity.EntityID][]entity.EntityID { return v.ownedEnt }
+
+func S1TableOwnedTile(v *Table) map[entity.EntityID][]tile { return v.ownedTile }
