@@ -111,6 +111,8 @@ func S1BuildLocked(v *Game, a0 construction.Kind) bool { return v.buildLocked(a0
 
 func S1BuildingCells(v *Game, a0 ...construction.Kind) tileSet { return v.buildingCells(a0...) }
 
+func S1Burning(v *Game, a0 entity.EntityID, a1 construction.Building) bool { return v.burning(a0, a1) }
+
 func S1CanPlaceStuffAt(v *Game, a0 construction.Kind, a1 item.Kind, a2 construction.Facing, a3 int, a4 int) (bool, string) {
 	return v.canPlaceStuffAt(a0, a1, a2, a3, a4)
 }
@@ -141,6 +143,8 @@ func S1ConsoleUsable(v *Game, a0 entity.EntityID) bool { return v.consoleUsable(
 
 func S1Craft(v *Game) *craft.Craft { return v.craft }
 
+func S1Cremating(v *Game, a0 entity.EntityID) bool { return v.cremating(a0) }
+
 func S1CurrentMap(v *Game) *mapState { return v.mapState }
 
 func S1DiffYield(v *Game, a0 int, a1 int) int { return v.diffYield(a0, a1) }
@@ -169,6 +173,10 @@ func S1FriendOf(v *Game, a0 entity.EntityID, a1 entity.EntityID) bool { return v
 
 func S1Fuel(v *Game) map[entity.EntityID]int { return v.fuel }
 
+func S1FuelPct(v *Game, a0 entity.EntityID, a1 construction.Building) (int, bool) {
+	return v.fuelPct(a0, a1)
+}
+
 func S1GenOutput(v *Game, a0 entity.EntityID) int { return v.genOutput(a0) }
 
 func S1GraveFilled(v *Game, a0 entity.EntityID) bool { return v.graveFilled(a0) }
@@ -176,6 +184,8 @@ func S1GraveFilled(v *Game, a0 entity.EntityID) bool { return v.graveFilled(a0) 
 func S1GraveFor(v *Game, a0 entity.EntityID, a1 item.Stack) (entity.EntityID, int, int, bool) {
 	return v.graveFor(a0, a1)
 }
+
+func S1Graves(v *Game) map[entity.EntityID]graveRec { return v.graves }
 
 func S1GrowingSeason(v *Game, a0 int, a1 int) bool { return v.growingSeason(a0, a1) }
 
@@ -198,6 +208,8 @@ func S1InArea(v *Game, a0 entity.EntityID, a1 int, a2 int) bool { return v.inAre
 func S1InHome(v *Game, a0 int) bool { return v.inHome(a0) }
 
 func S1InMatchingStockpile(v *Game, a0 item.Stack) bool { return v.inMatchingStockpile(a0) }
+
+func S1InPenCells(v *Game, a0 *penCache, a1 int, a2 int) bool { return v.inPenCells(a0, a1, a2) }
 
 func S1IncapableWork(v *Game, a0 entity.EntityID) work.Mask { return v.incapableWork(a0) }
 
@@ -293,9 +305,23 @@ func S1PathToVia(v *Game, a0 entity.EntityID, a1 int, a2 int, a3 bool) ([]pathin
 	return v.pathToVia(a0, a1, a2, a3)
 }
 
+func S1PenFood(v *Game, a0 entity.EntityID, a1 *penCache, a2 []entity.EntityID) (int, int, int) {
+	return v.penFood(a0, a1, a2)
+}
+
 func S1PenHerds(v *Game) map[entity.EntityID][]entity.EntityID { return v.penHerds() }
 
+func S1PenIndex(v *Game, a0 entity.EntityID) int { return v.penIndex(a0) }
+
+func S1PenName(v *Game, a0 entity.EntityID) string { return v.penName(a0) }
+
 func S1PenRegion(v *Game, a0 entity.EntityID) *penCache { return v.penRegion(a0) }
+
+func S1PenSettings(v *Game, a0 entity.EntityID) mapview.PenSettings { return v.penSettings(a0) }
+
+func S1PenTroughs(v *Game, a0 entity.EntityID, a1 *penCache) []entity.EntityID {
+	return v.penTroughs(a0, a1)
+}
 
 func S1People(v *Game) *peopleRegistry { return v.people }
 
@@ -436,6 +462,12 @@ func S1Trade(v *Game) *tradeState { return &v.trade }
 func S1TraderOpen(v *Game, a0 entity.EntityID) bool { return v.traderOpen(a0) }
 
 func S1TroughFill(v *Game, a0 entity.EntityID) int { return v.troughFill(a0) }
+
+func S1TroughMarker(v *Game, a0 construction.Building) (entity.EntityID, *penCache) {
+	return v.troughMarker(a0)
+}
+
+func S1Troughs(v *Game) map[entity.EntityID]troughState { return v.troughs }
 
 func S1UnderSky(v *Game, a0 int, a1 int) bool { return v.underSky(a0, a1) }
 

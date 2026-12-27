@@ -6,10 +6,17 @@
 package craft
 
 import (
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
+func S1BillJob(a0 job.Kind) bool { return billJob(a0) }
+
+func S1BillOf(a0 job.Record, a1 []recipe.Bill) int { return billOf(a0, a1) }
+
 func S1BillsBook(v *Bills) *recipe.Book { return &v.book }
+
+func S1BillsH(v *Bills) Host { return v.h }
 
 func S1BillsList(v *Bills) map[entity.EntityID][]recipe.Bill { return v.list }
