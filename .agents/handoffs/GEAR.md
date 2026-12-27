@@ -59,3 +59,10 @@ Apparel policies, Assign window · 2026-11-06 · 7ce3e33d4
 - Changed (`ebiten/windows`, OUT-001…005; no sim change, no hash impact): Assign Apparel column: click cycles the policy, drag down paints (`paintOutfit`); columns laid out by `newAssignCols` (Name/Drugs/Medical narrower; Food policies and Manage areas moved to the default-care row). "Clear forced" button per row, disabled with a reason when nothing is forced.
 - Changed: editor (`apparel_policy_editor.go`) from the Apparel header: policy list with New/Copy/Delete (disabled for default and last, with reason), rename, "default for new colonists" check, kinds tree + materials list, HP and quality low/high sliders, tainted check. Range sliders keep a draft, send one command on release, hold a sent value 90 frames. `deps.go`: `outfit *outfitState` on `Set`.
 - Open: `TestEveryInputActionHasAJourney` still failed for ConsumeFromPack, DropGear, SetApparelForced at the time (GEAR-1 work, since covered by `journey_gear_test.go`).
+
+## GEAR-3-apparel-upgrade
+Worn garments upgraded within a kind · 2026-12-20 · this commit
+- Changed (PLAY-017, OUT-005): a colonist whose outfit already fits the weather trades a worn piece for the nearest free, allowed, reachable garment of the same kind that grades at least one quality level better, or much better in condition (wiki: Apparel policies). `Dresser.Check` falls back to `Dresser.Upgrade` when the weather plan finds nothing to change. Forced slots and slots in `Cool` keep their piece.
+- Decisions: grade = quality level × 100 + HP %, unrolled quality as Normal; margin 60 (our tuning). The stock scan is skipped when the apparel index holds no kind the colonist wears.
+- Tests: `TestDressUpgradesToBetterQualitySameKind`: an equal piece is ignored, the better one goes on, no further swap for 3000 ticks. `TestDressUpgradeWaitsForCooldownWhenFreezing`: urgent exposure does not cut the cooldown short for an upgrade.
+- Boxes: checklist **Apparel policy** stays [x], text adds the same-kind upgrade.

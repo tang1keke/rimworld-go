@@ -11,6 +11,7 @@ import (
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/economy/quality"
 	"rimworld-go/internal/domain/pawn/exposure"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
@@ -288,12 +289,76 @@ func (d Dresser) Dress(id entity.EntityID) bool {
 }
 
 // Check changes colonist id into a better outfit before it looks for
-// work (PLAY-017); true when it set off for a garment.
+// work (PLAY-017); true when it set off for a garment. With the outfit
+// already right for the weather it swaps a worn piece for a clearly
+// better one of the same kind (Upgrade); so it does when the optimistic
+// plan promised a change the full one cannot make.
 func (d Dresser) Check(id entity.EntityID) bool {
-	if _, ok := d.Plan(id, false); !ok {
-		return false
+	if _, ok := d.Plan(id, false); ok && d.Dress(id) {
+		return true
 	}
-	return d.Dress(id)
+	return d.Upgrade(id)
+}
+
+// grade orders garments of one kind: quality level first, then hit
+// points left in percent. Unrolled quality reads as Normal.
+func grade(q uint8, hp, maxHP int) int {
+	l, ok := quality.FromStored(q)
+	if !ok {
+		l = quality.Default
+	}
+	pct := 100
+	if maxHP > 0 {
+		pct = max(0, hp) * 100 / maxHP
+	}
+	return int(l)*100 + pct
+}
+
+// upgradeMargin: one quality level, or a worn-out piece replaced by a
+// sound one of the same quality (original tuning).
+const upgradeMargin = 60
+
+// Upgrade sets colonist id off for the nearest free, allowed garment of a
+// kind it already wears that grades at least upgradeMargin better
+// (wiki: Apparel policies: colonists swap worn clothes for better quality and
+// condition). The player's forced pieces and slots in their cooldown
+// stay. True when it set off.
+func (d Dresser) Upgrade(id entity.EntityID) bool {
+	cur := d.r.Wardrobe.Worn(id)
+	if cur.Naked() || !slices.ContainsFunc(d.Kinds(), func(k item.Kind) bool { return cur.Kind(k.Slot()) == k }) {
+		return false // nothing of a kind it wears lies about: skip the scan
+	}
+	locked := d.locked(id, cur)
+	p := d.policy(id)
+	px, py := d.r.Walks.Pos(id)
+	var pick entity.EntityID
+	var pickX, pickY, pickWalk int
+	for _, sid := range d.Stock(true) {
+		sp := d.r.Stock.Stack(sid)
+		if sp == nil || sp.Qty <= 0 || sp.Carrier != 0 || sp.Forbidden || !p.Takes(*sp) {
+			continue
+		}
+		s := sp.Kind.Slot()
+		worn := cur.On[s]
+		if locked[s] || worn.Kind != sp.Kind || grade(sp.Quality, sp.HP(), sp.MaxHP()) < grade(worn.Quality, worn.HP(), worn.MaxHP())+upgradeMargin {
+			continue
+		}
+		if d.Cooling(id, s) { // locked frees it for a freezing or sweltering colonist
+			continue
+		}
+		dist := pathing.Dist(px, py, sp.X, sp.Y)
+		if pick != 0 && pickWalk <= dist {
+			continue
+		}
+		if owner, taken := d.r.Stock.Owner(sid); taken && owner != id {
+			continue
+		}
+		if d.r.Walks.Postponed(id, job.Equip, sid, 0, 0) || !d.r.Walks.Allowed(id, sp.X, sp.Y) || !d.r.Walks.Reachable(id, sp.X, sp.Y) {
+			continue
+		}
+		pick, pickX, pickY, pickWalk = sid, sp.X, sp.Y, dist
+	}
+	return pick != 0 && d.r.Walks.StartJob(id, job.Record{Kind: job.Equip, Target: pick, TX: pickX, TY: pickY})
 }
 
 // breaks reports work j that may be dropped for clothes: plain work, not
