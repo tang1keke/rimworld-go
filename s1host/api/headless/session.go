@@ -68,17 +68,26 @@ func New(cfg Config) (*Session, error) {
 		}
 		initSched = &grid
 	}
+	var climate *Climate
+	if cfg.Climate != nil {
+		cl := *cfg.Climate
+		if cl.Calendar == (CalendarPolicy{}) {
+			cl.Calendar = clock.Policy(cfg.Calendar)
+		}
+		climate = &cl
+	}
 	gc := game.Config{
 		Seed:     cfg.Seed,
 		Width:    cfg.Width,
 		Height:   cfg.Height,
 		Calendar: cfg.Calendar,
-		Climate:  cfg.Climate,
+		Climate:  climate,
 	}
 	if cfg.Pool != nil {
 		gc.Pool = cfg.Pool
 	}
 	var g *game.Game
+	needsPool := false
 	switch {
 	case cfg.Start != nil:
 		start := *cfg.Start
@@ -99,8 +108,9 @@ func New(cfg Config) (*Session, error) {
 		if gc.Setup, err = setupOf(cfg.Seed, cfg.Width, start); err != nil {
 			return nil, err
 		}
-		if cfg.Climate != nil {
-			gc.Setup.Site.Climate = *cfg.Climate
+		gc.StartAtDayZero = start.StartAtDayZero
+		if climate != nil {
+			gc.Setup.Site.Climate = *climate
 		}
 		if err = applyFounderNames(gc.Setup, cfg.StartNames); err != nil {
 			return nil, err
@@ -108,14 +118,15 @@ func New(cfg Config) (*Session, error) {
 		if g, err = build(gc); err != nil {
 			return nil, err
 		}
-		if start.StartAtDayZero {
-			game.S1StartAtDayZero(g)
-		}
 	case cfg.Colony:
 		if cfg.Width <= 0 || cfg.Height <= 0 {
 			return nil, fmt.Errorf("invalid map size %dx%d", cfg.Width, cfg.Height)
 		}
-		if g, err = game.S1NewColony(gc, cfg.StartNames); err != nil {
+		if len(cfg.StartNames) == 0 {
+			if g, err = build(gc); err != nil {
+				return nil, err
+			}
+		} else if g, err = game.S1NewColony(gc, cfg.StartNames); err != nil {
 			return nil, err
 		}
 	default:
@@ -126,12 +137,13 @@ func New(cfg Config) (*Session, error) {
 			return nil, fmt.Errorf("invalid map size %dx%d", cfg.Width, cfg.Height)
 		}
 		g = game.New(gc)
+		needsPool = true
 	}
 	if initSched != nil {
 		game.S1ApplyInitialSchedule(g, *initSched)
 	}
 	m := game.S1MapOf(g)
-	if cfg.Pool != nil {
+	if needsPool && cfg.Pool != nil {
 		m.SetPool(cfg.Pool)
 	}
 	return &Session{g: g, m: m}, nil
