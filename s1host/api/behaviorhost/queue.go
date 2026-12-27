@@ -117,7 +117,7 @@ func (h *Runner) take(seq uint64) (behavior.Command, bool) {
 
 // Command implements game.S1Host: a command that came through this host is
 // applied here, one the core queued itself stays the core's.
-func (h *Runner) Command(_ game.MapID, _ command.Command) bool {
+func (h *Runner) Command(_ game.MapID, c command.Command) bool {
 	if h.applying {
 		return false
 	}
@@ -125,11 +125,18 @@ func (h *Runner) Command(_ game.MapID, _ command.Command) bool {
 	if len(h.due) == 0 {
 		return false
 	}
+	// One command for several pawns makes the core apply one for each. Those
+	// were never queued, so they must not take the place of the next in line.
+	next := h.due[0].Command
+	next.Tick, next.Seq = c.Tick, c.Seq
+	if next != c {
+		return false
+	}
 	seq := h.due[0].Seq
 	h.due = h.due[1:]
-	c, own := h.take(seq)
+	sent, own := h.take(seq)
 	if own {
-		h.apply(c, !h.direct)
+		h.apply(sent, !h.direct)
 	}
 	return own
 }

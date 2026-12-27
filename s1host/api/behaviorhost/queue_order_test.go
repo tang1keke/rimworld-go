@@ -65,6 +65,38 @@ func TestCoreAndHostCommandsKeepOneOrder(t *testing.T) {
 	}
 }
 
+// The core unfolds one command for several pawns into one for each. None of them
+// takes the place of a command that waits behind it.
+func TestAGroupCommandLeavesTheOnesBehindItAlone(t *testing.T) {
+	var seen []string
+	g, h, err := newWithModules(game.Config{Seed: 5, Width: 32, Height: 24},
+		modapi.Module{ID: "mod", Version: 1, Providers: []modapi.Provider{orderProvider{testProvider{id: "mod.p", deny: true}, &seen}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for i := range 3 {
+		id, err := g.SpawnNamedPawn(3+i, 3, "P")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, fmt.Sprint(uint64(id)))
+	}
+	g.Enqueue(command.Command{Kind: command.ApplyToPawns, Mode: command.ApplyFood, Count: 155, Name: strings.Join(ids, ",")})
+	for i := range 3 {
+		g.Enqueue(coreCommand(wallFrame(0, 5+2*i, 6)))
+		h.Enqueue(behavior.Command{Kind: behavior.ModCommand, Module: "mod", Payload: fmt.Sprint(i)})
+	}
+	g.Step(1)
+	want := []string{"0 after 1 frames", "1 after 2 frames", "2 after 3 frames"}
+	if !slices.Equal(seen, want) {
+		t.Fatalf("order %q, want %q", seen, want)
+	}
+	if len(h.queued) != 0 || h.due != nil {
+		t.Fatalf("left behind: %+v %+v", h.queued, h.due)
+	}
+}
+
 // The queue and who sent its commands come back from a save together.
 func TestQueuedHostCommandsSurviveASave(t *testing.T) {
 	var seen []string
