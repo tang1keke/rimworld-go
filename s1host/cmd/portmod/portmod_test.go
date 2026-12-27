@@ -705,3 +705,63 @@ func TestGenericTypesGetNoAccessor(t *testing.T) {
 		t.Error("a generic type passes")
 	}
 }
+
+func TestUnknownFamilyAndRuledMethodsLeaveNoTrace(t *testing.T) {
+	t.Parallel()
+	p, files := runFixture(t, tableFor(`"unknown": {"famSafe": "later"}, "stay": ["^safe$"],
+		"objects": {"Game.twice": {"call": "{@Game.free}($r, $1)"}}, `, "Game.BehaviorA", "Game.twice"), map[string]string{
+		reader: `package game
+
+const famSafe, famArea = 1, 2
+
+func each(f func(int) int) int { return f(1) }
+
+func (g *Game) twice(x int) int { return 2 * x }
+func safe() int                 { return 1 }
+
+func (g *Game) BehaviorA(mask int) (out int) {
+	if mask&famSafe != 0 {
+		out = safe()
+	}
+	if mask&famArea != 0 {
+		out += each(g.twice)
+	}
+	return out
+}
+`,
+	}, nil)
+	wantClean(t, p)
+	wantNone(t, facet(files), "safe()", "twice")
+	wantText(t, facet(files), "mask&famArea != 0", "each(func(a0 int) int { return game.S1Free(g, a0) })")
+}
+
+func TestWhatHandWorkReplacedStaysBehind(t *testing.T) {
+	t.Parallel()
+	p, _ := runFixture(t, tableFor("", "Game.BehaviorA"), map[string]string{reader: `package game
+
+func (g *Game) BehaviorA() int { return behaviorB() }
+func behaviorB() int           { return behaviorC() + behaviorD() }
+func behaviorC() int           { return 1 }
+func behaviorD() int           { return 2 }
+`}, nil)
+	dir := t.TempDir()
+	hand := filepath.Join(dir, "s1host/api/facet")
+	if err := os.MkdirAll(hand, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(hand, "b.go"), []byte("package facet\n\nfunc behaviorB() int { return behaviorD() }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.readHand(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.close(); err != nil {
+		t.Fatal(err)
+	}
+	files, err := p.generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, facet(files), "func BehaviorA", "func behaviorD")
+	wantNone(t, facet(files), "func behaviorB", "behaviorC")
+}

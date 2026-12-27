@@ -84,6 +84,9 @@ func run(oldDir, newDir, tab, report string, doWrite, clean bool, slicesWanted [
 	if err := p.readHand(newDir); err != nil {
 		return err
 	}
+	if err := p.close(); err != nil {
+		return err
+	}
 	files, err := p.generate()
 	if err != nil {
 		return err
@@ -317,7 +320,7 @@ func (p *port) readHand(newDir string) error {
 	return nil
 }
 
-// needs notes the accessors that a hand-written file calls.
+// needs notes the names a hand-written file uses, and the accessors it calls.
 func (p *port) needs(f *ast.File, name string) {
 	paths := map[string]string{}
 	for _, s := range f.Imports {
@@ -329,6 +332,9 @@ func (p *port) needs(f *ast.File, name string) {
 		}
 	}
 	ast.Inspect(f, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			p.mentioned[id.Name] = true
+		}
 		e, ok := n.(*ast.SelectorExpr)
 		if !ok || !strings.HasPrefix(e.Sel.Name, "S1") {
 			return true
