@@ -135,9 +135,23 @@ func (v *nativeReadView) VisitGroups(mapID uint32) []behavior.VisitGroup {
 	return groups
 }
 
+func (v *nativeReadView) Calendar() behavior.Calendar {
+	if !v.valid() {
+		return behavior.Calendar{}
+	}
+	return facet.BehaviorCalendar(v.host.g)
+}
+
 func (v *nativeReadView) Wealth() int {
 	if !v.valid() {
 		return 0
 	}
 	return v.host.g.Wealth()
+}
+
+func (v *nativeReadView) Seed() uint64 {
+	if !v.valid() {
+		return 0
+	}
+	return facet.Seed(v.host.g)
 }
