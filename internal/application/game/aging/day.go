@@ -37,6 +37,8 @@ type Roster interface {
 	Role(id entity.EntityID) Role
 	// Asleep reports id in a stasis casket or the ship's.
 	Asleep(id entity.EntityID) bool
+	// AgeRate returns id's biological ageing rate in permille (0..10000).
+	AgeRate(id entity.EntityID) int32
 	SetBio(id entity.EntityID, p pawngen.Pawn)
 	RebuildStats(id entity.EntityID)
 }
@@ -71,9 +73,9 @@ func Day(h Host, now uint64, policy ...clock.CalendarPolicy) {
 }
 
 // LiveDay is one biological day of id: in stasis only its chronological age
-// moves (wiki: Cryptosleep casket), awake it ages, and a birthday rebuilds
-// its stats (the age bands, which only someone with a colonist's stats has)
-// and rolls the age conditions.
+// moves (wiki: Cryptosleep casket), awake it ages at its biological age rate
+// stat, and a crossed birthday rebuilds its stats (the age bands, which only
+// someone with a colonist's stats has) and rolls the age conditions.
 func LiveDay(h Host, id entity.EntityID, now uint64) {
 	if v, ok := h.Vital(id); !ok || v.Status == health.Dead {
 		return
@@ -84,9 +86,13 @@ func LiveDay(h Host, id entity.EntityID, now uint64) {
 		h.SetBio(id, p)
 		return
 	}
-	p.AgeDays++
+	rate := pawngen.BiologicalAgeRate(h.AgeRate(id))
+	if rate == 0 {
+		return
+	}
+	birthday := p.AdvanceBiologicalDay(rate)
 	h.SetBio(id, p)
-	if p.AgeDays%pawngen.DaysPerYear == 0 {
+	if birthday > 0 {
 		h.RebuildStats(id)
 		Birthday(h, id, now)
 	}

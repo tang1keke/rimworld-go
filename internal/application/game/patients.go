@@ -16,6 +16,7 @@ import (
 	"rimworld-go/internal/domain/pawn/mentalbreak"
 	"rimworld-go/internal/domain/pawn/mood"
 	"rimworld-go/internal/domain/pawn/pawngen"
+	"rimworld-go/internal/domain/pawn/stat"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/msgfmt"
 )
@@ -39,9 +40,8 @@ import (
 // with a body, derived state never saved: animalIdxOK false (a new game,
 // or after a load) rebuilds it on first use.
 type medState struct {
-	patients     []entity.EntityID // sorted, unique
-	legacyWounds map[entity.EntityID]legacyWound
-
+	patients       []entity.EntityID // sorted, unique
+	legacyWounds   map[entity.EntityID]legacyWound
 	animalPatients []entity.EntityID
 	animalIdxOK    bool
 }
@@ -54,9 +54,7 @@ func (g *Game) indexedPatient(id entity.EntityID) bool {
 
 // needsCare reports b has something to treat: an open wound, a condition
 // or blood loss.
-func needsCare(b *body.Body) bool {
-	return body.NeedsCare(b)
-}
+func needsCare(b *body.Body) bool { return body.NeedsCare(b) }
 
 // isPatient reports id, with body b, belongs in the index: it needs care
 // and is a living (standing or downed) pawn.
@@ -142,6 +140,15 @@ func (h agingHost) Bio(id entity.EntityID) pawngen.Pawn {
 	p, _ := h.g.personBio(id)
 	return p
 }
+func (h agingHost) AgeRate(id entity.EntityID) int32 {
+	if _, owned := h.g.sk.bios[id]; owned {
+		return pawngen.BiologicalAgeRate(h.g.statOf(id, stat.BiologicalAgeRate))
+	}
+	if p, ok := h.g.personBio(id); ok {
+		return pawngen.PawnBiologicalAgeRate(p, traitsOf(h.g), h.g.sk.content.StatMods.Layer(statFacts(h.g, p, statKeyOf(keyOf(h.g.bodies[id]))))...)
+	}
+	return pawngen.DefaultBiologicalAgeRate
+}
 func (h agingHost) SetBio(id entity.EntityID, p pawngen.Pawn) { setPersonBio(h.g, id, p) }
 func (h agingHost) RebuildStats(id entity.EntityID)           { h.g.rebuildStats(id) }
 func (h agingHost) Asleep(id entity.EntityID) bool { // in a stasis casket or the ship's
@@ -165,21 +172,18 @@ func (h agingHost) Lives(person func(entity.EntityID), beast func(entity.EntityI
 			person(id)
 		}
 	})
-	if h.g.worldSt == nil {
-		return
-	}
-	for _, r := range h.g.worldSt.stashed {
-		if r.Beast != nil {
-			beast(r.ID, r.Beast)
-		} else {
-			person(r.ID)
+	if h.g.worldSt != nil {
+		for _, r := range h.g.worldSt.stashed {
+			if r.Beast != nil {
+				beast(r.ID, r.Beast)
+			} else {
+				person(r.ID)
+			}
 		}
 	}
 }
-func (h agingHost) Vital(id entity.EntityID) (health.Record, bool) {
-	return h.g.vital.Get(id)
-}
-func (h agingHost) Body(id entity.EntityID) *body.Body { return h.g.bodies[id] }
+func (h agingHost) Vital(id entity.EntityID) (health.Record, bool) { return h.g.vital.Get(id) }
+func (h agingHost) Body(id entity.EntityID) *body.Body             { return h.g.bodies[id] }
 func (h agingHost) EnsureBody(id entity.EntityID, v *health.Record) *body.Body {
 	return h.g.ensureBody(id, v)
 }
@@ -189,11 +193,9 @@ func (h agingHost) Pos(id entity.EntityID) (int, int) {
 	p, _ := h.g.positions.Get(id)
 	return p.X, p.Y
 }
-func (h agingHost) Name(id entity.EntityID) string       { return h.g.name(id) }
-func (h agingHost) PersonName(id entity.EntityID) string { return h.g.personName(id) }
-func (h agingHost) Message(x, y int, format string, args ...any) {
-	h.g.message(x, y, format, args...)
-}
+func (h agingHost) Name(id entity.EntityID) string               { return h.g.name(id) }
+func (h agingHost) PersonName(id entity.EntityID) string         { return h.g.personName(id) }
+func (h agingHost) Message(x, y int, format string, args ...any) { h.g.message(x, y, format, args...) }
 func (h agingHost) Letter(now uint64, x, y int, id entity.EntityID, title string, threat bool, msg msgfmt.Text) {
 	kind := letters.Caution
 	if threat {
@@ -212,11 +214,9 @@ func (h agingHost) BodyChanged(id entity.EntityID, b *body.Body, v *health.Recor
 func (h agingHost) UpdateDowned(id entity.EntityID, b *body.Body, v *health.Record) {
 	h.g.updateDowned(id, b, v)
 }
-func (h agingHost) Memories(id entity.EntityID) mood.Memories { return h.g.memories[id] }
-func (h agingHost) SetMemories(id entity.EntityID, m mood.Memories) {
-	h.g.memories[id] = m
-}
-func (h agingHost) Drafted(id entity.EntityID) bool { return h.g.draft[id] }
+func (h agingHost) Memories(id entity.EntityID) mood.Memories       { return h.g.memories[id] }
+func (h agingHost) SetMemories(id entity.EntityID, m mood.Memories) { h.g.memories[id] = m }
+func (h agingHost) Drafted(id entity.EntityID) bool                 { return h.g.draft[id] }
 func (h agingHost) Wander(id entity.EntityID, kind mentalbreak.Kind, until uint64) bool {
 	g := h.g
 	if _, breaking := g.breaks[id]; breaking {
@@ -235,6 +235,4 @@ func (h agingHost) MalnutritionCandidates() []entity.EntityID {
 		return owns(h.g, id) && !worldPawnCandidate(h.g, id)
 	})
 }
-func (h agingHost) Starving(id entity.EntityID) bool {
-	return h.g.need.Ref(id).Starving()
-}
+func (h agingHost) Starving(id entity.EntityID) bool { return h.g.need.Ref(id).Starving() }

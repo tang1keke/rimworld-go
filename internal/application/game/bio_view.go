@@ -46,6 +46,7 @@ func (g *Game) Dossier(id entity.EntityID) (dossierview.Card, bool) {
 	for _, s := range [...]stat.ID{stat.ShootAcc, stat.MoveSpeed, stat.WorkSpeed} {
 		c.Stats[s] = g.statOf(id, s)
 	}
+	c.Stats[stat.BiologicalAgeRate] = agingHost{g}.AgeRate(id)
 	fillPawnCard(g, &c, id, now)
 	return c, true
 }
