@@ -181,9 +181,6 @@ func tradePendingAidViews(g *game.Game) []behavior.TradeRequestView {
 	return out
 }
 
-// PF67 session includes the native refusal reason, unlike PF68 quote.
-const nativeObsWorldTradeSession modapi.FamilyMask = 1 << 4
-
 // PF67 orbital includes ship presence, stock and actual purchased delivery rows.
 const nativeObsWorldTradeOrbital modapi.FamilyMask = 1 << 3
 

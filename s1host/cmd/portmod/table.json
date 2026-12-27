@@ -1084,6 +1084,7 @@
 		"^raid\\.ShipParts\\.BlightsDuringGrow$"
 	],
 	"unknown": {
-		"nativeObsSafeSleep": "where a cell is safe to sleep: with the PR on cold and heat"
+		"nativeObsSafeSleep": "where a cell is safe to sleep: with the PR on cold and heat",
+		"nativeObsWorldTradeSession": "the host counts trade sessions in slice 22"
 	}
 }
