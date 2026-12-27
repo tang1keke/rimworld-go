@@ -489,7 +489,13 @@
 			"call": "{@application/game/combat.Strikes.melee}(s, id, $1, d, $2, $3, $4, $5)"
 		},
 		"application/game/craft.Bills.AppendObservationViews": {
-			"to": "application/game/craft.Bills.AppendViews"
+			"call": "$r, $2"
+		},
+		"application/game/craft.Bills.EditStamp": {
+			"call": "{rimworld-go/api/internal/coreview}.BillEditStamp($r, $1)"
+		},
+		"application/game/craft.Bills.InvalidGuardedRows": {
+			"call": "[]uint64(nil)"
 		},
 		"application/game/craft.Shop.ReadyRead": {
 			"call": "{rimworld-go/api/internal/coreview}.BillReady($r, func(id, bench {rimworld-go/internal/domain/sim/entity}.EntityID) bool { return workFoodBillPostponedRead(g, id, bench) })"

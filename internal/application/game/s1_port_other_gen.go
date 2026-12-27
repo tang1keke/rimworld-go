@@ -64,6 +64,8 @@ func S1CommsSessionOperator(v *commsSession) entity.EntityID { return v.operator
 
 func S1CrateFrame(a0 *Game, a1 construction.Frame) bool { return crateFrame(a0, a1) }
 
+const S1DousedIntensity = dousedIntensity
+
 type S1Edge = edge
 
 func S1EdgeDir(v *edge, a0 entity.EntityID) int { return v.dir(a0) }
@@ -174,6 +176,10 @@ func S1ParseFacingName(a0 string) construction.Facing { return parseFacingName(a
 
 func S1PawnStepCost(a0 Position, a1 Position) int { return pawnStepCost(a0, a1) }
 
+func S1PenCacheBits(v *penCache) []uint64 { return v.bits }
+
+func S1PenCacheEnclosed(v *penCache) bool { return v.enclosed }
+
 func S1PowerCacheGraph(v *powerCache) *power.Graph { return &v.graph }
 
 func S1PowerCacheIds(v *powerCache) []entity.EntityID { return v.ids }
@@ -239,6 +245,8 @@ func S1TradeStateSession(v *tradeState) *tradeSession { return v.session }
 func S1TraitsOf(a0 *Game) trait.Book { return traitsOf(a0) }
 
 func S1TroughFeeds(a0 uint8, a1 item.Kind) bool { return troughFeeds(a0, a1) }
+
+func S1TroughFilterNames() *[3]string { return &troughFilterNames }
 
 func S1WeaponDefOf(a0 *Game, a1 entity.EntityID) weapon.Def { return weaponDefOf(a0, a1) }
 

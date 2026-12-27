@@ -15,6 +15,7 @@ import (
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/area"
@@ -24,6 +25,7 @@ import (
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/internal/domain/world/temperature"
 	"rimworld-go/internal/domain/world/terrain"
+	"rimworld-go/internal/domain/world/weather"
 )
 
 func S1MapAnimalIDs(v *mapState) []entity.EntityID { return v.animalIDs }
@@ -43,6 +45,8 @@ func S1MapBr(v *mapState) *bridgeState { return &v.br }
 func S1MapClimate(v *mapState) *temperature.Climate { return &v.climate }
 
 func S1MapCombat(v *mapState) *combat.Combat { return v.combat }
+
+func S1MapConfigEdits(v *mapState) []command.ConfigMutation { return v.configEdits }
 
 func S1MapFilth(v *mapState) *filthState { return &v.filth }
 
@@ -75,6 +79,8 @@ func S1MapJobs(v *mapState) *component.Store[job.Record] { return v.jobs }
 func S1MapMines(v *mapState) map[[2]int]bool { return v.mines }
 
 func S1MapPawnIDs(v *mapState) []entity.EntityID { return v.pawnIDs }
+
+func S1MapPens(v *mapState) []penSave { return v.pens }
 
 func S1MapPlantIDs(v *mapState) []entity.EntityID { return v.plantIDs }
 
@@ -113,5 +119,7 @@ func S1MapTanks(v *mapState) *gameaqua.Tanks { return v.tanks }
 func S1MapTerr(v *mapState) *terrain.Map { return &v.terr }
 
 func S1MapTile(v *mapState) int { return v.tile }
+
+func S1MapWeather(v *mapState) *weather.State { return &v.weather }
 
 func S1MapZones(v *mapState) *zone.Map { return v.zones }
