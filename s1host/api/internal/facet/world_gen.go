@@ -15,12 +15,15 @@ import (
 	"rimworld-go/api/internal/worldpawnread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/store"
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/body"
+	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
@@ -335,6 +338,52 @@ func observationWorldPawnPresent(g *game.Game, id entity.EntityID) bool {
 	return true
 }
 
+func observationWorldPawnFields(g *game.Game, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if !observationWorldPawnPresent(g, entity.EntityID(id)) {
+		return nil, false
+	}
+	var parts worldpawnread.ProjectionParts
+	if mask&nativeObsWorldPawnWork != 0 {
+		parts |= worldpawnread.ProjectionWork
+	}
+	if mask&nativeObsWorldPawnGuard != 0 {
+		parts |= worldpawnread.ProjectionGuard
+	}
+	if mask&nativeObsWorldPawnHealth != 0 {
+		parts |= worldpawnread.ProjectionHealth
+	}
+	if mask&nativeObsWorldPawnPresence != 0 {
+		parts |= worldpawnread.ProjectionCaravan
+	}
+	if mask&nativeObsWorldPawnBiography != 0 {
+		parts |= worldpawnread.ProjectionBiography
+	}
+	row, ok := worldpawnread.ProjectOne(entity.EntityID(id), worldPawnReadHost{g}, parts)
+	if !ok {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsWorldPawnIdentity != 0 {
+		fields["WorldPawns.ID"], fields["WorldPawns.Name"], fields["WorldPawns.Colonist"], fields["WorldPawns.Prisoner"], fields["WorldPawns.Alive"], fields["WorldPawns.Faction"] = row.ID, row.Name, row.Colonist, row.Prisoner, row.Alive, row.Faction
+	}
+	if mask&nativeObsWorldPawnPresence != 0 {
+		fields["WorldPawns.State"], fields["WorldPawns.Stashed"], fields["WorldPawns.Holder"], fields["WorldPawns.CaravanID"], fields["WorldPawns.Map"], fields["WorldPawns.X"], fields["WorldPawns.Y"] = row.State, row.Stashed, row.Holder, row.CaravanID, row.Map, row.X, row.Y
+	}
+	if mask&nativeObsWorldPawnWork != 0 {
+		fields["WorldPawns.Native"] = row.Native
+	}
+	if mask&nativeObsWorldPawnGuard != 0 {
+		fields["WorldPawns.FatalGuardKnown"], fields["WorldPawns.FatalGuardMode"] = row.FatalGuardKnown, row.FatalGuardMode
+	}
+	if mask&nativeObsWorldPawnBiography != 0 {
+		fields["WorldPawns.BioKnown"], fields["WorldPawns.AgeDays"], fields["WorldPawns.BiologicalAgeRate"], fields["WorldPawns.TraitKeys"] = row.BioKnown, row.AgeDays, row.BiologicalAgeRate, row.TraitKeys
+	}
+	if mask&nativeObsWorldPawnHealth != 0 {
+		fields["WorldPawns.Health"] = row.Health
+	}
+	return fields, true
+}
+
 var nativeObsQuoteSelection = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Buyer")
 
 // One synchronous read shares each actual physical goods projection.
@@ -595,6 +644,43 @@ func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in 
 
 type visitMemberReader struct{ g *game.Game }
 
+func (h visitMemberReader) Member(id entity.EntityID, departed bool) behavior.VisitMember {
+	g := h.g
+	mem := behavior.VisitMember{Present: game.S1OnMap(g, id) && !departed}
+	need, _ := game.S1Need(g).Get(id)
+	mem.Hunger, mem.Ate, mem.LastMeal = need.Hunger, game.S1AteAt(g)[id], game.S1LastMealName(g, id)
+	vital, ok := game.S1Vital(g).Get(id)
+	mem.Alive = ok && vital.Status != health.Dead
+	if p := game.S1PersonOf(g, id); p != nil && p.HasBio {
+		mem.Name, mem.AgeYears = game.S1PersonName(g, id), p.Bio.AgeYears()
+		for kind := range skill.NumSkills {
+			mem.Skills = append(mem.Skills, behavior.VisitSkill{
+				Key: kind.Key(), Level: p.Bio.Skills[kind].Level, Passion: uint8(p.Bio.Skills[kind].Passion),
+			})
+		}
+	}
+	if mem.Present {
+		j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		mem.Busy, mem.Strolling, mem.Eating = j.Active(), j.Kind == job.Visit, j.Kind.Eating()
+		mem.Carried = game.S1Care(g).Carry.Carrier(id) != 0
+		_, mem.MentalBreak = game.S1Breaks(g)[id]
+		if game.S1Visitor(g, id) {
+			pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+			if !game.S1Fogged(g, pos.X, pos.Y) {
+				mem.SocialKnown = true
+				mem.Relations = behaviorVisitRelations(g, id)
+				for _, letter := range game.S1Letters(g).List() {
+					if letter.Join == id && true {
+						mem.JoinLetterID = letter.ID
+						break
+					}
+				}
+			}
+		}
+	}
+	return mem
+}
+
 func worldLocation(g *game.Game) (planet.Params, int, bool) {
 	if game.S1HasSetup(g) && game.S1Ng1StateSetup(game.S1Ng(g)).World.Coverage > 0 {
 		return game.S1Ng1StateSetup(game.S1Ng(g)).World, game.S1Ng1StateSetup(game.S1Ng(g)).Tile, true
@@ -678,6 +764,17 @@ func BehaviorCaravanRouteEstimate(g *game.Game, memberID uint64, destination int
 }
 
 type worldPawnReadHost struct{ g *game.Game }
+
+func (h worldPawnReadHost) Person(id entity.EntityID, biography bool) (worldpawnread.Person, bool) {
+	p, ok := h.personIdentity(id)
+	if !ok {
+		return p, false
+	}
+	if biography {
+		p.BioKnown, p.AgeDays, p.BiologicalAgeRate, p.TraitKeys = nativeBiography(h.g, id)
+	}
+	return p, true
+}
 
 func (h worldPawnReadHost) Work(id entity.EntityID) behavior.ResidentWork {
 	return BehaviorResidentWork(h.g, id)

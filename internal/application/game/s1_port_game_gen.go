@@ -80,6 +80,8 @@ func S1AreaRejects(v *Game, a0 entity.EntityID, a1 job.Record) bool { return v.a
 
 func S1Asleep(v *Game, a0 entity.EntityID) bool { return v.asleep(a0) }
 
+func S1AteAt(v *Game) map[entity.EntityID]bool { return v.ateAt }
+
 func S1AutoFacing(v *Game, a0 construction.Kind, a1 int, a2 int, a3 construction.Facing) construction.Facing {
 	return v.autoFacing(a0, a1, a2, a3)
 }
@@ -306,6 +308,8 @@ func S1People(v *Game) *peopleRegistry { return v.people }
 
 func S1PersonBio(v *Game, a0 entity.EntityID) (pawngen.Pawn, bool) { return v.personBio(a0) }
 
+func S1PersonName(v *Game, a0 entity.EntityID) string { return v.personName(a0) }
+
 func S1PersonOf(v *Game, a0 entity.EntityID) *person { return v.personOf(a0) }
 
 func S1PlanDelivery(v *Game, a0 entity.EntityID, a1 Position) (job.Record, []haul.Share, bool) {
@@ -397,6 +401,8 @@ func S1SlotNeed(v *Game, a0 entity.EntityID, a1 construction.Frame, a2 haul.Slot
 func S1SmoothedMood(v *Game, a0 entity.EntityID) (int, bool) { return v.smoothedMood(a0) }
 
 func S1SnowOf(v *Game) snow.Layer { return v.snowOf() }
+
+func S1Soc(v *Game) *socialState { return v.soc }
 
 func S1SocialPerson(v *Game, a0 entity.EntityID) social.Person { return v.socialPerson(a0) }
 
