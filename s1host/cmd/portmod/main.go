@@ -77,11 +77,12 @@ func run(oldDir, newDir, tab, report string, doWrite, clean bool, slicesWanted [
 	if err != nil {
 		return err
 	}
+	new.dirs = append(new.dirs, filepath.Join(newDir, "s1host/api"))
 	p := newPort(c, newIndex(old), newIndex(new))
-	if err := p.plan(); err != nil {
+	if err := p.readHand(newDir); err != nil {
 		return err
 	}
-	if err := p.readHand(newDir); err != nil {
+	if err := p.plan(); err != nil {
 		return err
 	}
 	files, err := p.generate()
@@ -291,8 +292,10 @@ func (p *port) readHand(newDir string) error {
 	if p.c.Below != "" {
 		targets = append(targets, p.c.Below)
 	}
-	for _, k := range sortedKeys(p.moved) {
-		targets = append(targets, p.moved[k])
+	for _, k := range sortedKeys(p.c.Packages) {
+		if r := p.c.Packages[k]; r.Move {
+			targets = append(targets, r.To)
+		}
 	}
 	for _, path := range targets {
 		found := map[string]bool{}
@@ -515,6 +518,17 @@ func (p *port) generate() (map[string]*written, error) {
 	return out, nil
 }
 
+// leftOut: n does not move with its package.
+func (p *port) leftOut(q *pkg, n ast.Decl) bool {
+	return p.namesByHand(q.path, declNames(n)) || p.c.Leave[declKey(q, n)] != ""
+}
+
+// namesByHand: all names are written by hand in the package that path moves to.
+func (p *port) namesByHand(path string, names []string) bool {
+	hand := p.hand[p.c.Packages[path].To]
+	return len(names) > 0 && !slices.ContainsFunc(names, func(s string) bool { return !hand[s] })
+}
+
 // movePackage rewrites a package that moves whole, a declaration at a time.
 func (p *port) movePackage(path string, out map[string]*written) error {
 	q := p.old.t.pkgs[path]
@@ -529,10 +543,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 			if g, ok := n.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
 				continue
 			}
-			byHand := func(names []string) bool {
-				return len(names) > 0 && !slices.ContainsFunc(names, func(s string) bool { return !p.hand[p.moved[path]][s] })
-			}
-			if byHand(declNames(n)) || p.drop[declKey(q, n)] {
+			if p.leftOut(q, n) || p.drop[declKey(q, n)] {
 				continue
 			}
 			w := p.writer(q, i, declKey(q, n), p.moved[path])
@@ -552,7 +563,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 				w.skip = map[ast.Node]bool{}
 				var kids []ast.Node
 				for _, s := range n.Specs {
-					w.skip[s] = byHand(specNames(s))
+					w.skip[s] = p.namesByHand(path, specNames(s))
 					kids = append(kids, s)
 				}
 				body.WriteString(w.join(n.TokPos, n.End(), kids) + "\n\n")
@@ -690,6 +701,21 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 		}
 	}
 	imports := map[string][]string{}
+	for k := range byPkg {
+		names, err := handFiles(filepath.Join(newDir, dirOf(k)))
+		if err != nil {
+			return err
+		}
+		for _, n := range names {
+			f, err := parser.ParseFile(token.NewFileSet(), n, nil, parser.ImportsOnly)
+			if err != nil {
+				return err
+			}
+			for _, i := range f.Imports {
+				imports[k] = append(imports[k], strings.Trim(i.Path.Value, `"`))
+			}
+		}
+	}
 	for k := range affected {
 		if q := t.pkgs[k]; q != nil {
 			for _, i := range q.types.Imports() {

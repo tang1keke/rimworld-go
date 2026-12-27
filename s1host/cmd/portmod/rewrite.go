@@ -312,7 +312,8 @@ func (w *writer) moves(o types.Object) bool {
 	if !isOwn(pathOf(o)) {
 		return false
 	}
-	return strings.HasPrefix(w.p.mapKey(o), w.p.c.Target+".") || w.p.movesWith(o) // written by hand, or by this run
+	mk := w.p.mapKey(o)
+	return strings.HasPrefix(mk, w.p.c.Target+".") || w.p.handAway(o, mk) || w.p.movesWith(o) // written by hand, or by this run
 }
 
 func (p *port) movesWith(o types.Object) bool {
@@ -586,6 +587,9 @@ func (w *writer) top(id *ast.Ident, o types.Object) string {
 	}
 	if mk := w.p.mapKey(o); strings.HasPrefix(mk, w.p.c.Target+".") {
 		return qualify(w.p.c.Target, mk[len(w.p.c.Target)+1:])
+	}
+	if mk := w.p.mapKey(o); w.p.handAway(o, mk) {
+		return qualify(splitKey(mk))
 	}
 	n, bad := w.p.resolve(o)
 	if n == nil {
