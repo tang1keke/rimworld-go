@@ -132,12 +132,21 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 	if gd.ignores(id) {
 		return false // CBT-4: set to ignore threats, it carries on
 	}
+	if armed && gd.tac != nil && gd.tac.Covering(id, j) {
+		return true // CBT-4: a step into cover is one tile: it is finished
+	}
 	ar, rr := Reach(armed, calm)
 	threat, tx, ty, best := gd.NearestThreat(id, px, py, ar, rr)
 	if threat == 0 && gd.st != nil && (calm || (now+uint64(id))%foeEvery == 0) {
 		threat, tx, ty, best = gd.nearestFoe(id, px, py, armed, calm, now)
 	}
+	if threat == 0 && armed {
+		threat, tx, ty, best = gd.answering(id, j, px, py, now)
+	}
 	if threat == 0 {
+		if answer(j) && j.Active() {
+			h.Interrupt(id, job.Interrupted) // its foe is no longer worth it
+		}
 		return calm // still shaken: hold position, start no work
 	}
 	if armed {
@@ -147,10 +156,7 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 		if j.Forced && j.Active() {
 			return true
 		}
-		if gd.tac != nil && gd.tac.Covering(id, j) {
-			return true // CBT-4: stepping into cover
-		}
-		if j.Kind == job.Attack && j.State != job.Fail {
+		if answer(j) && j.Active() {
 			if j.Target == threat {
 				return true
 			}
@@ -164,7 +170,7 @@ func (gd *Guard) Defend(id entity.EntityID, j job.Record) bool {
 			cx, cy, _, _, ok := gd.tac.BestCover(id, px, py, CoverRadius, d, tx, ty)
 			if ok && (cx != px || cy != py) && gd.fl.Reachable(id, cx, cy) {
 				h.Interrupt(id, job.Interrupted)
-				h.StartJob(id, job.Record{Kind: job.Move, TX: cx, TY: cy})
+				h.StartJob(id, job.Record{Kind: job.Move, Target: threat, TX: cx, TY: cy})
 				return true // CAI-5000-style cast position: move to a reachable firing tile first
 			}
 		}
@@ -202,6 +208,28 @@ func (gd *Guard) ignores(id entity.EntityID) bool {
 	return gd.drafts != nil && gd.drafts.Response(id) == RespondIgnore
 }
 
+// answer reports j a colonist's own answer to the foe j.Target: the attack
+// on it, or the walk to where it attacks from. A player's order never is
+// one, nor is any other walk (no Target).
+func answer(j job.Record) bool {
+	return !j.Forced && j.Target != 0 && (j.Kind == job.Attack || j.Kind == job.Move)
+}
+
+// answering is the foe j answers while it is still worth it (holds), with
+// its tile and distance (0: none). It stands in for nearestFoe on the ticks
+// without a scan, up to and including the one after a walk arrives.
+func (gd *Guard) answering(id entity.EntityID, j job.Record, x, y int, now uint64) (threat entity.EntityID, tx, ty, best int) {
+	if !answer(j) || !j.Active() && (j.Kind != job.Move || j.State != job.Complete) {
+		return 0, 0, 0, 0
+	}
+	d, ok := gd.holds(id, j.Target, x, y, now)
+	if !ok {
+		return 0, 0, 0, 0
+	}
+	tx, ty, _ = gd.h.Pos(j.Target)
+	return j.Target, tx, ty, d
+}
+
 // holds reports the current target t still worth fighting and its
 // distance: attacking id within release, or a hostile within the
 // engage reach and release margin.
@@ -217,11 +245,14 @@ func (gd *Guard) holds(id, t entity.EntityID, x, y int, now uint64) (int, bool) 
 	return d, ok && d <= EngageReach(weapon.DefOf(gd.h.Weapon(id)).Range)+SwitchMargin
 }
 
+// potentialFoe reports a hostile a colonist takes on or runs from by itself:
+// the one rule of the scan (nearestFoe) and of the hold (holds). A creature
+// lying downed is none: only an order goes for it.
 func (gd *Guard) potentialFoe(id entity.EntityID, now uint64) bool {
 	if gd.h.FleeingRaider(id) {
 		return false
 	}
-	return gd.st != nil && gd.st.foeID(id, now)
+	return gd.st != nil && gd.st.foeID(id, now) && !gd.st.downedAt(id)
 }
 
 // nearestFoe is the nearest hostile in reach of colonist id at (x, y)

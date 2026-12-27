@@ -368,3 +368,12 @@ Ore meteor, Supply drop and Sky song (25.2, #13) · 2026-11-26 · this commit
 - AC-1 (transport pod crash) was already met by RSC-001; this task only verified it.
 - Boxes: checklist "Resource meteorite", "Cargo pod drop" and "Psychic soothe-like temporary positive mood event" are `[x]`. Gap ALLOW F8 is done for cargo pods; quest rewards are open. spec-backlog #13 is completed by this PR.
 - Open: saved `...Until` ticks (song, eclipse, fallout) are not clamped on load (backlog finding).
+
+## CBT-4-guard-attack-holds
+An undrafted colonist's attack holds between foe scans · 2026-12-26 · this commit
+- Changed: an armed, undrafted colonist fighting a hostile that is not attacking it keeps the attack, and the walk or step into cover before it, at bedtime, when hungry or when tired. Before, it dropped the job one tick after each foe scan and started again at the next.
+- Decisions: on the ticks without a scan `Guard.Defend` goes on with its own `answer` to a foe while the existing `Guard.holds` accepts that foe; `foeEvery` stays 10. Such a Move names the foe in `job.Record.Target`; it claims its destination tile but not the foe, so several colonists may approach one. `phaseAI` hands `Defend` the finished job, so arrival leads straight into the attack.
+- Decisions: `Defend` interrupts the attack or walk, and so frees its destination tile, on the tick the foe dies, goes down, flees or leaves the engage reach plus `SwitchMargin`, whatever the schedule; drafting ends it too. Only a step into cover (one tile) is always finished. A lost foe is taken up again only back within the engage reach, so its edge does not flap. The engage reach is unchanged (wiki: Assign, hostility response). One target check a tick per colonist in such a fight, no scan and no allocation.
+- Decisions: the scan and the hold share `Guard.potentialFoe`, which now leaves a creature lying downed alone, a manhunter too; before, every scan picked a downed manhunter again. Orders, drafted colonists and turrets still go for one.
+- Save/HUD: no new field; the job line shows the steady walk and attack.
+- Boxes: none: checklist **Undrafted threat response** is already `[x]`.

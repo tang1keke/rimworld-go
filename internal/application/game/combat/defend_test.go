@@ -58,6 +58,124 @@ func TestDefendArmedUsesCastPositionAndIgnoresFleeingRaider(t *testing.T) {
 	}
 }
 
+// TestDefendAnswersOnlyItsOwnJobs: between two foe scans an armed colonist
+// goes on with its own walk to a foe, and into the attack once there; a
+// finished player order, a walk of any other kind or a finished or failed
+// attack is no such answer.
+func TestDefendAnswersOnlyItsOwnJobs(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name    string
+		j       job.Record
+		acts    bool
+		started int
+	}{
+		{"walking", job.Record{Kind: job.Move, Target: 2, State: job.Goto}, true, 0},
+		{"arrived", job.Record{Kind: job.Move, Target: 2, State: job.Complete}, true, 1},
+		{"walk failed", job.Record{Kind: job.Move, Target: 2, State: job.Fail}, false, 0},
+		{"player move done", job.Record{Kind: job.Move, State: job.Complete, Forced: true}, false, 0},
+		{"other walk done", job.Record{Kind: job.Move, State: job.Complete}, false, 0},
+		{"attacking", job.Record{Kind: job.Attack, Target: 2, State: job.Do}, true, 0},
+		{"ordered attack done", job.Record{Kind: job.Attack, Target: 2, State: job.Complete, Forced: true}, false, 0},
+		{"attack done", job.Record{Kind: job.Attack, Target: 2, State: job.Complete}, false, 0},
+	} {
+		f := newFake(60, 30)
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.raider(2, 20, 10, weapon.Rifle)
+		f.now = 1 // no scan for id 1
+		if acts := f.combat().Guard.Defend(1, tc.j); acts != tc.acts || len(f.started) != tc.started {
+			t.Errorf("%s: acts %v, started %+v", tc.name, acts, f.started)
+		} else if tc.started == 1 && (f.started[0].Kind != job.Attack || f.started[0].Target != 2) {
+			t.Errorf("%s: started %+v, want the attack", tc.name, f.started[0])
+		}
+	}
+}
+
+// TestDefendDropsOnlyItsOwnJobs: with its foe down, a colonist's own walk
+// or attack is interrupted; a player's order, a finished walk and any other
+// job are left alone.
+func TestDefendDropsOnlyItsOwnJobs(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		j     job.Record
+		drops int
+	}{
+		{"walking", job.Record{Kind: job.Move, Target: 2, State: job.Goto}, 1},
+		{"attacking", job.Record{Kind: job.Attack, Target: 2, State: job.Do}, 1},
+		{"arrived", job.Record{Kind: job.Move, Target: 2, State: job.Complete}, 0},
+		{"ordered attack", job.Record{Kind: job.Attack, Target: 2, State: job.Do, Forced: true}, 0},
+		{"ordered move", job.Record{Kind: job.Move, State: job.Goto, Forced: true}, 0},
+		{"other walk", job.Record{Kind: job.Move, State: job.Goto}, 0},
+		{"hunting", job.Record{Kind: job.Hunt, Target: 2, State: job.Do}, 0},
+	} {
+		f := newFake(60, 30)
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.raider(2, 20, 10, weapon.Rifle)
+		f.raiders[2] = false
+		if f.combat().Guard.Defend(1, tc.j) || f.interr != tc.drops || len(f.started) != 0 {
+			t.Errorf("%s: %d interrupts, want %d; started %+v", tc.name, f.interr, tc.drops, f.started)
+		}
+	}
+}
+
+// TestDefendFinishesACoverStep: a step into cover goes on when its foe goes
+// down, on a tick with a foe scan or without one, with another foe near or
+// not.
+func TestDefendFinishesACoverStep(t *testing.T) {
+	t.Parallel()
+	for _, other := range []bool{false, true} {
+		for wait := range uint64(foeEvery) {
+			f := newFake(60, 30)
+			g := f.combat().Guard
+			f.build(50, construction.Sandbags, 12, 10)
+			f.pawn(1, 10, 11, weapon.Rifle)
+			f.raider(2, 25, 11, weapon.Rifle)
+			f.now = foeEvery - 1 // a scan for id 1
+			if !g.Defend(1, job.Record{}) || len(f.started) != 1 || f.started[0].Kind != job.Move {
+				t.Fatalf("want a step into cover: %+v", f.started)
+			}
+			f.raiders[2] = false
+			if other {
+				f.raider(3, 25, 13, weapon.Rifle)
+			}
+			f.now += wait
+			interr := f.interr
+			if !g.Defend(1, f.jobs[1]) || len(f.started) != 1 || f.interr != interr {
+				t.Errorf("other foe %v, %d ticks on: the step should go on: %+v", other, wait, f.started)
+			}
+			done := f.jobs[1]
+			done.State = job.Complete
+			if !other && g.Defend(1, done) {
+				t.Errorf("%d ticks on: with its foe gone the step leads nowhere", wait)
+			}
+		}
+	}
+}
+
+// TestDefendLeavesDownedManhunters: the foe scan and the hold share one
+// rule: neither goes for a manhunter lying downed.
+func TestDefendLeavesDownedManhunters(t *testing.T) {
+	t.Parallel()
+	for wait := range uint64(foeEvery) {
+		f := newFake(60, 30)
+		g := f.combat().Guard
+		f.pawn(1, 10, 10, weapon.Rifle)
+		f.beast(2, 20, 10, animal.State{Species: animal.TimberWolf, Manhunter: 1 << 40})
+		f.now = foeEvery - 1
+		if !g.Defend(1, job.Record{}) || len(f.started) != 1 || f.started[0].Target != 2 {
+			t.Fatalf("want the attack on the manhunter: %+v", f.started)
+		}
+		a := f.animals[2]
+		a.Downed = true
+		f.animals[2] = a
+		f.now += wait
+		if g.Defend(1, f.jobs[1]) || g.Defend(1, job.Record{}) || len(f.started) != 1 {
+			t.Errorf("%d ticks on: still after the downed manhunter: %+v", wait, f.started)
+		}
+	}
+}
+
 // TestDefendSwitchDoesNotFlap: an armed colonist fighting one attacker only
 // turns on another at least SwitchMargin tiles closer.
 func TestDefendSwitchDoesNotFlap(t *testing.T) {

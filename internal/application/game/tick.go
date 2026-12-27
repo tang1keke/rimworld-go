@@ -550,6 +550,7 @@ func (g *Game) phaseAI() {
 			continue
 		}
 		j, _ := g.jobs.Get(id)
+		was := j // for Guard.Defend: a walk it started goes on into the attack on arrival
 		if j.State == job.Complete || j.State == job.Fail {
 			g.postponeJob(id, j) // postpone.go: blocked or out of reach
 			if j.Forced {
@@ -561,10 +562,9 @@ func (g *Game) phaseAI() {
 			g.releaseDelivery(id)
 			g.jobs.Set(id, job.Record{})
 			if senseOf(g).Tidy.After(id, j) { // game/sense: back to what a tidy interrupted
-				j, _ = g.jobs.Get(id)
-			} else {
-				j = job.Record{}
+				was, _ = g.jobs.Get(id)
 			}
+			j, _ = g.jobs.Get(id)
 		}
 		g.releaseStaleDelivery(id, j) // a delivery swapped out without an interrupt
 		g.updateRestWork(id)          // care/rest.go: starts and ends bed rest
@@ -579,7 +579,7 @@ func (g *Game) phaseAI() {
 		}
 		// an unarmed colonist runs from an attacker before its orders,
 		// work or sleep; queued orders wait for it to calm down (flee.go)
-		if !g.drafted(id) && !g.fightsBack(id) && g.combat.Guard.Defend(id, j) {
+		if !g.drafted(id) && !g.fightsBack(id) && g.combat.Guard.Defend(id, was) {
 			continue
 		}
 		if g.orderDue(id) && !g.followingOrder(id) && (g.drafted(id) || !needs.SleepScheduled(act)) {
@@ -594,7 +594,7 @@ func (g *Game) phaseAI() {
 			}
 			continue
 		}
-		if g.fightsBack(id) && g.combat.Guard.Defend(id, j) {
+		if g.fightsBack(id) && g.combat.Guard.Defend(id, was) {
 			continue
 		}
 		if thermalRecovery(g, id, j) {
@@ -736,7 +736,7 @@ func startJobWithPath(g *Game, id entity.EntityID, rec job.Record, path []pathin
 	if g.areaBypass(id, rec) { // areas.go: a forced or exempt job paths anywhere
 		defer g.endAreaBypass()
 	}
-	if rec.Target != 0 && rec.Kind != job.Attack && rec.Kind != job.Sleep && !claimJobTarget(g, id, rec) ||
+	if rec.Target != 0 && rec.Kind != job.Attack && rec.Kind != job.Move && rec.Kind != job.Sleep && !claimJobTarget(g, id, rec) || // a Move's Target is a foe: several may go for one
 		!haul.ClaimAll(g.reserve, haulHost{g}, id, rec.Pickups) {
 		g.reserve.ReleaseOwner(id)
 		rec.State = job.Fail
