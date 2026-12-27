@@ -121,7 +121,7 @@ func (g *Game) tickNeeds(id entity.EntityID, a *animal.State, now uint64) bool {
 		a.Food, a.Rest = animal.Full, animal.Full
 		return true
 	}
-	food := animal.HungerDrain(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()))
+	food := animal.HungerDrain(a.Species, a.GrowthDays(now, g.clock.Calendar()))
 	if lyingDown(*a) { // animal_health.go: asleep or downed
 		a.Food -= animal.RateStep(now, food/2, clock.TicksPerDay)
 		rate := g.rest.Animals.SleepRate(id, a.Tame, animal.SleepPerHour)
@@ -806,7 +806,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 		a.Food = min(animal.Full, a.Food+n*per)
 		return
 	case animal.FeedTrough:
-		meal := g.eatFromTrough(t.ID, a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), diet, animal.Full-a.Food)
+		meal := g.eatFromTrough(t.ID, a.Species, a.GrowthDays(now, g.clock.Calendar()), diet, animal.Full-a.Food)
 		if meal > 0 {
 			g.wl.Forage.Ate(id)
 		}
@@ -823,7 +823,7 @@ func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now
 func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarget, now uint64) {
 	st, _ := g.stacks.Get(t.ID)
 	before := animal.StackNutrition(st)
-	used, gain := forage.CarcassBite(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), animal.Full-a.Food, before)
+	used, gain := forage.CarcassBite(a.Species, a.GrowthDays(now, g.clock.Calendar()), animal.Full-a.Food, before)
 	if used == 0 {
 		return
 	}
@@ -837,7 +837,7 @@ func (g *Game) eatCarcass(id entity.EntityID, a *animal.State, t animal.FeedTarg
 			if !ok || o == id || m.Tame || m.Downed || m.Dead() || m.Mode != animal.Feed || m.Feed != t || weapon.Distance(p.X, p.Y, t.X, t.Y) > animal.FeedReach(t) || !g.feedThere(o, &m, t) {
 				return
 			}
-			used, gain := forage.CarcassBite(m.Species, animal.AgeDays(m.Born, now, m.Species, g.clock.Calendar()), animal.Full-m.Food, left)
+			used, gain := forage.CarcassBite(m.Species, m.GrowthDays(now, g.clock.Calendar()), animal.Full-m.Food, left)
 			if used == 0 {
 				return
 			}
@@ -918,8 +918,9 @@ func (g *Game) fillAnimalNeeds(av *AnimalView, a animal.State) {
 	av.Hunts = a.Tame && animal.DefOf(a.Species).Predator
 	av.Leaving = a.Leaving || a.Mode == animal.Leave
 	av.Herd = a.Herd
-	days := animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar())
-	av.AgeDays, av.Adult = days, animal.Adult(a.Species, days)
+	av.AgeDays = animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar())
+	days := a.GrowthDays(now, g.clock.Calendar())
+	av.Adult = animal.Adult(a.Species, days)
 	av.Stage, av.Scale = animal.Stage(a.Species, av.Adult), animal.GrowthScale(a.Species, days)
 	g.fillAnimalLife(av, a, now) // animal_life.go
 }

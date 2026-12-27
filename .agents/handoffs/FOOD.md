@@ -191,3 +191,13 @@ Tame animals choose carcasses by remaining nutrition · 2026-12-16 · PR #598
 - Proof: the tame carnivore regression presents two equally distant carcasses, with the lower-ID carcass nearly depleted, and checks that the animal starts feeding from the fuller one.
 - Boxes: FOOD-3 partial carcass meal conservation remains complete, with food choice consistent with stored yield.
 - Open: none within the remaining-nutrition score.
+
+## FOOD-3-hunger-slows-growth
+Hungry young animals grow slower · 2026-12-22 · this commit
+- Changed: a young animal grows at half speed when hungry, a quarter when ravenously hungry and not at all when starving (wiki: Animals, Life stages). Adulthood, life stage, drawn size, hunger, meals, pen demand, products, breeding, hunting, the auto-slaughter class and butcher yield follow growth.
+- Decisions: age and growth are two facts. `Born` and the shown age, old age, birthday illness and auto-slaughter's oldest-first order stay on the calendar, as the wiki slows growth only; malnutrition itself changes nothing. `Identity.GrowthLost` holds what hunger cost, in quarter ticks, and `GrowthDays` is the one reader. A grown animal loses none.
+- Decisions: `FedQuarters` is the one set of hunger bands, for growth, gestation and products.
+- Decisions: off the map (stash, pod, caravan, flight, rope) and for a vault's sleepers needs do not run, so no growth is lost there, as with gestation; what was lost before stays.
+- Save: additive `GrowthLost`, 0 in older saves; `SaveVersion` unchanged. A build without the field loads the save and shows a delayed animal at its age's stage.
+- HUD: the existing stage, size and age views show it.
+- Boxes: none: the FOOD-3 / FOOD-6 growth and breeding rows are already done and did not list hunger.

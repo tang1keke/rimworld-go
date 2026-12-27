@@ -37,12 +37,12 @@ func (g *Game) lifePhase(now uint64) {
 
 // grown checks adult age.
 func (g *Game) grown(a animal.State, now uint64) bool {
-	return animal.Adult(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()))
+	return a.Grown(now, g.clock.Calendar())
 }
 
 // meal converts physical nutrition using the animal's current stage.
 func (g *Game) meal(a *animal.State, now uint64, nutrition int) int {
-	return animal.MealAt(a.Species, animal.AgeDays(a.Born, now, a.Species, g.clock.Calendar()), nutrition)
+	return animal.MealAt(a.Species, a.GrowthDays(now, g.clock.Calendar()), nutrition)
 }
 
 // --- old age --------------------------------------------------------------
