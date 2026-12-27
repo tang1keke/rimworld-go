@@ -54,3 +54,6 @@ func S1OnPostponedCopy(g *Game, read func()) {
 	defer func() { g.postponed.Store = saved }()
 	read()
 }
+
+// S1FogStateVer moves with every reveal.
+func S1FogStateVer(v *fogState) uint64 { return v.ver }
