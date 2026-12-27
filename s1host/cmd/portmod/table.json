@@ -747,7 +747,6 @@
 		"Game.incapableWork": "same: without slaves nothing is forbidden to them",
 		"Game.miningYieldPermil": "same but for rounding",
 		"Game.needsComfort": "core: holds on until the person is comfortable, without asking how far the harm has gone",
-		"Game.penMarkers": "core: also drops settings of markers that are gone. It writes saved pen settings, so a read must not be the first to call it after a change",
 		"Game.penTarget": "core: an animal keeps the pen it is assigned to",
 		"Game.reachableSpot": "same without the last argument",
 		"Game.roomViews": "core: a room's role also counts beds for the sick and for prisoners and the cold sides",
