@@ -56,6 +56,7 @@ func (p *port) variant(f types.Object, v constant.Value) types.Object {
 	p.old.byKey[k], p.old.keyOf[o], p.old.decl[o] = o, k, p.old.decl[f]
 	l := &live{p: p, fixed: fixed{par, v}, dead: map[ast.Node]bool{}, kept: map[ast.Node]kept{}}
 	l.block(p.old.decl[f].p, p.old.decl[f].node.(*ast.FuncDecl).Body.List)
+	l.unused(p.old.decl[f].p, p.old.decl[f].node)
 	p.live[o] = l
 	return o
 }
@@ -181,6 +182,56 @@ func (p *port) initial(o types.Object) constant.Value {
 		}
 	}
 	return nil
+}
+
+// unused drops the locals that only the dead branches read.
+func (l *live) unused(q *pkg, fn ast.Node) {
+	for grew := true; grew; {
+		grew = false
+		uses := map[types.Object]bool{}
+		l.inspect(fn, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok {
+				uses[q.info.Uses[id]] = true
+			}
+			return true
+		})
+		l.inspect(fn, func(n ast.Node) bool {
+			a, ok := n.(*ast.AssignStmt)
+			if !ok || a.Tok != token.DEFINE || l.dead[a] {
+				return true
+			}
+			for _, e := range a.Lhs {
+				if id := firstIdent(e); id.Name != "_" && (q.info.Defs[id] == nil || uses[q.info.Defs[id]]) {
+					return true
+				}
+			}
+			for _, e := range a.Rhs {
+				if !quietExpr(q, e) {
+					return true
+				}
+			}
+			l.dead[a], grew = true, true
+			return false
+		})
+	}
+}
+
+// quietExpr: evaluating e has no effect.
+func quietExpr(q *pkg, e ast.Expr) bool {
+	quiet := true
+	ast.Inspect(e, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.CallExpr:
+			t := q.info.Types[n.Fun]
+			quiet = quiet && (t.IsType() || t.IsBuiltin())
+		case *ast.UnaryExpr:
+			quiet = quiet && n.Op != token.ARROW
+		}
+		return quiet
+	})
+	return quiet
 }
 
 func (l *live) block(q *pkg, list []ast.Stmt) {

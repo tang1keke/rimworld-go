@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -131,6 +132,18 @@ func (p *port) report() string {
 		pf("| %d | %s | `%s` | %s | `%s`%s |", o.n, o.Kind, cell(o.Old), cell(o.Detail), strings.Join(in, "`, `"), more)
 	}
 
+	pf("\n## What holds back most\n\nLines without an open point of their own that use the declaration, directly or through others.\n")
+	pf("| Lines held back | Open declaration | Slice | Its open points |\n|---|---|---|---|")
+	for _, h := range p.held(append(all, p.whole...)) {
+		var why []string
+		for _, i := range h.d.issues {
+			if s := i.Kind + ": " + cell(i.Old); !slices.Contains(why, s) {
+				why = append(why, s)
+			}
+		}
+		pf("| %d | `%s` | %s | %s |", h.lines, shortKey(h.d.key), shortKey(h.d.group), strings.Join(why, "; "))
+	}
+
 	cs := p.compare()
 	var direct, below, fields, funcs, typs int
 	for _, c := range cs {
@@ -160,6 +173,14 @@ func (p *port) report() string {
 			pf("| `%s` | func | body | %d |", c.Key, c.Users)
 		case c.Below:
 			pf("| `%s` | func | below: %s | %d |", c.Key, cell(c.Detail), c.Users)
+		}
+	}
+
+	pf("\n## Taken along from core files\n\nOurs by the table's word. A rule among them now lives in the host.\n")
+	pf("| Old | Was in | New name | Slice |\n|---|---|---|---|")
+	for _, d := range all {
+		if d.obj != nil && !p.isHostFile(d.obj) {
+			pf("| `%s` | %s | `%s` | %s |", shortKey(d.key), p.where(d.obj), d.name, d.group)
 		}
 	}
 
@@ -200,6 +221,54 @@ func (p *port) report() string {
 		pf("| %s | `%s` | `%s` | %d | %s |", shortKey(d.group), shortKey(d.key), d.name, d.written, state)
 	}
 	return b.String()
+}
+
+type held struct {
+	d     *decl
+	lines int
+}
+
+// held says for every open declaration how many finished lines wait for it.
+func (p *port) held(all []*decl) []held {
+	byKey := map[string]*decl{}
+	for _, d := range all {
+		for _, k := range d.keys() {
+			byKey[k] = d
+		}
+	}
+	users := map[*decl][]*decl{}
+	for _, d := range all {
+		seen := map[*decl]bool{d: true}
+		p.eachUse(d, func(k string) bool {
+			if t := byKey[k]; t != nil && !seen[t] {
+				seen[t] = true
+				users[t] = append(users[t], d)
+			}
+			return false
+		})
+	}
+	var out []held
+	for _, d := range all {
+		if len(d.issues) == 0 {
+			continue
+		}
+		h, seen, queue := held{d: d}, map[*decl]bool{d: true}, []*decl{d}
+		for len(queue) > 0 {
+			for _, u := range users[queue[0]] {
+				if !seen[u] {
+					seen[u] = true
+					queue = append(queue, u)
+					if len(u.issues) == 0 {
+						h.lines += u.written
+					}
+				}
+			}
+			queue = queue[1:]
+		}
+		out = append(out, h)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].lines > out[j].lines })
+	return out
 }
 
 type openPoint struct {

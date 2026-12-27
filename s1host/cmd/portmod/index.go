@@ -200,7 +200,7 @@ func typeString(t types.Type, name func(*types.TypeName) string) string {
 		}
 		return "interface{ " + strings.Join(ms, "; ") + " }"
 	}
-	return t.String()
+	return types.Unalias(t).String()
 }
 
 // shape is what must agree for two objects of one name to be the same: the

@@ -107,7 +107,7 @@ func newPort(c *table, old, new *index) *port {
 // member goes with its type.
 func (p *port) brings(o types.Object) bool {
 	k := p.old.key(o)
-	if p.old.decl[o] == nil || p.c.Leave[k] != "" || p.new.byKey[p.mapKey(o)] != nil || p.c.Objects[k].Call != "" {
+	if p.old.decl[o] == nil || p.inFiles(o) || p.stays(o) || p.new.byKey[p.mapKey(o)] != nil || p.c.Objects[k].Call != "" {
 		return false
 	}
 	if r := receiver(o); r != nil {
@@ -116,6 +116,12 @@ func (p *port) brings(o types.Object) bool {
 		}
 	}
 	return anyMatch(p.c.bring, strings.TrimPrefix(shortKey(k), "application/game/"))
+}
+
+// stays: the table keeps o where it is.
+func (p *port) stays(o types.Object) bool {
+	k := p.old.key(o)
+	return p.c.Leave[k] != "" || anyMatch(p.c.stay, strings.TrimPrefix(shortKey(k), "application/game/"))
 }
 
 // single: o moves on its own and not with a whole package.
@@ -411,7 +417,7 @@ func (p *port) root(r string) ([]types.Object, error) {
 // moveable: a file root takes neither the hooks nor what the table leaves out,
 // and a method only if its type is Game or mapState (others bring theirs).
 func (p *port) moveable(o types.Object) bool {
-	if p.isHook(o) {
+	if p.isHook(o) || p.stays(o) {
 		return false
 	}
 	owner := p.old.key(o)
@@ -539,7 +545,7 @@ func calleeIdent(c *ast.CallExpr) *ast.Ident {
 
 func (p *port) follows(o types.Object) bool {
 	k := p.old.key(o)
-	if p.c.Leave[k] != "" || p.c.Objects[k].To != "" || p.c.Objects[k].Call != "" || p.isHook(o) || p.new.byKey[p.mapKey(o)] != nil {
+	if p.stays(o) || p.c.Objects[k].To != "" || p.c.Objects[k].Call != "" || p.isHook(o) || p.new.byKey[p.mapKey(o)] != nil {
 		return false
 	}
 	if p.brings(o) {
@@ -585,6 +591,9 @@ func (p *port) nameDecls() {
 				case d.dest == p.c.Below:
 					if _, ok := d.obj.(*types.Func); ok {
 						d.name = title(path.Base(pathOf(d.obj))) + d.name
+						if !d.obj.Exported() {
+							d.name += "Own"
+						}
 					}
 				case d.recv == "Game":
 					d.name = "game" + title(d.name)

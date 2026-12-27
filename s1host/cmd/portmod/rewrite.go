@@ -309,7 +309,10 @@ func (w *writer) moves(o types.Object) bool {
 	if w.p.goesTo(o) != "" {
 		return true
 	}
-	return isOwn(pathOf(o)) && w.p.movesWith(o)
+	if !isOwn(pathOf(o)) {
+		return false
+	}
+	return strings.HasPrefix(w.p.mapKey(o), w.p.c.Target+".") || w.p.movesWith(o) // written by hand, or by this run
 }
 
 func (p *port) movesWith(o types.Object) bool {
@@ -411,7 +414,7 @@ func (w *writer) findPlace(e ast.Expr) (text string, ptr bool) {
 		return "", false
 	}
 	if t := w.p.c.Objects[w.p.old.key(f)].Call; t != "" {
-		return w.fill(t, s.X, nil), false
+		return w.fill(t, s.X, sel, nil), false
 	}
 	n, bad := w.p.resolve(f)
 	if n != nil && n.Exported() {
@@ -690,14 +693,13 @@ func (w *writer) method(e *ast.SelectorExpr, sel *types.Selection, f *types.Func
 			return w.inner(e), "", "", false
 		}
 		at, _, ok := w.walk(e.X, sel, len(sel.Index())-1)
-		if !ok {
-			note = w.list(e.Pos(), issue{Kind: unsupport, Old: shortKey(d.key), Detail: "receiver has no address"})
-		}
 		name := d.name
 		if _, byPointer := o.(*types.Func).Type().(*types.Signature).Recv().Type().(*types.Pointer); !byPointer {
-			if note = ""; ok {
+			if ok {
 				at = strings.TrimPrefix("*"+at, "*&")
 			}
+		} else if !ok {
+			note = w.list(e.Pos(), issue{Kind: unsupport, Old: shortKey(d.key), Detail: "receiver has no address"})
 		}
 		if d.dest != w.home {
 			w.pkgs[d.dest] = true
@@ -787,7 +789,7 @@ func (w *writer) call(c *ast.CallExpr) string {
 	return fn + note + "(" + recv + args + ")"
 }
 
-var inTemplate = regexp.MustCompile(`\$r|\$\d+|\{[^}]+\}`)
+var inTemplate = regexp.MustCompile(`\$[rg]|\$\d+|\{[^}]+\}`)
 
 // template writes a call the way the table says.
 func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string {
@@ -795,20 +797,44 @@ func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string 
 	if e, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok {
 		recv = e.X
 	}
-	s := w.fill(r.Call, recv, c.Args)
+	var sel *types.Selection
+	if recv != nil {
+		sel = w.q.info.Selections[ast.Unparen(c.Fun).(*ast.SelectorExpr)]
+	}
+	s := w.fill(r.Call, recv, sel, c.Args)
 	if r.Note != "" {
 		s += w.list(c.Pos(), issue{Kind: meaning, Old: shortKey(w.p.old.key(o)), Detail: r.Note})
 	}
 	return s
 }
 
+// gameOf is the Game that the selection from recv passes on its way.
+func (w *writer) gameOf(recv ast.Expr, sel *types.Selection) string {
+	t := sel.Recv()
+	for n := range sel.Index() {
+		if o := namedOf(t); o != nil && w.p.old.key(o) == gamePath+".Game" {
+			at, _, _ := w.walk(recv, sel, n)
+			return at
+		}
+		if n == len(sel.Index())-1 {
+			break
+		}
+		t = deref(t).Underlying().(*types.Struct).Field(sel.Index()[n]).Type()
+	}
+	return w.operand(recv) + w.list(recv.Pos(), issue{Kind: unsupport, Old: w.text(recv.Pos(), recv.End()), Detail: "no Game at hand"})
+}
+
 // fill puts a receiver and arguments into a template.
-func (w *writer) fill(text string, recv ast.Expr, args []ast.Expr) string {
+func (w *writer) fill(text string, recv ast.Expr, sel *types.Selection, args []ast.Expr) string {
 	return inTemplate.ReplaceAllStringFunc(text, func(m string) string {
 		switch {
 		case m == "$r":
 			if recv != nil {
 				return w.operand(recv)
+			}
+		case m == "$g":
+			if sel != nil {
+				return w.gameOf(recv, sel)
 			}
 		case m[0] == '$':
 			if i, _ := strconv.Atoi(m[1:]); i > 0 && i <= len(args) {

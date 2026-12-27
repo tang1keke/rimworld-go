@@ -29,7 +29,8 @@ type objectRule struct {
 	To   string `json:"to"`
 	Note string `json:"note"`
 	// Call writes a call of a function or method another way: $r is the
-	// receiver, $1, $2 the arguments and {path} an imported package.
+	// receiver, $g the Game it was reached through, $1, $2 the arguments,
+	// {path} an imported package and {@name} the accessor of a new name.
 	Call string `json:"call"`
 }
 
@@ -53,6 +54,7 @@ type table struct {
 	// game go to Target, the others to Below, which imports no package game.
 	Bring []string `json:"bring"`
 	Below string   `json:"below"`
+	Stay  []string `json:"stay"` // patterns of old objects that never move, whatever Host and Bring say
 	// Types spells an old type the way the new tree does: "*<path>.Set" -> "map[[2]int]bool".
 	Types map[string]string `json:"types"`
 	// Judged says, per old function whose body differs, what was decided by
@@ -64,7 +66,7 @@ type table struct {
 	SplitConsts string            `json:"splitConsts"` // "<package path>.<Prefix>" of the parameter's constants
 	Groups      []group           `json:"groups"`
 	host, hks   []*regexp.Regexp
-	bring       []*regexp.Regexp
+	bring, stay []*regexp.Regexp
 }
 
 func readTable(path string) (*table, error) {
@@ -99,6 +101,9 @@ func parseTable(b []byte) (*table, error) {
 		return nil, err
 	}
 	if c.bring, err = compile(c.Bring); err != nil {
+		return nil, err
+	}
+	if c.stay, err = compile(c.Stay); err != nil {
 		return nil, err
 	}
 	for k, r := range c.Packages {

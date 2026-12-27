@@ -628,3 +628,50 @@ func TestCleanOnlyLeavesOutWhatIsOpenAndItsUsers(t *testing.T) {
 	wantText(t, facet(files), "func BehaviorB(")
 	wantNone(t, facet(files), "BehaviorA", "behaviorOpen", "portmod: ")
 }
+
+func TestGameIsFoundOnTheWay(t *testing.T) {
+	t.Parallel()
+	old := strings.Replace(coreGame, "type mapState struct {", "type mapState struct {\n\t*mapRoof", 1) + "\ntype mapRoof struct{ n int }\n\nfunc (m *mapRoof) roofAt(x int) int { return m.n + x }\n"
+	now := coreGame + "\nfunc (g *Game) roofAt(x int) int { return x }\n"
+	p, files := runFixture(t, tableFor(`"objects": {"mapRoof.roofAt": {"call": "{@Game.roofAt}($g, $1)"}}, `, "Game.BehaviorA", "row"), map[string]string{
+		gameFile: old,
+		reader:   "package game\n\ntype row struct{ *Game }\n\nfunc (r row) at(x int) int { return r.roofAt(x) }\n\nfunc (g *Game) BehaviorA(m *mapState, x int) int { return row{g}.at(x) + g.roofAt(x) + m.roofAt(x) }\n",
+	}, map[string]string{gameFile: now})
+	wantText(t, facet(files), "return game.S1RoofAt(r.Game, x)", "game.S1RoofAt(g, x)")
+	wantIssue(t, p, unsupport, "m")
+}
+
+func TestVariantDropsLocalsNobodyReads(t *testing.T) {
+	t.Parallel()
+	p, files := runFixture(t, tableFor(`"split": {"Game.fields": "f"}, "splitConsts": "rimworld-go/internal/domain/item.Kind", `, "Game.fields@Wood"), map[string]string{
+		reader: `package game
+
+import "rimworld-go/internal/domain/item"
+
+func (g *Game) fields(f item.Kind, x int) int {
+	wide := int64(x)
+	twice := func() int64 { return 2 * wide }
+	kept := g.free(x)
+	if f != item.Wood {
+		return int(twice()) + kept
+	}
+	return x
+}
+`,
+	}, nil)
+	wantNone(t, facet(files), "wide", "twice")
+	wantText(t, facet(files), "kept := game.S1Free(g, x)") // a call may do something: a person decides
+	wantIssue(t, p, compiler, "declared and not used: kept")
+}
+
+func TestStayAndWhatWaitsForIt(t *testing.T) {
+	t.Parallel()
+	p, files := runFixture(t, tableFor(`"stay": ["^behaviorB$"], `, "Game.BehaviorA", "Game.BehaviorC"), map[string]string{
+		reader: "package game\n\nfunc (g *Game) BehaviorA() int { return behaviorB() }\nfunc behaviorB() int { return 1 }\nfunc (g *Game) BehaviorC() int {\n\treturn g.BehaviorA()\n}\n",
+	}, nil)
+	wantNone(t, facet(files), "func behaviorB")
+	wantIssue(t, p, missing, "behaviorB")
+	if h := p.held(p.sorted()); len(h) != 1 || h[0].d.name != "BehaviorA" || h[0].lines != 3 {
+		t.Errorf("held back: %+v", h)
+	}
+}

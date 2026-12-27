@@ -188,10 +188,16 @@ func (d *decl) keys() []string {
 }
 
 func (p *port) usesDropped(d *decl) bool {
-	dropped := func(o types.Object) bool {
+	return p.eachUse(d, func(k string) bool { return p.drop[k] })
+}
+
+// eachUse passes the old name of everything d uses to is, with the types it
+// is a member of, until one answers yes.
+func (p *port) eachUse(d *decl, is func(key string) bool) bool {
+	owned := func(o types.Object) bool {
 		k := p.old.key(o)
 		for path := pathOf(o); len(k) > len(path) && path != ""; {
-			if p.drop[k] {
+			if is(k) {
 				return true
 			}
 			i := strings.LastIndex(k, ".")
@@ -207,15 +213,13 @@ func (p *port) usesDropped(d *decl) bool {
 	if d.wholeGroup() {
 		node = d.site.gen
 	}
-	for _, o := range p.follow(d.site.p, node, l) {
-		if dropped(o) {
-			return true
-		}
+	if slices.ContainsFunc(p.follow(d.site.p, node, l), owned) {
+		return true
 	}
 	found := false
 	l.inspect(node, func(n ast.Node) bool {
 		if id, ok := n.(*ast.Ident); ok {
-			if o := d.site.p.info.Uses[id]; o != nil && isOwn(pathOf(o)) && dropped(o) {
+			if o := d.site.p.info.Uses[id]; o != nil && isOwn(pathOf(o)) && owned(o) {
 				found = true
 			}
 		}
@@ -620,7 +624,10 @@ func (p *port) finish(path, text string, ds []*decl) (*written, error) {
 		}
 		i++
 	}
-	w.empty = i == 0 && len(ds) == 0 && !strings.Contains(path, "/internal/application") && len(f.Decls) <= 1
+	w.empty = !slices.ContainsFunc(f.Decls, func(d ast.Decl) bool {
+		g, ok := d.(*ast.GenDecl)
+		return !ok || g.Tok != token.IMPORT
+	})
 	return w, nil
 }
 
@@ -632,6 +639,27 @@ func around(s string, err error) string {
 	for i, l := range strings.Split(s, "\n") {
 		if i+1 > at-6 && i+1 < at+4 {
 			fmt.Fprintf(&b, "%d\t%s\n", i+1, l)
+		}
+	}
+	return b.String()
+}
+
+// importers lists the lines of the generated files that use the next package
+// of a cycle, at most a few for each step.
+func importers(files map[string]*written, cycle []string) string {
+	var b strings.Builder
+	for i, from := range cycle {
+		to, n := cycle[(i+1)%len(cycle)], 0
+		for _, f := range sortedKeys(files) {
+			if files[f].pkg != from || !slices.Contains(files[f].imports, to) {
+				continue
+			}
+			for l, text := range strings.Split(files[f].text, "\n") {
+				if d := files[f].owners[min(l+1, len(files[f].owners)-1)]; d != nil && n < 8 && strings.Contains(text, path.Base(to)+".") {
+					fmt.Fprintf(&b, "%s: %s\n", shortKey(d.key), strings.TrimSpace(text))
+					n++
+				}
+			}
 		}
 	}
 	return b.String()
@@ -732,12 +760,18 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 	}
 	// Every package after the generated ones it imports.
 	done := map[string]bool{}
+	var open []string
 	var visit func(path string) error
 	visit = func(path string) error {
+		if i := slices.Index(open, path); i >= 0 {
+			return fmt.Errorf("import cycle: %s\n%s", strings.Join(append(open[i:], path), " > "), importers(files, open[i:]))
+		}
 		if done[path] || !affected[path] {
 			return nil
 		}
 		done[path] = true
+		open = append(open, path)
+		defer func() { open = open[:len(open)-1] }()
 		for _, i := range imports[path] {
 			if err := visit(i); err != nil {
 				return err

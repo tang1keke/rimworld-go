@@ -119,6 +119,30 @@
 			"files": [
 				"^architect\\.go$"
 			]
+		},
+		"rimworld-go/internal/application/game/exitroute": {
+			"to": "rimworld-go/api/internal/exitroute",
+			"move": true
+		},
+		"rimworld-go/internal/application/game/visit/read": {
+			"to": "rimworld-go/api/internal/visitread",
+			"move": true
+		},
+		"rimworld-go/internal/application/game/care/read": {
+			"to": "rimworld-go/api/internal/careread",
+			"move": true
+		},
+		"rimworld-go/internal/application/game/herd/read": {
+			"to": "rimworld-go/api/internal/herdread",
+			"move": true
+		},
+		"rimworld-go/internal/application/game/powerplan": {
+			"to": "rimworld-go/api/internal/powerplan",
+			"move": true
+		},
+		"rimworld-go/internal/application/game/raidindex": {
+			"to": "rimworld-go/api/internal/raidindex",
+			"move": true
 		}
 	},
 	"objects": {
@@ -239,11 +263,140 @@
 		"haulRoomForStack": {
 			"call": "{@haulRoom}($1, $2.Kind, $3, $4)"
 		},
-		"domain/combat/weapon.Stats": {
-			"call": "{rimworld-go/api/internal/coreview}.WeaponStats($1)"
-		},
 		"domain/pawn/prisoner.State.Slave": {
 			"call": "false"
+		},
+		"powerOn": {
+			"call": "{@Game.powerOn}($1, $2)"
+		},
+		"powerWantOn": {
+			"call": "{@Game.powerWantOn}($1, $2)"
+		},
+		"powerPowered": {
+			"call": "{@Game.powered}($1, $2)"
+		},
+		"powerThermoTarget": {
+			"call": "{@Game.thermoTarget}($1, $2)"
+		},
+		"powerGraph": {
+			"call": "{@Game.powerGraph}($1)"
+		},
+		"powerSolarFlare": {
+			"call": "{@Game.solarFlare}($1)"
+		},
+		"application/game/powergrid.Cache.Order": {
+			"to": "powerCache.order"
+		},
+		"application/game/powergrid.Cache.Specs": {
+			"to": "powerCache.specs"
+		},
+		"application/game/powergrid.Cache.IDs": {
+			"to": "powerCache.ids"
+		},
+		"application/game/powergrid.Cache.Nodes": {
+			"to": "powerCache.nodes"
+		},
+		"application/game/powergrid.Cache.Graph": {
+			"to": "powerCache.graph"
+		},
+		"application/game/powergrid.Cache": {
+			"to": "powerCache"
+		},
+		"mapRoof.roofAt": {
+			"call": "{@Game.roofAt}($g, $1, $2)"
+		},
+		"mapHome.inHome": {
+			"call": "{@Game.inHome}($g, $1)"
+		},
+		"mapState.plantAtIndexed": {
+			"call": "{@Game.plantAtIndexed}($g, $1, $2)"
+		},
+		"mapState.plantIndex": {
+			"call": "{@Game.plantIndex}($g)"
+		},
+		"mapHome.fillHomeView": {
+			"call": "{@Game.fillHomeView}($g, $1)"
+		},
+		"Game.cellStandable": {
+			"call": "{@cellStandable}($g, $1, $2)"
+		},
+		"Game.closedTo": {
+			"call": "false"
+		},
+		"Game.aiUseDenied": {
+			"call": "map[{rimworld-go/internal/domain/sim/entity}.EntityID]bool(nil)"
+		},
+		"domain/building/construction.Building.NoDefaultBills": {
+			"call": "false"
+		},
+		"domain/building/construction.Frame.NoDefaultBills": {
+			"call": "false"
+		},
+		"domain/building/construction.ParseFacingName": {
+			"call": "{@parseFacingName}($1)"
+		},
+		"application/game/derive.NotColonyPiece": {
+			"call": "{@notColonyPiece}($1)"
+		},
+		"application/game/powergrid.SolarMaxW": {
+			"to": "solarMaxW"
+		},
+		"application/game/powergrid.WindMaxW": {
+			"to": "windMaxW"
+		},
+		"application/game/powergrid.GenOutput": {
+			"call": "{@Game.genOutput}($1.g, $2)"
+		},
+		"application/game/mapview.ItemCounts": {
+			"to": "itemCounts"
+		},
+		"application/game/mapview.ItemCounts.Food": {
+			"to": "itemCounts.food"
+		},
+		"application/game/mapview.ItemCounts.Wood": {
+			"to": "itemCounts.wood"
+		},
+		"application/game/mapview.ItemCounts.Stone": {
+			"to": "itemCounts.stone"
+		},
+		"application/game/mapview.ItemCounts.Steel": {
+			"to": "itemCounts.steel"
+		},
+		"application/game/mapview.ItemCounts.Silver": {
+			"to": "itemCounts.silver"
+		},
+		"application/game/mapview.ItemCounts.Gold": {
+			"to": "itemCounts.gold"
+		},
+		"application/game/mapview.ItemCounts.Nutrition": {
+			"to": "itemCounts.nutrition"
+		},
+		"application/game/mapview.ItemCounts.FoodBy": {
+			"to": "itemCounts.foodBy"
+		},
+		"application/game/mapview.ItemCounts.FoodHas": {
+			"to": "itemCounts.foodHas"
+		},
+		"application/game/mapview.ItemCounts.Add": {
+			"to": "itemCounts.add"
+		},
+		"socialState.Social": {
+			"to": "socialState.logs"
+		},
+		"Game.withBehaviorRoomShadow": {
+			"call": "{rimworld-go/internal/application/game}.S1ReadRooms($g, $1)"
+		},
+		"application/game/derive.Penned": {
+			"to": "domain/animal.Penned"
+		},
+		"application/game/derive.HoursLeft": {
+			"to": "application/game/tradeview.HoursLeft"
+		},
+		"powerGenHost": {
+			"to": "rimworld-go/api/internal/facet.powerGenHost"
+		},
+		"Game.reachableSpot": {
+			"call": "{@Game.reachableSpot}($g, $1, $2, $3)"
 		}
 	},
 	"split": {
@@ -259,7 +412,12 @@
 	"splitConsts": "rimworld-go/pkg/modapi.ObservationFacet",
 	"leave": {
 		"Game.observationFields": "a slice calls its own reader",
-		"Game.observationFieldsSingle": "a slice calls its own reader"
+		"Game.observationFieldsSingle": "a slice calls its own reader",
+		"Game.emitAnimalCarcass": "a fact: slice 5",
+		"domain/sim/component.Store.Observe": "slice 5",
+		"nativeObservationTracker": "the old journal",
+		"mapState.observation": "the old journal",
+		"Game.nativeFatalGuard": "slice 23"
 	},
 	"groups": [
 		{
@@ -402,7 +560,8 @@
 				"file:behavior_safe_sleep.go",
 				"Game.observationGuestCareFields",
 				"nativeFacilityProbeSelection",
-				"nativeFacilityPlacementSelection"
+				"nativeFacilityPlacementSelection",
+				"application/game/industry.Mill.Planned"
 			]
 		},
 		{
@@ -444,24 +603,7 @@
 	],
 	"below": "rimworld-go/api/internal/coreview",
 	"bring": [
-		"^(Game\\.|mapState\\.)?(Behavior|behavior|native)[A-Z]",
-		"^[a-zA-Z.]*ReadOnly$",
-		"^(tacticalFighters|tacticalProbeHost|worldPawnReadHost|tradeQuoteInput|quoteFromInput|boolWord|detachOpinionRows|opinionRows[A-Za-z]*|packedTacticalMasks)$",
-		"^(tacticalFighters|tacticalProbeHost|worldPawnReadHost)\\.",
-		"^derive\\.(Behavior|SocialKindKey|TermViews|AbsI32|GearCategory|TrainViews)",
-		"^combat\\.(Attack|Blast|DirectedFlight|Sight|ProjectilePair|RouteClearance|FlightObservationReach|AnimalLaunchesProjectiles)[A-Za-z]*$",
-		"^recreate\\.(Opportunity|View\\.(Opportunities|RetryAt|ActivePieceUsable))$",
-		"^animalstate\\.(ObservationState|Registry\\.ObservationState)$",
-		"^domain/economy/item\\.Kind\\.IsAnimalCorpse$",
-		"^haul\\.Storage(Space|Compatible)$",
-		"^domain/world/mining\\.YieldAmount$",
-		"^gameview\\.Resident",
-		"^diet\\.(HumanFoodKind|FoodKinds?|Book\\.Assigned|Policy\\.Menu|Menu\\.Picker)$",
-		"^(Game\\.(needsTendingAt|peerPackFoodReserve|peerPackFoodNutrition|prisonBedFor))$",
-		"^mapState\\.homeFireCount$",
-		"^care\\.Feeding\\.DueAt$",
-		"^prison\\.Prison\\.DueAt$",
-		"^domain/ai/reservation\\.Table\\.(TargetClaims|ExportOwner|appendOwnerClaims)$"
+		"."
 	],
 	"types": {
 		"*rimworld-go/internal/application/game/cellmarks.Set": "map[[2]int]bool"
@@ -507,6 +649,266 @@
 		"application/game/care.bedQuery.best": "core: a bed must also be in a prison room, free of hazards for the carrier, and shelter no longer raises its rank",
 		"domain/pawn/body.Body.condCap": "same: a capacity of zero stays zero",
 		"domain/pawn/body.Body.pain": "core: burns hurt by their own rate",
-		"Game.refContains": "same"
-	}
+		"Game.refContains": "same",
+		"Game.CanPlaceAt": "same: mod buildings and mod plants do not exist",
+		"Game.lightSources": "same: mod buildings and mod plants do not exist",
+		"Game.shining": "same: mod buildings and mod plants do not exist",
+		"Game.fuelPct": "same: mod buildings and mod plants do not exist",
+		"application/game/orders.Tree": "same: mod buildings and mod plants do not exist",
+		"application/game/orders.Choppable": "same: mod buildings and mod plants do not exist",
+		"application/game/thermo.Model.ensure": "same: mod buildings and mod plants do not exist",
+		"application/game/thermo.Model.pushOf": "same: mod buildings and mod plants do not exist",
+		"application/game/industry.Plan": "same: mod buildings and mod plants do not exist",
+		"application/game/industry.Controllable": "same: mod buildings and mod plants do not exist",
+		"Game.CommsView": "same",
+		"Game.commsFaction": "same",
+		"Game.orbitalView": "same",
+		"Game.WorldSites": "same",
+		"Game.beaconIDs": "same",
+		"Game.settlementFaction": "same",
+		"caravansOf": "same",
+		"caravanByTrader": "same",
+		"Game.Date": "same: the calendar moved into the clock",
+		"Game.logLines": "same: the calendar moved into the clock",
+		"domain/sim/clock.DateAtPolicy": "same: the calendar moved into the clock",
+		"Game.season": "same with the product's calendar",
+		"domain/world/temperature.Climate.DailyMean": "same with the product's calendar",
+		"domain/animal.AgeDays": "same with the product's calendar",
+		"Game.TemperatureAt": "core: reads the rooms as they are and rebuilds them if they are not up to date, so call it inside S1ReadRooms",
+		"Game.TradeView": "core: a session whose trader has gone has no partner; the session number is missing (slice 21)",
+		"Game.animalAt": "same",
+		"Game.areaPathFree": "same",
+		"Game.fences": "same",
+		"Game.areaExemptJob": "same",
+		"Game.blockingFrameAtIndexed": "same",
+		"Game.blockingFrameAtScan": "same",
+		"Game.bridgeAt": "same",
+		"Game.findMonitor": "same",
+		"Game.fireWarmth": "same",
+		"Game.graveSpot": "same",
+		"Game.homePen": "same",
+		"Game.layerBlockerAtIndexed": "same",
+		"Game.layerBlockerAtScan": "same",
+		"Game.opBlocked": "same",
+		"Game.plantAt": "same",
+		"Game.rebuildRoomsFull": "same",
+		"Game.rebuildRoomsIncremental": "same",
+		"Game.replaceWhy": "same",
+		"Game.roomRoofed": "same",
+		"Game.scanBuildingCells": "same",
+		"Game.underSky": "same",
+		"Game.weatherSlow": "same",
+		"Game.zoneRefusal": "same",
+		"Game.swapFrameFor": "same",
+		"Game.animalGoTo": "same: the rule was moved or split, not changed",
+		"Game.syncRegionFlags": "same: the rule was moved or split, not changed",
+		"Game.herdOf": "same: the rule was moved or split, not changed",
+		"Game.colonyTile": "same: the rule was moved or split, not changed",
+		"Game.worldPlanet": "same: the rule was moved or split, not changed",
+		"Game.mineList": "same: the rule was moved or split, not changed",
+		"Game.zoneViews": "same: the rule was moved or split, not changed",
+		"Game.autoFacing": "same: the rule was moved or split, not changed",
+		"Game.besideSpot": "same: the rule was moved or split, not changed",
+		"Game.canPlaceCell": "same: the rule was moved or split, not changed",
+		"Game.sleepCellFor": "same: the rule was moved or split, not changed",
+		"Game.standingRaider": "same: the rule was moved or split, not changed",
+		"Game.swapCheck": "same: the rule was moved or split, not changed",
+		"Game.untendedHours": "same: the rule was moved or split, not changed",
+		"Game.worstInfection": "same: the rule was moved or split, not changed",
+		"Game.kinOf": "same: the rule was moved or split, not changed",
+		"Game.statOf": "same: the rule was moved or split, not changed",
+		"Game.needsTending": "same: the rule was moved or split, not changed",
+		"Game.raidPoints": "same: the rule was moved or split, not changed",
+		"Game.diffScale": "same: the rule was moved or split, not changed",
+		"Game.penRegion": "same: the rule was moved or split, not changed",
+		"Game.opinionTerms": "same: the rule was moved or split, not changed",
+		"Game.appendItemViews": "same: the carrier's id is missing in the core's row (slice 14 or 26 reads it from the stack)",
+		"Game.appendThoughts": "same: a prisoner's thoughts are now part of the one list",
+		"Game.prisonerThoughtList": "same: a prisoner's thoughts are now part of the one list",
+		"Game.basinAt": "same: only the call for power has another name",
+		"Game.burning": "same: only the call for power has another name",
+		"Game.commsJob": "same: only the call for power has another name",
+		"Game.consoleUsable": "same: only the call for power has another name",
+		"Game.monitorBy": "same: only the call for power has another name",
+		"Game.fillPowerView": "same: the version number is another one, compare it only with itself",
+		"Game.bedUnderIndexed": "core: a bed that is forbidden or about to be removed is no bed under a person",
+		"Game.bedUnderScan": "core: a bed that is forbidden or about to be removed is no bed under a person",
+		"Game.bestFood": "core: does not skip rotten food itself",
+		"Game.fillAnimalBonds": "core: animals can also learn to haul, and forget what is not kept up",
+		"Game.trainable": "core: animals can also learn to haul, and forget what is not kept up",
+		"application/game/herd.CanLearn": "core: animals can also learn to haul, and forget what is not kept up",
+		"Game.fillAnimalHealth": "core: a wild animal never needs tending; NeedsVet is missing and is worked out in the host",
+		"Game.fillAnimalNeeds": "core: growth counts days in stasis and lost growth its own way; food and rest are percent of the plain scale",
+		"Game.grown": "core: growth counts days in stasis and lost growth its own way; food and rest are percent of the plain scale",
+		"application/game/herd.grown": "core: growth counts days in stasis and lost growth its own way; food and rest are percent of the plain scale",
+		"Game.fillFireView": "core: FireVer is a counter and starts again after a load, no fingerprint of the fires",
+		"Game.fillFleeView": "core: someone told to ignore threats is shown as fleeing too",
+		"Game.immunityGain": "core: rest and the kind of bed count in another way, medical monitors only in bed",
+		"Game.incapableWork": "same: without slaves nothing is forbidden to them",
+		"Game.miningYieldPermil": "same but for rounding",
+		"Game.needsComfort": "core: holds on until the person is comfortable, without asking how far the harm has gone",
+		"Game.penMarkers": "core: also drops settings of markers that are gone. It writes saved pen settings, so a read must not be the first to call it after a change",
+		"Game.penTarget": "core: an animal keeps the pen it is assigned to",
+		"Game.reachableSpot": "same without the last argument",
+		"Game.roomViews": "core: a room's role also counts beds for the sick and for prisoners and the cold sides",
+		"Game.tradeJob": "core: does not refuse a trader in the fog",
+		"Game.traderOpen": "core: a caravan about to leave, or not trading at this hour, is closed",
+		"Game.warmSpot": "core: closed cells do not count (slice 25)",
+		"application/game/care.Care.judge": "core: one check of the bed for rescue, capture and arrest, with its own refusal texts; nobody can be ordered to tend themselves",
+		"application/game/care.Care.tripBed": "core: one check of the bed for rescue, capture and arrest, with its own refusal texts; nobody can be ordered to tend themselves",
+		"application/game/care.Doctor.rescueEligible": "core: someone in a bed that is not fit for them can be rescued again",
+		"application/game/combat.Gear.Reach": "same",
+		"application/game/combat.Gear.View": "core: Forced is missing and Taken is new; the host reads Forced from the gear",
+		"application/game/combat.Guard.NearestThreat": "core: residents who turned hostile are not counted among the foes; the armed reach is that of the weapon's kind",
+		"application/game/combat.Guard.nearestFoe": "core: residents who turned hostile are not counted among the foes; the armed reach is that of the weapon's kind",
+		"application/game/combat.Guard.flightThreats": "core: looks only as far as a raider's release range plus the flight",
+		"application/game/combat.Guard.potentialFoe": "core: a downed animal is no foe for the guard but still one for a strike",
+		"application/game/combat.Strikes.foe": "core: a downed animal is no foe for the guard but still one for a strike",
+		"application/game/combat.Sight.Line": "same",
+		"application/game/combat.Sight.chunk": "same",
+		"application/game/combat.flightClearance": "same",
+		"application/game/combat.flightPathClearance": "same",
+		"application/game/combat.Strikes.target": "same",
+		"application/game/combat.Strikes.Ordered": "core: whoever lies can be ordered as a target, whatever they are",
+		"application/game/combat.Strikes.report": "same but for the downed factor, which is now one step of the report",
+		"application/game/craft.Bills.AppendViews": "same: the guard and the worker at it are missing (slice 24)",
+		"application/game/craft.Bills.current": "core: a job belongs to the bill with its identity, not to its place in the list",
+		"application/game/craft.billOf": "core: a job belongs to the bill with its identity, not to its place in the list",
+		"application/game/craft.Bills.spot": "same",
+		"application/game/craft.Drying.barrelOpen": "same",
+		"application/game/recreate.cells": "same",
+		"application/game/recreate.displays": "same",
+		"application/game/store.Paste.Find": "same",
+		"application/game/craft.Shop.pending": "same",
+		"application/game/craft.Shop.plan": "same: without guarded bills",
+		"application/game/craft.planner.available": "same: without guarded bills",
+		"application/game/craft.planner.fits": "core: a bill may also ask for the condition of a stack",
+		"application/game/derive.AnimalLabel": "same",
+		"application/game/derive.FireJob": "same",
+		"application/game/derive.FootprintView": "same",
+		"application/game/derive.NaturalStone": "same",
+		"application/game/derive.RoomWall": "same",
+		"application/game/derive.Shifted": "same",
+		"domain/building/construction.ParseFacingName": "same",
+		"application/game/diet.Book.Menu": "same: no kind of the core is both food and a drug",
+		"application/game/diet.Book.Picker": "same: no kind of the core is both food and a drug",
+		"application/game/diet.Picker.Takes": "same: no kind of the core is both food and a drug",
+		"application/game/dose.Drugs.Lines": "host: the kind is a number with a name of its own; the host writes the old key",
+		"application/game/industry.Mill.Flow": "same",
+		"application/game/industry.Mill.crowded": "same",
+		"application/game/maps.Fleet.Estimate": "same",
+		"application/game/maps.Fleet.Of": "same",
+		"application/game/mind.AdjustStat": "core: a shooting inspiration also raises the aim",
+		"application/game/pathstage.ReachCheck.OK": "same",
+		"application/game/quest.cloneQuest": "same",
+		"application/game/research.Lab.cache": "core: one list of benches for the map it was last asked for; ask for one map at a time",
+		"application/game/research.Lab.lockedKeys": "same",
+		"application/game/research.Lab.rate": "same",
+		"application/game/research.Lab.views": "same: the bench tier is missing and comes from the project's definition",
+		"application/game/rest.Beds.claimPass": "core: beds about to be removed are not given out",
+		"application/game/tradeview.Compose": "core: goods without a price are listed too",
+		"bodyMods": "core: talking no longer changes the figures; the state of it is read from the body",
+		"keyOf": "core: talking no longer changes the figures; the state of it is read from the body",
+		"statKeyOf": "core: talking no longer changes the figures; the state of it is read from the body",
+		"dietEaters.Eater": "same",
+		"fillDietView": "same",
+		"domain/ai/job.Kind.String": "same",
+		"domain/ai/pathing.Searcher.Find": "same",
+		"domain/ai/pathing.Searcher.FindIn": "same",
+		"domain/ai/pathing.pooledSearch": "same",
+		"domain/ai/work.Type.Command": "core: art is a kind of work of its own",
+		"domain/animal.AdultFoodCapacity": "core: a dog's appetite follows its size",
+		"domain/animal.Butcher": "core: a carcass counts what was eaten of it",
+		"domain/animal.StackNutrition": "core: a carcass counts what was eaten of it",
+		"domain/animal.FoodTier": "core: animals also eat nutrient paste, rice, strawberries and agave",
+		"domain/animal.PlantFeed": "core: animals also eat nutrient paste, rice, strawberries and agave",
+		"domain/animal.Live.State": "same",
+		"domain/building/construction.Footprint": "same",
+		"domain/building/construction.Stuffs": "core: precious metals and jade only for walls",
+		"domain/building/zone.Filter.Names": "same",
+		"domain/building/zone.categories": "same: the extra crops and drugs come with their branch",
+		"domain/economy/item.Kind.Category": "same: the extra crops and drugs come with their branch",
+		"domain/economy/recipe.plantFood": "same: the extra crops and drugs come with their branch",
+		"domain/combat/attack.DownedInterceptChance": "core: the factors are applied and rounded step by step",
+		"domain/combat/attack.Report.Aim": "core: the factors are applied and rounded step by step",
+		"domain/combat/attack.Report.Total": "core: the factors are applied and rounded step by step",
+		"domain/combat/cover.OfBuilding": "core: gates, lamps, torches and plant pots give cover of their own",
+		"domain/economy/item.StackValue": "same",
+		"domain/economy/trade.DecodeOffer": "same",
+		"domain/faction.DefOf": "same",
+		"domain/pawn/body.Body.blockedAbove": "same",
+		"domain/pawn/body.Reconcile": "same",
+		"domain/pawn/infection.Losing": "same question, worked out without the hours",
+		"domain/pawn/pawngen.BiologicalAgeRate": "same",
+		"domain/sim/clock.CalendarPolicy.QuadrumDays": "same for quadrums of 15 days and more",
+		"domain/sim/component.Store.All": "same",
+		"domain/sim/component.Store.AnyRef": "same",
+		"domain/world/area.Set.Count": "same",
+		"domain/world/mining.WorkTicksForOre": "core: jade, uranium and plasteel take their own time",
+		"domain/world/mining.WorkTicksForStone": "same",
+		"domain/world/planet.Planet.MoveDifficulty": "same",
+		"domain/world/planet.Planet.moveAllYear": "same",
+		"domain/world/plant.Plant.Harvestable": "same: mod plants do not exist",
+		"domain/world/plant.Plant.HarvestableNow": "same: mod plants do not exist",
+		"domain/world/plant.Plant.Ripe": "same: mod plants do not exist",
+		"domain/world/plant.Plant.WoodYield": "same: mod plants do not exist",
+		"doseOf": "same",
+		"fleetOf": "same",
+		"newRestHost": "same",
+		"sowLit": "same",
+		"zoneKindOf": "same",
+		"recreationEligible": "same",
+		"rimworld-go/pkg/modapi.TacticalCivilianWorkCellClear": "same",
+		"domain/faction.ByID": "same: written out in place",
+		"application/game/derive.HoursLeft": "same",
+		"domain/combat/weapon.Stats": "host: the gap between the shots of a burst is missing; coreview.BehaviorTacticalWeaponStats adds it"
+	},
+	"stay": [
+		"^domain/sim/component\\.",
+		"^domain/building/zone\\.Map\\.",
+		"^cellmarks\\.",
+		"^animalstate\\.(Marks|Registry\\.Observe$)",
+		"^domain/faction\\.",
+		"^domain/ai/reservation\\.Table\\.Observe",
+		"^letters\\.",
+		"^(powergrid|pawnfate|fog|homearea|structver|configview|facts|gameview\\.(World|Pawn|Building|Item|Frame|Configuration))",
+		"^grass\\.State",
+		"^animal(Host|health\\.(Host|Index|Rules|Health))",
+		"^Game\\.(emit|sync|set|restore|reset|send|post|snapshotSelectedInto$|observationAnimalBodyWrite$)",
+		"^nativeObservation(Tracker|Log|Construction|PlantRoster|Read|Reads|Changes)$",
+		"^(gameScratch|gameRuntime|worldState|creatureIndex|idxEntry|queuedOrder)",
+		"^domain/economy/recipe\\.IngredientGuard",
+		"^domain/economy/item\\.(Origin|ForbidSource)",
+		"^domain/building/construction\\.(ExternalSpec|External|Building\\.Mod)",
+		"^domain/world/modcontent",
+		"^domain/pawn/prisoner\\.(Slav|Suppress|Enslave)",
+		"^slaveSuppression$",
+		"^Game\\.prison(Suppress|DemandHeld)",
+		"^domain/sim/command\\.",
+		"^domain/animal/training\\.",
+		"^combat\\.(Shots|Sight|Strikes|Gear|Guard)$",
+		"^(tradePod|tradeSession|traderCaravan|caravanRequest)",
+		"^whereLegacy",
+		"^Game\\.legacyDetachedWhere$",
+		"^behavior\\.",
+		"^application/scripting",
+		"^sched\\.",
+		"^tradeQuoteFingerprint$",
+		"^platform/digest",
+		"^map(Filth|Roof|Home|Plan)",
+		"^grass",
+		"^powerHost",
+		"^powerFlick",
+		"^animalhealth\\.",
+		"^Game\\.(creatures|rebuildCreatures|withBehaviorRoomShadow|gatheringHost)$",
+		"^shareLayer$",
+		"^stains\\.",
+		"^planmarks\\.",
+		"^agingSalt$",
+		"^domain/economy/item\\.Stack\\.SetForbidden",
+		"^craft\\.Bills\\.(InvalidGuardedRows|invalidGuardCanRetire|EditStamp)",
+		"^combat\\.Strikes\\.AttackObserver$",
+		"^combat\\.Sight\\.refreshChunks$",
+		"^fillAnimalPresentationMotion$"
+	]
 }
