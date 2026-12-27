@@ -227,10 +227,8 @@ func unsupported(c behavior.Command) string {
 		bad = c.Mode != 0
 	case command.AddBill, command.RemoveBill:
 		bad = c.Name != "" || c.Target != 0
-	case command.DesignateHunt:
-		bad = c.Target != 0 // the check of the marked animal needs the animal rows of slice 17
 	case command.SetPenSettings:
-		bad = c.Provider != "" && c.Provider != "script" // the pen check of slice 17 guards the animals
+		bad = c.Provider != "" && c.Provider != "script" // the check that no animal is stranded comes with slice 17
 	case command.CaravanReturn, command.DismissVisitorGroup:
 		bad = c.Provider != "" && c.Enabled
 	}

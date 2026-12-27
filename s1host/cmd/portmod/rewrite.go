@@ -139,10 +139,32 @@ func (w *writer) node(n ast.Node) string {
 	case ast.Expr:
 		return w.expr(n)
 	}
-	if s, ok := n.(ast.Stmt); ok && w.hookStmt(s) {
+	if s, ok := n.(ast.Stmt); ok && (w.hookStmt(s) || w.p.unknownFamily(w.q, s)) {
 		return ""
 	}
 	return w.copy(n)
+}
+
+// unknownFamily: s fills the fields of a family that the table calls unknown.
+func (p *port) unknownFamily(q *pkg, s ast.Stmt) bool {
+	i, ok := s.(*ast.IfStmt)
+	if !ok || i.Init != nil || i.Else != nil {
+		return false
+	}
+	c, ok := i.Cond.(*ast.BinaryExpr)
+	if !ok || c.Op != token.NEQ {
+		return false
+	}
+	a, ok := ast.Unparen(c.X).(*ast.BinaryExpr)
+	if !ok || a.Op != token.AND {
+		return false
+	}
+	id := firstIdent(a.Y)
+	if id == nil || q.info.Uses[id] == nil {
+		return false
+	}
+	_, unknown := p.c.Unknown[shortKey(p.old.key(q.info.Uses[id]))]
+	return unknown
 }
 
 // Hooks
@@ -646,11 +668,16 @@ func (w *writer) selector(e *ast.SelectorExpr) string {
 		}
 		return w.copy(e)
 	}
-	fn, recv, note, as := w.method(e, sel, f)
-	if !as {
-		return fn + note
+	r := w.p.c.Objects[w.p.old.key(o)]
+	var fn, recv, note string
+	if r.Call == "" {
+		var as bool
+		if fn, recv, note, as = w.method(e, sel, f); !as {
+			return fn + note
+		}
 	}
-	// A method value of a function with a receiver argument becomes a closure.
+	// A method value of a function with a receiver argument, or of one that
+	// the table writes another way, becomes a closure.
 	sig := f.Type().(*types.Signature)
 	var ps, args []string
 	for i := range sig.Params().Len() {
@@ -671,7 +698,11 @@ func (w *writer) selector(e *ast.SelectorExpr) string {
 		}
 		res, ret = " ("+strings.Join(ts, ", ")+")", "return "
 	}
-	return "func(" + strings.Join(ps, ", ") + ")" + res + " { " + ret + fn + "(" + strings.Join(append([]string{recv}, args...), ", ") + ") }" + note
+	body := fn + "(" + strings.Join(append([]string{recv}, args...), ", ") + ")"
+	if r.Call != "" {
+		body = w.fill(r.Call, e.X, sel, args)
+	}
+	return "func(" + strings.Join(ps, ", ") + ")" + res + " { " + ret + body + " }" + note
 }
 
 // plainField is a field reachable under its own name.
@@ -799,7 +830,7 @@ func (w *writer) call(c *ast.CallExpr) string {
 	return fn + note + "(" + recv + args + ")"
 }
 
-var inTemplate = regexp.MustCompile(`\$[rg]|\$\d+|\{[^}]+\}`)
+var inTemplate = regexp.MustCompile(`\$r|\$g|\$[0-9]|\{@?[^{}\s]+\}`)
 
 // template writes a call the way the table says.
 func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string {
@@ -811,7 +842,11 @@ func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string 
 	if recv != nil {
 		sel = w.q.info.Selections[ast.Unparen(c.Fun).(*ast.SelectorExpr)]
 	}
-	s := w.fill(r.Call, recv, sel, c.Args)
+	args := make([]string, len(c.Args))
+	for i, a := range c.Args {
+		args[i] = w.expr(a)
+	}
+	s := w.fill(r.Call, recv, sel, args)
 	if r.Note != "" {
 		s += w.list(c.Pos(), issue{Kind: meaning, Old: shortKey(w.p.old.key(o)), Detail: r.Note})
 	}
@@ -835,7 +870,7 @@ func (w *writer) gameOf(recv ast.Expr, sel *types.Selection) string {
 }
 
 // fill puts a receiver and arguments into a template.
-func (w *writer) fill(text string, recv ast.Expr, sel *types.Selection, args []ast.Expr) string {
+func (w *writer) fill(text string, recv ast.Expr, sel *types.Selection, args []string) string {
 	return inTemplate.ReplaceAllStringFunc(text, func(m string) string {
 		switch {
 		case m == "$r":
@@ -848,7 +883,7 @@ func (w *writer) fill(text string, recv ast.Expr, sel *types.Selection, args []a
 			}
 		case m[0] == '$':
 			if i, _ := strconv.Atoi(m[1:]); i > 0 && i <= len(args) {
-				return w.expr(args[i-1])
+				return args[i-1]
 			}
 		case strings.HasPrefix(m, "{@"):
 			if a := w.p.accessorOf(fullKey(m[2 : len(m)-1])); a != nil {

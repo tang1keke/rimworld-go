@@ -6,36 +6,9 @@
 package care
 
 import (
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
 func S1CareH(v *Care) Host { return v.h }
 
-func S1CareHandler(v *Care, a0 entity.EntityID, a1 entity.EntityID) (entity.EntityID, bool) {
-	return v.handler(a0, a1)
-}
-
-func S1CareJudge(v *Care, a0 entity.EntityID, a1 command.Order, a2 entity.EntityID) (bool, string) {
-	return v.judge(a0, a1, a2)
-}
-
-func S1CarePr(v *Care) Prison { return v.pr }
-
-func S1CareTripBed(v *Care, a0 entity.EntityID, a1 entity.EntityID, a2 int, a3 int, a4 bedTrip) (entity.EntityID, bool) {
-	return v.tripBed(a0, a1, a2, a3, a4)
-}
-
-func S1DoctorC(v *Doctor) *Care { return v.c }
-
-func S1DoctorH(v *Doctor) Host { return v.h }
-
-func S1DoctorRescueEligible(v *Doctor, a0 entity.EntityID) bool { return v.rescueEligible(a0) }
-
-func S1FeedingH(v *Feeding) Host { return v.h }
-
-func S1FeedingM(v *Feeding) Meals { return v.m }
-
-func S1FeedingRetry(v *Feeding) map[entity.EntityID]uint64 { return v.retry }
-
-const S1TripCapture = tripCapture
+func S1FeedingDuePort(v *Feeding, a0 entity.EntityID) bool { return v.due(a0) }

@@ -23,6 +23,7 @@ import (
 	"rimworld-go/internal/domain/world/biome"
 	"rimworld-go/internal/domain/world/geology"
 	"rimworld-go/internal/domain/world/grid"
+	"rimworld-go/internal/domain/world/mining"
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/internal/domain/world/region"
 	"rimworld-go/internal/domain/world/roof"
@@ -117,6 +118,63 @@ func BehaviorGroundFactsReadOnly(g *game.Game, cells []behavior.Cell) ([]behavio
 	return out, true
 }
 
+// BehaviorMiningSitesReadOnly projects actual ore, visible ordinary rock and mine targets,
+// rather than materializing a full MiningProjection per pawn. A nonnil
+// selection observes those exact cells instead, including negative rows.
+func BehaviorMiningSitesReadOnly(g *game.Game, cells []behavior.Cell) (out behavior.MiningSitesPage, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil {
+		return out, false
+	}
+	return behaviorMiningSitesReadOnly(g, cells, true)
+}
+
+func behaviorMiningSitesReadOnly(g *game.Game, cells []behavior.Cell, auxiliary bool) (out behavior.MiningSitesPage, ok bool) {
+	for _, c := range cells {
+		if !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(c.X, c.Y) {
+			return out, false
+		}
+	}
+	read := func() {
+		home := miningHomeBFS(g)
+		w := g.Width()
+		out = behavior.MiningSitesPage{Map: game.S1MapId(game.S1CurrentMap(g)), Tick: uint64(g.Tick()), SourceKnown: true, AuxiliaryIncluded: auxiliary}
+		if auxiliary {
+			out.HomeX, out.HomeY = home.HomeX, home.HomeY
+			out.OreYields = behaviorMiningOreYields(g)
+			out.Workers = nativeResourceMiningWorkers(g, out.OreYields)
+		}
+		row := func(x, y int) {
+			out.Rows = append(out.Rows, nativeResourceMineInput(g, home, x, y, nativeResourceMineRows).row(x, y))
+		}
+		if cells != nil {
+			for _, c := range cells {
+				row(c.X, c.Y)
+			}
+		} else {
+			// The native mine list is already sorted row-major; merge it into
+			// the terrain/resource scan without a full per-cell reservation query.
+			marks := game.S1MineList(g)
+			m := 0
+			for i := range game.S1MapTerr(game.S1CurrentMap(g)).Cells {
+				x, y := i%w, i/w
+				for m < len(marks) && marks[m][1]*w+marks[m][0] < i {
+					m++
+				}
+				marked := m < len(marks) && marks[m] == [2]int{x, y}
+				if marked || nativeResourceMiningPresent(game.S1CurrentMap(g), x, y) {
+					row(x, y)
+				}
+			}
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
 // Only fields that the actual wood census exposes invalidate its content.
 func woodCensusChanged(old, now plant.Wild) bool {
 	a, b := isWoodCensusPlant(old), isWoodCensusPlant(now)
@@ -156,30 +214,20 @@ func BehaviorMeanForecast(g *game.Game, days int) []int {
 	return out
 }
 
-// BehaviorSoilFacts is cell (x, y)'s native sowing facts: its fertility in
-// percent (a hydroponics basin 280), whether its season grows crops (room or
-// daily mean temperature), and whether a crop could be sown there once any
-// plant is gone (soil, walkable, light, nothing built on it).
-func BehaviorSoilFacts(g *game.Game, x, y int) (fertility int, season, growable bool) {
+func BehaviorGatherings(g *game.Game) (out behavior.GatheringFacts) { // Physical gathering admission can
+	// consult actual room temperature. A passive read must not publish
+	// room/roof changes.
 	read := func() {
-		fertility = game.S1MapTerr(game.S1CurrentMap(g)).At(x, y).Fertility()
-		if basin, _ := game.S1BasinAt(g, x, y); basin {
-			fertility = plant.HydroFertile
-		}
-		season, growable = game.S1GrowingSeason(g, x, y), game.S1SowableIgnoringPlant(g, x, y)
-		if growable && game.S1MapRaid(game.S1CurrentMap(g)).Ships != nil && coreview.ShipPartsBlightsDuringGrow(game.S1MapRaid(game.S1CurrentMap(g)).Ships, x, y, uint64(game.S1Clock(g).Now())) {
-			growable = false
-		}
+		now := uint64(game.S1Clock(g).Now())
+		out = coreview.GatheringsFacts(game.S1GatherOf(g), now)
+
 	}
-	// The legacy Ground probe asks for soil facts on the live map even
-	// after its room grid was read through the detached cold projection.
-	// growingSeason calls roomAt, so keep that rebuild off the live map.
 	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
 		game.S1ReadRooms(g, read)
 	} else {
 		read()
 	}
-	return
+	return out
 }
 
 // The exact original nearest home-reachable approach to a solid ore
@@ -200,38 +248,6 @@ func miningHomeAdjacentDistance(home *haulread.HomeReachCache, w, h, x, y int) i
 		}
 	}
 	return bestDistance
-}
-
-// A rock can be removed when every affected constructed roof retains an
-// actual boundary or column within the Native roof support radius.
-func minePreservesRoofSupport(g *game.Game, x, y int) bool {
-	w, h := game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height()
-	const r = roof.SupportRange
-	cols := game.S1BuildingCells(g, construction.Column)
-	for ry := max(0, y-r); ry <= min(h-1, y+r); ry++ {
-		for rx := max(0, x-r); rx <= min(w-1, x+r); rx++ {
-			cell := game.S1RoofAt(g, rx, ry)
-			if cell&(roof.Built|roof.PlanBuild) == 0 || cell.Has(roof.Natural) {
-				continue
-			}
-			supported := false
-			for sy := max(0, ry-r); sy <= min(h-1, ry+r) && !supported; sy++ {
-				for sx := max(0, rx-r); sx <= min(w-1, rx+r); sx++ {
-					if sx == x && sy == y || game.S1MapMines(game.S1CurrentMap(g))[[2]int{sx, sy}] {
-						continue
-					}
-					if game.S1IsBoundary(g, sx, sy) || game.S1TileSetHas(cols, sy*w+sx) {
-						supported = true
-						break
-					}
-				}
-			}
-			if !supported {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // miningPawnHost lives for a single read-only projection. Equal area refs
@@ -821,6 +837,18 @@ func nativeResourceMineInput(g *game.Game, home *haulread.HomeReachCache, x, y i
 	return
 }
 
+func nativeResourceMiningWorkers(g *game.Game, ores []behavior.MiningOreYield) (out []behavior.MiningWorkerYield) {
+	ids := listerSources(g).RosterIDs()
+	slices.Sort(ids)
+	source := &miningPawnHost{g: g}
+	for _, id := range slices.Compact(ids) {
+		if source.Position(id) {
+			out = append(out, haulread.MiningWorkerYield(id, ores, source))
+		}
+	}
+	return
+}
+
 // PF90 deliberately uses the landing anchor and the colonist movement
 // layer, not miningHomeBFS (which can start at a claimed bed). Strict
 // four-neighbour reachability matches the old public home-reach contract.
@@ -1014,7 +1042,7 @@ func researchBenchFact(g *game.Game, id entity.EntityID) (behavior.ResearchBench
 // does not specify fractional-stack rounding, so retain the existing floor
 // and positive-stack minimum rather than introducing a new random rule.
 func miningYieldAmount(g *game.Game, id entity.EntityID, qty int) int {
-	return coreview.YieldAmount(qty, game.S1MiningYieldPermil(g, id))
+	return mining.Amount(qty, game.S1MiningYieldPermil(g, id))
 }
 
 // Native plain-stone yield: one chunk for one out of four completed tiles.

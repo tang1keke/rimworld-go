@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Arthur Rodrigues Xavier da Silva
+
+package facet
+
+import (
+	"slices"
+
+	"rimworld-go/api/internal/coreview"
+	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/domain/ai/pathing"
+	"rimworld-go/internal/domain/sim/entity"
+	"rimworld-go/internal/domain/world/room"
+	"rimworld-go/pkg/behavior"
+)
+
+// behaviorPawnPaths are the ways the core would take for each request, with
+// what the guard and a public observer can say about them. Nothing is told
+// about unexplored ground.
+func behaviorPawnPaths(g *game.Game, reqs []behavior.PawnPathRequest, prospectiveReach int, timed, roomFacts, guardFacts bool) ([]behavior.PawnPathWitness, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil {
+		return nil, false
+	}
+	for _, req := range reqs {
+		d := req.Destination
+		if req.Pawn == 0 || !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(d.X, d.Y) {
+			return nil, false
+		}
+	}
+	// The native Guard already selects its actual nearby foes. A current
+	// route needs only to check the visibility of those identities, not
+	// materialize the whole public threat roster on every selected page.
+	visible := func(id entity.EntityID) bool {
+		return publicPathFoe(g, id, timed)
+	}
+	// The prospective lookahead is different: every public foe can
+	// contribute to path clearance. Build its original complete roster
+	// once, and only if the native Guard actually needs that lookahead.
+	var public []entity.EntityID
+	var publicLoaded bool
+	prospective := func() []entity.EntityID {
+		if !publicLoaded {
+			for id := range listerSources(g).ThreatAnimals() {
+				public = append(public, id)
+			}
+			for _, id := range game.S1MapRaiderIDs(game.S1CurrentMap(g)) {
+				if visible(id) {
+					public = append(public, id)
+				}
+			}
+			for _, id := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
+				if localMentalThreat(g, id) {
+					public = append(public, id)
+				}
+			}
+			slices.Sort(public)
+			public = slices.Compact(public)
+			publicLoaded = true
+		}
+		return public
+	}
+	out := make([]behavior.PawnPathWitness, 0, len(reqs))
+	// Non-timed paths and Guard clearance depend on movement/sight,
+	// not temperature, filth or auto-roof. For an explicitly requested
+	// destination room use the same canonical physical room partition.
+	// A cold partition belongs only to this synchronous page. Do not
+	// construct a complete detached simulation or retain another cache.
+	var roomLabels []int
+	destinationRoom := func(x, y int) int {
+		if timed || !game.S1MapRoomDirty(game.S1CurrentMap(g)) && game.S1MapRoomGrid(game.S1CurrentMap(g)) != nil {
+			return game.S1RoomAt(g, x, y)
+		}
+		if roomLabels == nil {
+			roomLabels, _ = room.Detect(game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height(), func(a0 int, a1 int) bool { return game.S1IsBoundary(g, a0, a1) })
+		}
+		return roomLabels[y*game.S1MapGrid(game.S1CurrentMap(g)).Width()+x]
+	}
+	read := func() {
+		regions := !game.S1NoRegions(g)
+		for _, req := range reqs {
+			id := entity.EntityID(req.Pawn)
+			if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !game.S1StandingPawn(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 || game.S1Fogged(g, req.Destination.X, req.Destination.Y) {
+				out = append(out, behavior.PawnPathWitness{Pawn: req.Pawn, Destination: req.Destination, ProspectiveReach: prospectiveReach})
+				continue
+			}
+			pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+			var path []pathing.Point
+			found := true
+			if pos.X != req.Destination.X || pos.Y != req.Destination.Y {
+				path, found = game.S1PathToVia(g, id, req.Destination.X, req.Destination.Y, regions)
+			}
+			// A failed route search over the native map is not a proof of
+			// public disconnection when any of that map is unexplored.
+			// Keep the old pinned facets unchanged.
+			if timed && !found && hasUnexploredRouteTerrain(g) {
+				out = append(out, behavior.PawnPathWitness{Pawn: req.Pawn, Destination: req.Destination, ProspectiveReach: prospectiveReach})
+				continue
+			}
+			row := behavior.PawnPathWitness{Pawn: req.Pawn, From: behavior.Cell{X: pos.X, Y: pos.Y}, Destination: req.Destination, Known: true, Found: found, ProspectiveReach: prospectiveReach}
+			if roomFacts {
+				roomID := destinationRoom(req.Destination.X, req.Destination.Y)
+				row.DestinationRoomKnown, row.DestinationRoom = true, roomID
+				row.DestinationRoomWalkable = roomID >= 0 && game.S1ColonistGrid(g).Walkable(req.Destination.X, req.Destination.Y)
+			}
+			if found {
+				row.Path = make([]behavior.Cell, len(path))
+				prev := pos
+				for i, p := range path {
+					next := game.Position{X: p.X, Y: p.Y}
+					if game.S1Fogged(g, p.X, p.Y) || timed && !publicRouteStep(g, prev, next) {
+						row = behavior.PawnPathWitness{Pawn: req.Pawn, Destination: req.Destination, ProspectiveReach: prospectiveReach}
+						break
+					}
+					row.Path[i] = behavior.Cell{X: p.X, Y: p.Y}
+					prev = next
+				}
+				if timed && row.Known {
+					row.Timing = (combatEvidenceRead{g}).observedRouteTiming(id, row, false, true)
+				}
+				// Search state is scratch, but A* reconstructs each
+				// result into its own freshly allocated path. The
+				// synchronous Guard readers do not modify that path.
+				if row.Known && (guardFacts || prospectiveReach > 0) && !game.S1Breaking(g, id) {
+					// For the timed source, completeness depends solely on the
+					// public search region, never hidden enemy presence or the
+					// result of a native sight line crossing unexplored cells.
+					// Preserve legacy route facets and retain public route/timing
+					// evidence even if the local threat clearance is unknown.
+					publicRegion := func(reach int) bool {
+						return !timed || fogRectVisible(game.S1MapFog(game.S1CurrentMap(g)), g.Width(), g.Height(), pos.X-reach, pos.Y-reach, pos.X+reach, pos.Y+reach)
+					}
+					if guardFacts && publicRegion(coreview.FlightObservationReach) {
+						if timed && game.S1Drafted(g, id) && game.S1RestrictedRef(g, id) == 0 {
+							if c, ok := coreview.GuardPreviewRouteClearanceAfterUndraft(game.S1MapCombat(game.S1CurrentMap(g)).Guard, id, path, visible); ok {
+								row.AfterUndraftGuardClearance = pawnPathClearance(c)
+							}
+						}
+						preview := func(a0 entity.EntityID, a1 []pathing.Point, a2 func(entity.EntityID) bool) (coreview.RouteClearance, bool) {
+							return coreview.CombatGuardPreviewRouteClearance(game.S1MapCombat(game.S1CurrentMap(g)).Guard, a0, a1, a2)
+						}
+						if timed {
+							preview = func(a0 entity.EntityID, a1 []pathing.Point, a2 func(entity.EntityID) bool) (coreview.RouteClearance, bool) {
+								return coreview.GuardPreviewTimedRouteClearance(game.S1MapCombat(game.S1CurrentMap(g)).Guard, a0, a1, a2)
+							}
+						}
+						if c, ok := preview(id, path, visible); ok {
+							row.GuardClearance = pawnPathClearance(c)
+						}
+					}
+					if prospectiveReach > 0 && publicRegion(prospectiveReach) {
+						if c, ok := coreview.GuardPreviewProspectiveRouteClearance(game.S1MapCombat(game.S1CurrentMap(g)).Guard, id, path, prospectiveReach, prospective); ok {
+							row.ProspectiveClearance = pawnPathClearance(c)
+						}
+					}
+				}
+			}
+			out = append(out, row)
+		}
+	}
+	// Timing uses physical roof/weather slowdown, so preserve the original
+	// detached simulation for that explicitly current source. Ordinary
+	// route and clearance reads never need the whole room shadow.
+	if timed && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}

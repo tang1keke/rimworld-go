@@ -8,17 +8,10 @@ package research
 import (
 	"rimworld-go/internal/domain/building/construction"
 	domainresearch "rimworld-go/internal/domain/research"
-	"rimworld-go/internal/domain/sim/entity"
 )
-
-func S1HiTech(a0 construction.Kind) bool { return hiTech(a0) }
 
 func S1IsBench(a0 construction.Kind) bool { return isBench(a0) }
 
-func S1LabAnalyzed(v *Lab, a0 entity.EntityID) bool { return v.analyzed(a0) }
-
 func S1LabBook(v *Lab) domainresearch.Book { return v.book() }
-
-func S1LabH(v *Lab) Host { return v.h }
 
 func S1LabLockedKeys(v *Lab) map[string]string { return v.lockedKeys() }

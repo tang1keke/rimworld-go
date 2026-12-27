@@ -10,35 +10,13 @@ import (
 	"rimworld-go/internal/domain/sim/entity"
 )
 
-func S1Cells(a0 construction.Building, a1 Spec) [][2]int { return cells(a0, a1) }
-
-func S1InsertPick(a0 *[4]pick, a1 int, a2 pick) int { return insertPick(a0, a1, a2) }
-
-func S1IsSeat(a0 construction.Kind) bool { return isSeat(a0) }
-
-const S1MaxCells = maxCells
-
-const S1MaxPieces = maxPieces
-
-func S1NewPickBidScore(a0 entity.EntityID, a1 int) *pick { return &pick{bid: a0, score: a1} }
-
 func S1NewStateH(a0 Host) *State { return &State{h: a0} }
-
-type S1Pick = pick
-
-func S1PickBid(v *pick) entity.EntityID { return v.bid }
-
-func S1StateH(v *State) Host { return v.h }
 
 func S1StateS(v *State) *Save { return &v.s }
 
 func S1StateUsable(v *State, a0 entity.EntityID, a1 entity.EntityID, a2 construction.Building, a3 Spec, a4 bool) bool {
 	return v.usable(a0, a1, a2, a3, a4)
 }
-
-func S1Tried(a0 []pick, a1 entity.EntityID) bool { return tried(a0, a1) }
-
-func S1UsersOf(a0 Host, a1 entity.EntityID) int { return usersOf(a0, a1) }
 
 func S1ViewH(v *View) Host { return v.h }
 

@@ -13,6 +13,7 @@ import (
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/api/internal/rosterread"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/recreate"
 	"rimworld-go/internal/application/game/sense"
@@ -72,48 +73,6 @@ func (f nativeFoodEaterInput) fact(id entity.EntityID) behavior.FoodEaterFact {
 func BehaviorPawnState(g *game.Game, id entity.EntityID) (n needs.Pair, resting bool, queued int) {
 	n, _ = game.S1Need(g).Get(id)
 	return n, game.S1Care(g).Rest.On(id), len(game.S1OrderQueue(g)[id])
-}
-
-// PawnFactsReadContext holds common calculations inside the existing native
-// Probe memo for ONE valid Map/K/revision. It is not Game state, does not
-// change any writer, and is discarded with that observation. Its values are
-// read only by the same original PawnFacts projection, whose returned rows
-// remain detached by the behavior host.
-type PawnFactsReadContext struct {
-	prepared  bool
-	g         *game.Game
-	colonists []entity.EntityID
-	index     map[entity.EntityID]int
-
-	// pin is the pawn whose row is being built and last the other end of
-	// the previous lookup: a social row asks about the same pair repeatedly.
-	pinID, lastID   entity.EntityID
-	pinIdx, lastIdx int
-
-	// Per roster member, filled on first use.
-	persons      []social.Person
-	personSeen   []bool
-	ancestry     []social.Ancestry
-	ancestrySeen []bool
-
-	// The pair's social edge (nil: none), one per unordered roster pair.
-	edges    []*game.S1Edge
-	edgeSeen []bool
-
-	// One map's persistent derived rows, validated once per observation.
-	rowCache      *opinionRowsCache
-	rowCacheReady bool
-	edgeKey       []uint64
-
-	// Directed pair family and romance kin, row*roster+column, as spans of
-	// one shared arena: most pairs are unrelated or share a short list.
-	kinSpans []kinSpan
-	kinArena []social.Kind
-
-	// Directed pair opinions, row*roster+column. Most pairs are unrelated,
-	// so a dense table avoids a ten-thousand-entry map at every K.
-	opinionSeen []bool
-	opinions    []int32
 }
 
 type kinSpan struct {
@@ -247,16 +206,27 @@ func (c *PawnFactsReadContext) kinOf(a, b entity.EntityID) []social.Kind {
 	return c.kinArena[sp.start:end:end]
 }
 
-func behaviorPawnPackFacts(g *game.Game, id entity.EntityID) behavior.PawnPackFacts {
-	return behaviorPawnPackFactsAt(g, id, game.S1Capacity(g, id, body.Manipulation))
+func (c *PawnFactsReadContext) opinion(a, b entity.EntityID) int32 {
+	i, aKnown := c.indexOf(a)
+	j, bKnown := c.indexOf(b)
+	slot := i*len(c.colonists) + j
+	indexed := aKnown && bKnown
+	if indexed {
+		c.preparePairs()
+	}
+	if indexed && c.opinionSeen[slot] {
+		return c.opinions[slot]
+	}
+	got, _ := game.S1OpinionTermsWithKin(c.g, a, b, false, func() []social.Kind { return c.kinOf(a, b) })
+	if indexed {
+		c.opinions[slot] = got
+		c.opinionSeen[slot] = true
+	}
+	return got
 }
 
-func behaviorPawnPackFactsAt(g *game.Game, id entity.EntityID, manipulation int32) behavior.PawnPackFacts {
-	gear := game.S1SenseOf(g).Gear
-	pack := gear.Pack(id)
-	mass := pack.Grams(game.S1SkillStateContent(game.S1Sk(g)).Items)
-	capacity, room := coreview.GearPackLimits(gear, mass, int(manipulation))
-	return rosterread.PackFacts(pack, mass, capacity, room)
+func behaviorPawnPackFacts(g *game.Game, id entity.EntityID) behavior.PawnPackFacts {
+	return behaviorPawnPackFactsAt(g, id, game.S1Capacity(g, id, body.Manipulation))
 }
 
 func behaviorPawnReservations(g *game.Game, id entity.EntityID) []behavior.PawnReservationFact {
@@ -318,6 +288,10 @@ type pawnFactsSocialRead struct {
 
 func (h pawnFactsSocialRead) Colonists() []entity.EntityID { return h.ctx.colonists }
 
+func (h pawnFactsSocialRead) Opinion(a, b entity.EntityID) int32 {
+	return h.ctx.opinion(a, b)
+}
+
 func (h pawnFactsSocialRead) PairKind(a, b entity.EntityID) social.PairKind {
 	if e := h.ctx.edgeOf(a, b); e != nil {
 		return game.S1EdgePair(e).Kind
@@ -357,7 +331,7 @@ func BehaviorColonist(g *game.Game, id entity.EntityID) bool { return game.S1Col
 
 // BehaviorCaptureBlock is why a forced capture would not start ("": it would).
 func BehaviorCaptureBlock(g *game.Game, worker, target entity.EntityID) (why string) {
-	readBehaviorConstructionRooms(g, func() { why = coreview.CareCaptureBlock(game.S1Care(g), worker, target) })
+	readBehaviorConstructionRooms(g, func() { why = care.S1CaptureWhy(game.S1Care(g), worker, target, true) })
 	return why
 }
 
@@ -422,27 +396,88 @@ func BehaviorDefaultSchedule(g *game.Game) []string {
 	return grid
 }
 
-// BehaviorItemsReadOnly returns the COMPLETE original Native ItemView rows
-// without letting a cold stack-temperature lookup rebuild saved RoomGrid,
-// roof or thermo state. ItemView.RotRate -> temperatureAt -> roomAt is an
-// actual original read writer on unsettled maps. The same detached Native
-// shadow already used for Pawn reads prevents a passive source observation
-// from changing Game.StateHash/Save while preserving all fields verbatim.
-func BehaviorItemsReadOnly(g *game.Game) []game.ItemView {
-	if g == nil || game.S1CurrentMap(g) == nil {
-		return nil
+func BehaviorRecreationJobs(g *game.Game, ids []uint64) ([]behavior.RecreationJobFact, bool) {
+	out := make([]behavior.RecreationJobFact, 0, len(ids))
+	if !eachBehaviorRecreationJob(g, ids, func(row behavior.RecreationJobFact) bool {
+		out = append(out, row)
+		return true
+	}) {
+		return nil, false
 	}
-	if !game.S1MapRoomDirty(game.S1CurrentMap(g)) && game.S1MapRoomGrid(game.S1CurrentMap(g)) != nil {
-		return BehaviorReadItems(g)
-	}
-	var result []game.ItemView
-	game.S1ReadRooms(g, func() { result = BehaviorReadItems(g) })
-	return result
+	return out, true
 }
 
-func BehaviorReadItems(g *game.Game) []game.ItemView {
-	var counts game.S1ItemCounts
-	return game.S1AppendItemViews(g, nil, &counts)
+// Both the public selected reader and Native source comparison use this
+// exact projection. The comparison may stop at the first differing row,
+// without allocating a second complete selected page.
+func eachBehaviorRecreationJob(g *game.Game, ids []uint64, visit func(behavior.RecreationJobFact) bool) (ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil {
+		return false
+	}
+	// The original lister supplies residents first, then visible guests
+	// and raiders, in each owner's order. Real Game rosters are sorted;
+	// keep the old membership semantics even for a legacy unsorted roster.
+	roster := listerSources(g).RosterIDs()
+	residents, others := roster[:len(game.S1MapPawnIDs(game.S1CurrentMap(g)))], roster[len(game.S1MapPawnIDs(game.S1CurrentMap(g))):]
+	residentsSorted, othersSorted := slices.IsSorted(residents), slices.IsSorted(others)
+	contains := func(rows []entity.EntityID, sorted bool, id entity.EntityID) bool {
+		if sorted {
+			_, found := slices.BinarySearch(rows, id)
+			return found
+		}
+		return slices.Contains(rows, id)
+	}
+	for _, raw := range ids {
+		id := entity.EntityID(raw)
+		if !contains(residents, residentsSorted, id) && !contains(others, othersSorted, id) {
+			return false
+		}
+	}
+	ok = true
+	read := func() {
+		view := game.S1RecView(g)
+		wander := sense.NewWander((*game.S1NewSenseWalksG(g)), (*game.S1NewSenseStrollsG(g)), gameplayRules(g), (*game.S1NewSenseCourtesyG(g)), (*game.S1NewSenseCourtesyG(g)))
+		for _, raw := range ids {
+			id := entity.EntityID(raw)
+			j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+			row := behavior.RecreationJobFact{Pawn: raw, Resident: contains(residents, residentsSorted, id), Standing: game.S1StandingPawn(g, id),
+				ActiveJoy: view.Joy(id), FacilityRetryAt: coreview.ViewRetryAt(view, id)}
+			if j.Active() {
+				row.ActiveJob = j.Kind.String()
+				row.ActivePerforming = row.Standing && j.State == job.Do && row.ActiveJoy != ""
+				if recreate.Uses(j.Kind) {
+					if b, found := game.S1MapBldgs(game.S1CurrentMap(g)).Get(j.Dest); found && !game.S1Fogged(g, b.X, b.Y) {
+						row.ActiveFacility = uint64(j.Dest)
+						row.ActiveFacilityUsable = coreview.ViewActivePieceUsable(view, id)
+					}
+					row.ActivePerforming = row.ActivePerforming && row.ActiveFacilityUsable
+				}
+			}
+			if row.Resident && row.Standing && game.S1RecreationEligible(g, id) {
+				// Report native physical pre-job options; the ordinary schedule,
+				// needs, draft/order and job acceptance checks remain authoritative.
+				for _, candidate := range coreview.ViewOpportunities(view, id) {
+					b, found := game.S1MapBldgs(game.S1CurrentMap(g)).Get(candidate.ID)
+					if !found || game.S1Fogged(g, b.X, b.Y) || game.S1Fogged(g, candidate.X, candidate.Y) {
+						continue
+					}
+					row.Facilities = append(row.Facilities, behavior.RecreationOpportunity{ID: uint64(candidate.ID), Kind: candidate.Kind, Joy: candidate.Joy, Job: candidate.Job,
+						X: candidate.X, Y: candidate.Y, NeedsPower: candidate.NeedsPower, Powered: candidate.Powered})
+				}
+				row.WanderAvailable = sense.S1CanStroll(wander, id)
+			}
+			if !visit(row) {
+				ok = false
+				return
+			}
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return ok
 }
 
 func behaviorClinicRead(g *game.Game, id uint64, m *behavior.PawnMedical, countMeals func(entity.EntityID) int, surgeries func(entity.EntityID) []behavior.Surgery) {
@@ -653,7 +688,7 @@ func observationRecreationFields(g *game.Game, m *game.S1MapState, id uint64, ma
 			available := false
 			if eligible {
 				wander := sense.NewWander((*game.S1NewSenseWalksG(g)), (*game.S1NewSenseStrollsG(g)), gameplayRules(g), (*game.S1NewSenseCourtesyG(g)), (*game.S1NewSenseCourtesyG(g)))
-				available = coreview.WanderAvailable(wander, e)
+				available = sense.S1CanStroll(wander, e)
 			}
 			fields["WanderAvailable"] = available
 		}
@@ -886,6 +921,78 @@ var nativeObsPawnGuard = nativeObservationFamily(modapi.ObservationFacetPawns, "
 
 var nativeObsPawnNeeds = nativeObservationFamily(modapi.ObservationFacetPawns, "Pawn.State.Hunger")
 
+func observationPawnFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	return observationPawnFieldsAs(g, m, id, observationPawnSource(g, m, entity.EntityID(id)), mask, "Facts.", 0)
+}
+
+// Emit the shared PF2/PF100 fields directly in the requested row namespace.
+func observationPawnFieldsAs(g *game.Game, m *game.S1MapState, id uint64, s nativeObservationPawnSource, mask modapi.FamilyMask, prefix string, capacity int) (map[string]any, bool) {
+	if !s.visible(m) {
+		return nil, false
+	}
+	fields := make(map[string]any, capacity)
+	if mask&nativeObsPawnIdentity != 0 {
+		var factID, factMap uint64
+		if s.factsPresent() {
+			factID, factMap = id, uint64(game.S1MapId(m))
+		}
+		fields["Pawn.ID"], fields["Pawn.Name"], fields[prefix+"ID"], fields[prefix+"Map"], fields[prefix+"Name"] = id, s.name, factID, factMap, s.factName(entity.EntityID(id))
+	}
+	if mask&nativeObsPawnPosition != 0 {
+		pos := s.factPos()
+		fields["Pawn.X"], fields["Pawn.Y"], fields[prefix+"X"], fields[prefix+"Y"] = s.pos.X, s.pos.Y, pos.X, pos.Y
+	}
+	if mask&nativeObsPawnDraft != 0 {
+		fields["Pawn.Drafted"], fields[prefix+"Drafted"] = s.pawnDraft(), s.factDraft()
+	}
+	if mask&nativeObsPawnPresent != 0 {
+		fields["FactsPresent"] = s.factsPresent()
+	}
+	if mask&nativeObsPawnGuard != 0 {
+		var mode uint8
+		var known bool
+		if s.factsPresent() {
+			mode, known = fatalGuard(g, entity.EntityID(id))
+		}
+		fields[prefix+"FatalGuardMode"], fields[prefix+"FatalGuardKnown"] = mode, known
+	}
+	if mask&nativeObsPawnNeeds != 0 {
+		observationPhysicalNeedFields(g, entity.EntityID(id), s, prefix, fields)
+	}
+	if mask&nativeObsPawnRoute != 0 {
+		j := job.Record{}
+		if s.factsPresent() {
+			j, _ = game.S1MapJobs(m).Get(entity.EntityID(id))
+		}
+		var path []behavior.PawnCell
+		if len(j.Path) != 0 {
+			path = make([]behavior.PawnCell, len(j.Path))
+			for i, p := range j.Path {
+				path[i] = behavior.PawnCell{X: p.X, Y: p.Y}
+			}
+		}
+		var route, pickups []uint64
+		if len(j.Route) != 0 {
+			route = make([]uint64, len(j.Route))
+			for i, v := range j.Route {
+				route[i] = uint64(v)
+			}
+		}
+		if len(j.Pickups) != 0 {
+			pickups = make([]uint64, len(j.Pickups))
+			for i, v := range j.Pickups {
+				pickups[i] = uint64(v)
+			}
+		}
+		fields[prefix+"Job.Path"], fields[prefix+"Job.PathIndex"] = path, j.PathI
+		fields[prefix+"Job.Route"], fields[prefix+"Job.RouteIndex"] = route, j.RouteI
+		fields[prefix+"Job.SpareX"], fields[prefix+"Job.SpareY"], fields[prefix+"Job.HasSpare"] = j.SpareX, j.SpareY, j.HasSpare
+		fields[prefix+"Job.Pickups"], fields[prefix+"Job.PickupIndex"] = pickups, j.PickupI
+	}
+	return fields, true
+
+}
+
 func withEdgeRelation(ks []social.Kind, e *game.S1Edge) []social.Kind {
 	if e != nil {
 		if k, ok := game.S1EdgePair(e).Kind.Relation(); ok {
@@ -902,82 +1009,4 @@ func gameplayRules(g *game.Game) gameplay.Settings {
 		return game.S1WorldStateSense(game.S1WorldSt(g)).Rules
 	}
 	return gameplay.Settings{}
-}
-
-// A map owns only its current home roster's derived rows. Equality is based
-// on the exact values of the original opinion inputs, not a digest.
-type opinionRowsCache struct {
-	roster []uint64
-	rows   map[entity.EntityID]opinionRowsEntry
-}
-
-type opinionRowsEntry struct {
-	key  []uint64
-	rows rosterread.SocialOpinions
-}
-
-func detachOpinionRows(in rosterread.SocialOpinions) rosterread.SocialOpinions {
-	in.Rows = behavior.ClonePawnOpinions(in.Rows)
-	return in
-}
-
-func boolWord(b bool) uint64 {
-	if b {
-		return 1
-	}
-	return 0
-}
-
-// Only edges to the current home roster affect these rows. A direction's
-// original cached value is an input when valid; otherwise active memories
-// and the exact shared person/family inputs define its original value.
-func (c *PawnFactsReadContext) opinionRowsKey(dst []uint64, s *game.S1SocialState, id entity.EntityID) []uint64 {
-	now := uint64(game.S1Clock(c.g).Now())
-	for _, other := range game.S1SocialStateAdj(s)[id] {
-		if _, home := c.index[other]; !home {
-			continue
-		}
-		e := game.S1SocialStateEdges(s)[game.S1SocKey(id, other)]
-		if e == nil {
-			continue
-		}
-		dst = append(dst, uint64(other), uint64(game.S1EdgePair(e).Kind))
-		for d := 0; d < 2; d++ {
-			from, to := game.S1EdgeLo(e), game.S1EdgeHi(e)
-			if d == 1 {
-				from, to = to, from
-			}
-			dst = append(dst, boolWord(game.S1EdgeFriend(e)[d]), boolWord(game.S1EdgeRival(e)[d]))
-			if edgeHolds(e, d, s, from, to, now) {
-				dst = append(dst, 1, uint64(game.S1EdgeOp(e)[d]))
-			} else {
-				dst = append(dst, 0, 0)
-			}
-			countAt := len(dst)
-			dst = append(dst, 0)
-			for _, m := range game.S1EdgeMem(e)[d] {
-				if m.Expires > now {
-					dst = append(dst, uint64(m.Kind), uint64(m.Scale), uint64(m.Subject))
-					dst[countAt]++
-				}
-			}
-		}
-	}
-	return dst
-}
-
-// holds reports direction d's cached opinion is still valid at now: no
-// memory has expired and neither the family graph nor either signature moved.
-func edgeHolds(e *game.S1Edge, d int, s *game.S1SocialState, from, to entity.EntityID, now uint64) bool {
-	return game.S1EdgeOk(e)[d] && now < game.S1EdgeUntil(e)[d] && game.S1EdgeRelVer(e)[d] == game.S1SocialStateRelVer(s) && game.S1EdgeSigVer(e)[d] == [2]uint64{game.S1SocialStateSigVer(s)[from], game.S1SocialStateSigVer(s)[to]}
-}
-
-// opinionRead supplies the people and kin an opinion rule reads about a
-// pair. A scoped PawnFacts reader answers them once per observation instead
-// of walking the same family graph and rebuilding the same person for every
-// pair; nil reads them from the game.
-type opinionRead interface {
-	kinOf(from, to entity.EntityID) []social.Kind
-	socialPerson(id entity.EntityID) social.Person
-	edgeOf(a, b entity.EntityID) *game.S1Edge
 }

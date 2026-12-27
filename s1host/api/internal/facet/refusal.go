@@ -39,6 +39,10 @@ func CommandRefusal(g *game.Game, c behavior.Command) string {
 		if c.Order == command.OrderTame && c.Target != 0 {
 			return boundTameCancellationRefusal(g, c)
 		}
+	case command.DesignateHunt:
+		if c.Target != 0 {
+			return boundHuntRefusal(g, c)
+		}
 	case command.SetSchedule:
 		if c.Pawn != 0 && !game.S1Colonist(g, pawn) {
 			return "unknown_pawn"

@@ -8,26 +8,18 @@ package facet
 import (
 	"math"
 	"slices"
-	"strconv"
-	"strings"
 
-	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/lister"
 	"rimworld-go/api/internal/worldpawnread"
 	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/haul"
-	"rimworld-go/internal/application/game/letters"
-	"rimworld-go/internal/application/game/visit"
-	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/application/game/store"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/body"
-	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/sim/clock"
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
 	"rimworld-go/internal/domain/world/planet"
@@ -41,93 +33,6 @@ func visibleQuoteTrader(g *game.Game, trader entity.EntityID) bool {
 	}
 	pos, ok := game.S1MapPositions(game.S1CurrentMap(g)).Get(trader)
 	return ok && !game.S1Fogged(g, pos.X, pos.Y)
-}
-
-func commsViewRead(g *game.Game, silver func() int) (game.CommsView, bool) {
-	s := game.S1TradeStateComms(game.S1Trade(g))
-	if s == nil {
-		return game.CommsView{}, false
-	}
-	now := uint64(game.S1Clock(g).Now())
-	v := game.CommsView{Operator: game.S1CommsSessionOperator(s), OperatorName: game.S1Name(g, game.S1CommsSessionOperator(s)), Console: game.S1CommsSessionConsole(s), Orbital: game.S1OrbitalView(g, now)}
-	beacons := len(game.S1BeaconIDs(g)) > 0
-	if beacons {
-		v.BeaconSilver = silver()
-	}
-	for _, f := range game.S1Ng1StateFactions(game.S1Ng(g)) {
-		if faction.DefOf(f.Type).Hidden {
-			continue
-		}
-		v.Factions = append(v.Factions, game.S1CommsFaction(g, f, beacons, v.BeaconSilver, now))
-	}
-	return v, true
-}
-
-func joinDeadline(tick uint64) uint64 {
-	return tick + min(uint64(coreview.JoinOfferWait), math.MaxUint64-tick)
-}
-
-// joinCandidate checks native live identity, not a saved letter's focus.
-// A scheduled group may already be departing while this one offered
-// member is still staying; all non-scheduled departures are decisive.
-func joinCandidate(g *game.Game, id entity.EntityID, now uint64, pending bool) bool {
-	if id == 0 || game.S1WorldSt(g) == nil || len(game.S1Maps(g)) == 0 {
-		return false
-	}
-	p := game.S1PersonOf(g, id)
-	v, ok := game.S1Vital(g).Get(id)
-	if p == nil || p.Where != game.S1WhereVisitor || !ok || v.Status == health.Dead || !game.S1MapPositions(game.S1Maps(g)[0]).Has(id) {
-		return false
-	}
-	for _, r := range game.S1WorldStateVisitors(game.S1WorldSt(g)) {
-		if r.ID != id {
-			continue
-		}
-		if r.Leaving || r.Turned || r.Ally {
-			return false
-		}
-		if f := game.S1FactionOf(g, r.Faction); f != nil && f.Relation == faction.Hostile {
-			return false
-		}
-		if gr, ok := game.S1VisitsOf(g).GroupOf(id); ok && gr.Phase == visit.PhaseLeaving && (!pending || gr.Reason != visit.LeaveScheduled) {
-			return false
-		}
-		return pending || now < r.LeaveAt
-	}
-	return false
-}
-
-// effectiveJoinDeadline preserves the original promise of a pre-deadline
-// save. It never extends a legacy offer from the moment of restore.
-func effectiveJoinDeadline(l letters.Letter) uint64 {
-	if l.Until != 0 {
-		return l.Until
-	}
-	return joinDeadline(l.Tick)
-}
-
-func liveJoinLetter(g *game.Game, l letters.Letter, now uint64) bool {
-	return l.Join != 0 && l.Map == 0 && l.Tick <= now && now < effectiveJoinDeadline(l) && joinCandidate(g, l.Join, now, true)
-}
-
-// activeLetters is read-only. An expired or invalid offer cannot surface
-// as a live CTA even between the native letter timer and visitor steps.
-func activeLetters(g *game.Game) []letters.Letter {
-	list := game.S1Letters(g).List()
-	now := uint64(game.S1Clock(g).Now())
-	if !slices.ContainsFunc(list, func(l letters.Letter) bool { return l.Join != 0 && (l.Until == 0 || !liveJoinLetter(g, l, now)) }) {
-		return list
-	}
-	out := make([]letters.Letter, 0, len(list))
-	for _, l := range list {
-		if l.Join == 0 {
-			out = append(out, l)
-		} else if liveJoinLetter(g, l, now) {
-			l.Until = effectiveJoinDeadline(l)
-			out = append(out, l)
-		}
-	}
-	return out
 }
 
 var nativeObsQuoteComputed = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Known")
@@ -231,78 +136,22 @@ func observationWorldPawnPresent(g *game.Game, id entity.EntityID) bool {
 
 var nativeObsQuoteSelection = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Buyer")
 
-// Quantity-aware deliveries use the same native counted-reservation
-// semantics as autonomous material delivery. Other orders retain the
-// existing whole-stack selection contract.
-func nearestFreeMatching(g *game.Game, id entity.EntityID, match func(item.Kind) bool, counted bool) (best entity.EntityID, bx, by int) {
-	pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
-	bestD := 1 << 30
-	for _, iid := range game.S1MapItemIDs(game.S1CurrentMap(g)) {
-		st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(iid)
-		if !ok || !match(st.Kind) || st.Qty <= 0 || st.Carrier != 0 || st.Forbidden {
-			continue
+// One synchronous read shares each actual physical goods projection.
+// The values are local to the call and never retained across owner writes.
+func tradeReadGoods(g *game.Game) func(bool) store.TradeGoods {
+	var cached [2]store.TradeGoods
+	var loaded [2]bool
+	return func(orbital bool) store.TradeGoods {
+		i := 0
+		if orbital {
+			i = 1
 		}
-		if counted {
-			if game.S1MapReserve(game.S1CurrentMap(g)).FreeFor(id, iid, st.Qty) <= 0 {
-				continue
-			}
-		} else if owner, taken := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(iid); taken && owner != id {
-			continue
+		if !loaded[i] {
+			cached[i] = game.S1ColonyGoods(g, orbital)
+			loaded[i] = true
 		}
-		d := coreview.Manhattan(pos.X, pos.Y, st.X, st.Y)
-		if d < bestD || (d == bestD && iid < best) {
-			best, bestD, bx, by = iid, d, st.X, st.Y
-		}
+		return cached[i]
 	}
-	return best, bx, by
-}
-
-// Use the existing command Name/Count fields, without another wire
-// shape or permission. Exact source identity survives native queue restart.
-func exactSupplyRequested(c command.Command) bool {
-	return c.Kind == command.Prioritize && c.Order == command.OrderSupply && strings.HasPrefix(c.Name, "supply:")
-}
-
-func exactSupplyJob(g *game.Game, id, fid entity.EntityID, fr construction.Frame, kind item.Kind, c command.Command) (job.Record, string) {
-	raw := strings.TrimPrefix(c.Name, "supply:")
-	n, err := strconv.ParseUint(raw, 10, 64)
-	if err != nil || n == 0 || strconv.FormatUint(n, 10) != raw || c.Target == 0 || c.Target != uint64(fid) ||
-		c.Count <= 0 || c.Count > item.CarryLimit {
-		return job.Record{}, game.ReasonGone
-	}
-	sl, ok := haul.SlotFor(fid, fr, kind)
-	if !ok || game.S1SlotNeed(g, fid, fr, sl) < c.Count {
-		return job.Record{}, game.ReasonSupplied
-	}
-	if why := game.S1BusyBy(g, id, fid); why != "" {
-		return job.Record{}, why
-	}
-	if why := game.S1BusyBy(g, id, sl.Key); why != "" {
-		return job.Record{}, why
-	}
-	sid := entity.EntityID(n)
-	st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(sid)
-	if !ok || st.Kind != kind || st.Qty < c.Count || st.Carrier != 0 || st.Forbidden ||
-		st.Unclaimed || game.S1MapReserve(game.S1CurrentMap(g)).FreeFor(id, sid, st.Qty) < c.Count {
-		return job.Record{}, game.ReasonNoStuff + kind.String()
-	}
-	// Do not turn an exact order into a permission to take unknown
-	// or forbidden material or cross the worker's native allowed area.
-	if game.S1Fogged(g, st.X, st.Y) || !game.S1InArea(g, id, st.X, st.Y) || !game.S1Reachable(g, id, st.X, st.Y) ||
-		!game.S1InArea(g, id, fr.X, fr.Y) || !game.S1Reachable(g, id, fr.X, fr.Y) {
-		return job.Record{}, game.ReasonUnreachable
-	}
-	return job.Record{Kind: job.Haul, Target: sid, TX: st.X, TY: st.Y, Dest: fid, DestX: fr.X, DestY: fr.Y, Count: c.Count, Route: []entity.EntityID{sl.Key}}, ""
-}
-
-// tradeGoods is what the colony can trade: for a caravan the unforbidden
-// loose stacks on stockpile cells, for the orbital ship those in a
-// trade beacon's reach (beaconCells; one pass over those cells, so it stays
-// bounded by the reach). ids are ascending per kind.
-type tradeGoods struct {
-	ids    map[item.Kind][]entity.EntityID
-	counts map[item.Kind]int
-	stacks []trade.GiftStack // eligible, ID-ordered physical gift inventory
 }
 
 func tradeRadioConsoleIDs(g *game.Game) []uint64 {
@@ -336,6 +185,37 @@ func tradeRadioFacilities(g *game.Game) []behavior.TradeFacilityView {
 	return out
 }
 
+// CommsPreview projects the same native radio dialog before UseComms opens
+// a session. It reports the live faction action costs/refusals and orbital
+// call state; Comms* commands still revalidate when they are applied.
+func CommsPreview(g *game.Game, operator, console entity.EntityID) (game.CommsView, bool) {
+	if session := game.S1TradeStateComms(game.S1Trade(g)); session != nil &&
+		game.S1CommsSessionOperator(session) == operator && game.S1CommsSessionConsole(session) == console {
+		return g.CommsView()
+	}
+	if operator == 0 || !game.S1Alive(g, operator) || game.S1Capacity(g, operator, body.Talking) <= 0 ||
+		!game.S1ConsoleUsable(g, console) {
+		return game.CommsView{}, false
+	}
+
+	now := uint64(game.S1Clock(g).Now())
+	v := game.CommsView{
+		Operator: operator, OperatorName: game.S1Name(g, operator),
+		Console: console, Orbital: game.S1OrbitalView(g, now),
+	}
+	beacons := len(game.S1BeaconIDs(g)) > 0
+	if beacons {
+		v.BeaconSilver = game.S1ColonyGoods(g, true).Counts()[item.Silver]
+	}
+	for _, f := range game.S1Ng1StateFactions(game.S1Ng(g)) {
+		if faction.DefOf(f.Type).Hidden {
+			continue
+		}
+		v.Factions = append(v.Factions, game.S1CommsFaction(g, f, beacons, v.BeaconSilver, now))
+	}
+	return v, true
+}
+
 // tradeQuoteInput is the exact native input of the public quote. The item
 // book is frozen for a run. One bounded list may share the same input for
 // many different offers; no read opens a session or commits a settlement.
@@ -343,7 +223,7 @@ type tradeQuoteInput struct {
 	party game.S1TradeParty
 	terms trade.Terms
 	book  item.Book
-	goods tradeGoods
+	goods store.TradeGoods
 }
 
 func quoteParty(g *game.Game, negotiator, trader entity.EntityID) (game.S1TradeParty, bool) {
@@ -357,14 +237,22 @@ func quoteParty(g *game.Game, negotiator, trader entity.EntityID) (game.S1TradeP
 	return p, true
 }
 
+func quoteInput(g *game.Game, negotiator, trader entity.EntityID) (tradeQuoteInput, bool) {
+	p, ok := quoteParty(g, negotiator, trader)
+	if !ok {
+		return tradeQuoteInput{}, false
+	}
+	return tradeQuoteInput{party: p, terms: game.S1TermsFor(g, negotiator, game.S1TradePartyF(&p)), book: game.S1SkillStateContent(game.S1Sk(g)).Items, goods: game.S1ColonyGoods(g, trader == 0)}, true
+}
+
 func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in tradeQuoteInput) map[string]any {
 	type stackBasis struct {
 		ID    uint64
 		Stack item.Stack
 		Free  int
 	}
-	stacks := make([]stackBasis, 0, len(in.goods.stacks))
-	for _, s := range in.goods.stacks {
+	stacks := make([]stackBasis, 0, len(in.goods.Stacks()))
+	for _, s := range in.goods.Stacks() {
 		stacks = append(stacks, stackBasis{s.ID, s.Stack, game.S1MapReserve(game.S1CurrentMap(g)).Free(entity.EntityID(s.ID), s.Stack.Qty)})
 	}
 	// Include the actual frozen book, not just item IDs. Never rely on
@@ -410,49 +298,10 @@ func tradeQuoteMarketFields(g *game.Game, trader entity.EntityID, gift bool, in 
 		"version": 1, "map": game.S1MapId(game.S1CurrentMap(g)), "trader": trader, "gift": gift,
 		"partyName": game.S1TradePartyName(&in.party), "partyKind": game.S1TradePartyKind(&in.party), "partyUntil": game.S1TradePartyUntil(&in.party),
 		"partyFaction": factionID, "caravanGroup": group, "stock": *game.S1TradePartyStock(&in.party),
-		"book": book, "counts": in.goods.counts, "stacks": stacks,
+		"book": book, "counts": in.goods.Counts(), "stacks": stacks,
 		"session": session, "comms": comms,
 	}
 }
-
-// tradeJobTarget admits the exact current-map trader, without selecting a
-// different visitor at an old or shared cell. Coordinate-only orders still
-// use traderAt above.
-func tradeJobTarget(g *game.Game, id, tid entity.EntityID) (job.Record, string) {
-	pos, ok := game.S1MapPositions(game.S1CurrentMap(g)).Get(tid)
-	if tid == 0 || !ok || !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(pos.X, pos.Y) || game.S1CaravanByTrader(game.S1Trade(g), tid) == nil {
-		return job.Record{}, game.ReasonNoTrader
-	}
-	if game.S1Fogged(g, pos.X, pos.Y) {
-		return job.Record{}, game.ReasonFogged
-	}
-	if game.S1Capacity(g, id, body.Talking) <= 0 {
-		return job.Record{}, game.ReasonCantTalk
-	}
-	c := game.S1CaravanByTrader(game.S1Trade(g), tid)
-	if c == nil {
-		return job.Record{}, game.ReasonNoTrade
-	}
-	if f := game.S1FactionByID(g, c.Faction); f == nil || f.Relation == faction.Hostile {
-		return job.Record{}, game.ReasonNoTrade
-	}
-	if !game.S1TraderOpen(g, tid) {
-		return job.Record{}, game.ReasonNotTrading
-	}
-	if why := game.S1SessionBusy(g, id); why != "" {
-		return job.Record{}, why
-	}
-	if r := game.S1BusyBy(g, id, tid); r != "" {
-		return job.Record{}, r
-	}
-	tx, ty, ok := game.S1BesideSpot(g, id, pos.X, pos.Y)
-	if !ok {
-		return job.Record{}, game.ReasonUnreachable
-	}
-	return job.Record{Kind: job.Trade, Target: tid, TX: tx, TY: ty, WorkLeft: coreview.TradeWait}, ""
-}
-
-type visitMemberReader struct{ g *game.Game }
 
 func worldLocation(g *game.Game) (planet.Params, int, bool) {
 	if game.S1HasSetup(g) && game.S1Ng1StateSetup(game.S1Ng(g)).World.Coverage > 0 {
@@ -553,6 +402,10 @@ func (h worldPawnReadHost) Stash(id entity.EntityID) (worldpawnread.Stash, bool)
 	}
 	st := game.S1WorldStateStashed(game.S1WorldSt(g))[i]
 	return worldpawnread.Stash{Holder: st.Holder, Map: st.Map, X: st.X, Y: st.Y, Prisoner: st.Prisoner}, true
+}
+
+func (h worldPawnReadHost) FatalGuard(id entity.EntityID) (uint8, bool) {
+	return fatalGuard(h.g, id)
 }
 
 func (h worldPawnReadHost) Health(id entity.EntityID) *behavior.WorldPawnHealth {

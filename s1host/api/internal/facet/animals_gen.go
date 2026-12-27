@@ -11,7 +11,11 @@ import (
 
 	"rimworld-go/api/internal/herdread"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/herd"
+	"rimworld-go/internal/application/game/postpone"
+	"rimworld-go/internal/domain/ai/job"
+	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/economy/item"
@@ -20,19 +24,27 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
-// vetNeeded is needsVet (vet_animals.go) given the tend-due fact already
-// read for the view, so a view pass allocates nothing for it.
-func vetNeeded(g *game.Game, tendDue bool, id entity.EntityID, a *animal.State, now uint64) bool {
-	return tendDue && !a.Dead() && !a.Enraged(now) &&
-		a.Mode != animal.Flee && a.Mode != animal.Attack && !a.Leaving && game.S1Care(g).Level(id).Tends()
-}
-
 // animalNeedPercent is the shared public percentage, including legacy saves.
 func animalNeedPercent(a animal.State, value int) int {
 	if !a.HasSex || animal.NeedsFree(a.Species) {
 		return 100
 	}
 	return value * 100 / animal.Full
+}
+
+func BehaviorAnimalHarvest(g *game.Game, id uint64) behavior.AnimalHarvestFacts {
+	if g == nil {
+		return behavior.AnimalHarvestFacts{}
+	}
+	e := entity.EntityID(id)
+	if _, visible := localVisibleAnimalPosition(game.S1CurrentMap(g), e); !visible {
+		return behavior.AnimalHarvestFacts{}
+	}
+	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(e)
+	if !ok {
+		return behavior.AnimalHarvestFacts{}
+	}
+	return visibleAnimalHarvest(g, e, a, true)
 }
 
 // localVisibleAnimalPosition is the selected physical ecology endpoint. A
@@ -50,6 +62,93 @@ func localVisibleAnimalPosition(m *game.S1MapState, id entity.EntityID) (game.Po
 		return game.Position{}, false
 	}
 	return pos, true
+}
+
+func BehaviorHuntTargetReadiness(g *game.Game, pairs []behavior.HuntTargetPair) ([]behavior.HuntTargetWitness, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || len(pairs) == 0 || len(pairs) > 32 {
+		return nil, false
+	}
+	seen := make(map[behavior.HuntTargetPair]bool, len(pairs))
+	for _, p := range pairs {
+		if p.Pawn == 0 || p.Animal == 0 || p.Pawn == p.Animal || seen[p] {
+			return nil, false
+		}
+		seen[p] = true
+	}
+	out := make([]behavior.HuntTargetWitness, 0, len(pairs))
+	read := func() {
+		for _, p := range pairs {
+			out = append(out, huntTargetWitness(g, p))
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
+func huntTargetWitness(g *game.Game, p behavior.HuntTargetPair) behavior.HuntTargetWitness {
+	row := behavior.HuntTargetWitness{Pawn: p.Pawn, Animal: p.Animal}
+	id, aid := entity.EntityID(p.Pawn), entity.EntityID(p.Animal)
+	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(aid)
+	target, here := game.S1MapPositions(game.S1CurrentMap(g)).Get(aid)
+	if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !ok || a.Dead() || !here || game.S1Fogged(g, target.X, target.Y) {
+		return row
+	}
+	pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+	row.Known = true
+	row.From = behavior.Cell{X: pos.X, Y: pos.Y}
+	row.TargetCell = behavior.Cell{X: target.X, Y: target.Y}
+	row.Marked = a.Designated
+	row.Wild = !a.Tame
+	now := uint64(game.S1Clock(g).Now())
+	facts := observationHuntAnimal(g, aid, a, target, combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, aid, now), a.Enraged(now), game.S1RevengePct(g, animal.DefOf(a.Species).Revenge), visibleAnimalHarvest(g, aid, a, true))
+	row.TargetFacts = &facts
+
+	row.WorkEnabled = game.S1PrioOf(g, id)[work.Hunt] != 0 && !game.S1IncapableWork(g, id).Enabled(work.Hunt)
+	row.WeaponEligible = combat.Hunter(game.S1WeaponOf(g, id))
+	j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+	row.Idle = !(j.Forced || j.Active() && !j.Kind.IsIdle())
+	owner, _ := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(aid)
+	row.ReservedBy = uint64(owner)
+	// The same effective lookup as postponedFor, without synchronizing
+	// (deleting stale unreachable entries) or pruning expired saved entries.
+	k := postpone.Key{Pawn: id, Kind: job.Hunt, Target: aid}
+	if v, ok := game.S1MapPostponed(game.S1CurrentMap(g)).Get(k); ok {
+		row.Postponed = uint64(game.S1Clock(g).Now()) < v.Until && (!v.Unreach || game.S1MapPostponed(game.S1CurrentMap(g)).Rev == game.S1MapGrid(game.S1CurrentMap(g)).Version())
+	}
+	rec := job.Record{Kind: job.Hunt, Target: aid, TX: target.X, TY: target.Y}
+	row.AreaAllowed = !game.S1AreaRejects(g, id, rec)
+	if !game.S1StandingPawn(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 {
+		return row
+	}
+	// A route is useful even before designation. Use the original ordinary
+	// path search, not the job-start budget or a forced area bypass.
+	if row.AreaAllowed {
+		path, found := game.S1PathTo(g, id, target.X, target.Y)
+		row.RouteKnown = true
+		row.RouteFound = found
+		if found {
+			row.End = row.From
+			row.Path = make([]behavior.Cell, len(path))
+			for i, point := range path {
+				if game.S1Fogged(g, point.X, point.Y) {
+					row.RouteKnown, row.RouteFound = false, false
+					row.End = behavior.Cell{}
+					row.Path = nil
+					break
+				}
+				row.Path[i] = behavior.Cell{X: point.X, Y: point.Y}
+				row.End = row.Path[i]
+			}
+		}
+	}
+	row.Ready = row.Marked && row.Wild && row.WorkEnabled && row.WeaponEligible && row.Idle &&
+		row.ReservedBy == 0 && !row.Postponed && row.AreaAllowed && row.RouteKnown && row.RouteFound &&
+		!game.S1Drafted(g, id) && !game.S1Breaking(g, id) && !game.S1Care(g).Rest.On(id) && !game.S1Asleep(g, id)
+	return row
 }
 
 // nativeAnimalTameChance is the original public/native taming probability.
@@ -118,19 +217,6 @@ var nativeObsEcologyLivestockTask = nativeObservationFamily(nativeObsEcologyAnim
 var nativeObsEcologyLivestockWork = nativeObservationFamily(nativeObsEcologyAnimalFacet, "Animals.RopeHandler")
 
 var nativeObsEcologyHuntAnimal = nativeObservationFamily(nativeObsEcologyAnimalFacet, "HuntAnimal")
-
-// observationHuntAnimal is the one compact physical projection used by
-// both the visible census and an exact current selected hunt target.
-func observationHuntAnimal(g *game.Game, e entity.EntityID, a animal.State, p game.Position, hostile, manhunter bool, revenge int, harvest behavior.AnimalHarvestFacts) behavior.ObservationHuntAnimal {
-	return behavior.ObservationHuntAnimal{
-		ID: uint64(e), X: p.X, Y: p.Y, Species: a.Species.String(), Tame: a.Tame, TameMark: a.TameMark, Designated: a.Designated,
-		Penned: animal.Penned(&a), Bonded: a.Tame && (a.Master != 0 || a.Bond != 0),
-		Hostile: hostile, Manhunter: manhunter, Downed: a.Downed, Mech: animal.IsMech(a.Species),
-		Dormant: a.Dormant, Leaving: a.Leaving || a.Mode == animal.Leave, Revenge: revenge, TargetID: uint64(game.S1RageOf(g).ChaseTarget(a)),
-		HarvestKnown: harvest.HarvestKnown, Edible: harvest.Edible, Predator: harvest.Predator, Explosive: harvest.Explosive,
-		MeatKind: harvest.MeatKind, MeatPotential: harvest.MeatPotential,
-	}
-}
 
 func nativeLivestockCaps(g *game.Game) (out []behavior.AnimalCap) {
 	game.S1HerdOf(g).Auto.Each(func(species string, c herd.Caps) {

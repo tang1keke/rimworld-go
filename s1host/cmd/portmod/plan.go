@@ -53,27 +53,28 @@ const (
 // port is the whole run: both trees, the table, what moves and which
 // accessors the moved code needs.
 type port struct {
-	c        *table
-	old, new *index
-	oldGame  *pkg
-	newGame  *types.Package
-	decls    map[types.Object]*decl     // moved one by one
-	groups   map[string]map[*decl]bool  // slice -> its closure
-	moved    map[string]string          // old import path -> new, for packages that move whole
-	hand     map[string]map[string]bool // names a target package already declares by hand
-	acc      map[string]*accessor       // generated accessors by name
-	taken    map[string]bool            // "<path>.<name>" the core declares outside the generated files
-	used     map[types.Object]*external // same-name objects of the new tree that moved code uses
-	hooks    []issue
-	whole    []*decl // declarations of the packages that move whole
-	resolved map[types.Object]resolution
-	live     map[types.Object]*live
-	aliases  map[string]string
-	assigned map[types.Object]bool   // package variables of the old game that something sets
-	names    map[types.Object]string // accessor name of every unexported new name
-	same     map[[2]types.Object]bool
-	needed   map[string]string // accessors that hand-written files call -> the file
-	drop     map[string]bool   // old names that -clean leaves out
+	c         *table
+	old, new  *index
+	oldGame   *pkg
+	newGame   *types.Package
+	decls     map[types.Object]*decl     // moved one by one
+	groups    map[string]map[*decl]bool  // slice -> its closure
+	moved     map[string]string          // old import path -> new, for packages that move whole
+	hand      map[string]map[string]bool // names a target package already declares by hand
+	acc       map[string]*accessor       // generated accessors by name
+	taken     map[string]bool            // "<path>.<name>" the core declares outside the generated files
+	used      map[types.Object]*external // same-name objects of the new tree that moved code uses
+	hooks     []issue
+	whole     []*decl // declarations of the packages that move whole
+	resolved  map[types.Object]resolution
+	live      map[types.Object]*live
+	aliases   map[string]string
+	assigned  map[types.Object]bool   // package variables of the old game that something sets
+	names     map[types.Object]string // accessor name of every unexported new name
+	same      map[[2]types.Object]bool
+	needed    map[string]string // accessors that hand-written files call -> the file
+	mentioned map[string]bool   // identifiers of the hand-written files
+	drop      map[string]bool   // old names that -clean leaves out
 }
 
 // external is one same-name object on the boundary.
@@ -92,7 +93,7 @@ func newPort(c *table, old, new *index) *port {
 		decls: map[types.Object]*decl{}, groups: map[string]map[*decl]bool{}, moved: map[string]string{},
 		hand: map[string]map[string]bool{}, acc: map[string]*accessor{}, taken: map[string]bool{},
 		used: map[types.Object]*external{}, resolved: map[types.Object]resolution{}, live: map[types.Object]*live{}}
-	p.same, p.needed = map[[2]types.Object]bool{}, map[string]string{}
+	p.same, p.needed, p.mentioned = map[[2]types.Object]bool{}, map[string]string{}, map[string]bool{}
 	for path, q := range new.t.pkgs {
 		if q.own {
 			for _, n := range q.types.Scope().Names() {
@@ -123,6 +124,12 @@ func (p *port) brings(o types.Object) bool {
 func (p *port) stays(o types.Object) bool {
 	k := p.old.key(o)
 	return p.c.Leave[k] != "" || anyMatch(p.c.stay, strings.TrimPrefix(shortKey(k), "application/game/"))
+}
+
+// rules: the table writes every use of o another way.
+func (p *port) rules(o types.Object) bool {
+	r := p.c.Objects[p.old.key(o)]
+	return r.Call != "" || r.To != ""
 }
 
 // single: o moves on its own and not with a whole package.
@@ -335,57 +342,23 @@ func (p *port) isHook(o types.Object) bool {
 // plan finds everything each slice moves: its roots and, from the host files,
 // what they use and the new tree does not have.
 func (p *port) plan() error {
-	for _, g := range p.c.Groups {
-		set := map[*decl]bool{}
-		var queue []types.Object
-		for _, r := range g.Roots {
-			objs, err := p.root(r)
-			if err != nil {
-				return fmt.Errorf("slice %s: %w", g.Name, err)
-			}
-			queue = append(queue, objs...)
-		}
-		seenPkg := map[string]bool{}
-		for len(queue) > 0 {
-			o := queue[0]
-			queue = queue[1:]
-			if !p.single(o) {
-				path := o.Pkg().Path()
-				if !seenPkg[path] {
-					seenPkg[path] = true
-					p.moved[path] = p.c.Packages[path].To
-					for i, f := range p.old.t.pkgs[path].files {
-						if r := p.c.Packages[path].files; r != nil && !anyMatch(r, p.old.t.pkgs[path].names[i]) {
-							continue
-						}
-						for _, n := range f.Decls {
-							if !p.leftOut(p.old.t.pkgs[path], n) {
-								queue = append(queue, p.follow(p.old.t.pkgs[path], n, nil)...)
-							}
-						}
-					}
-				}
-				continue
-			}
-			d := p.add(o)
-			if set[d] {
-				continue
-			}
-			set[d] = true
-			queue = append(queue, p.follow(d.site.p, d.site.node, p.live[o])...)
-			if d.wholeGroup() {
-				queue = append(queue, p.follow(d.site.p, d.site.gen, nil)...)
-			}
-			if tn, ok := o.(*types.TypeName); ok && !tn.IsAlias() {
-				if n, ok := tn.Type().(*types.Named); ok {
-					for i := range n.NumMethods() {
-						queue = append(queue, n.Method(i))
-					}
-				}
-			}
-		}
-		p.groups[g.Name] = set
+	if err := p.close(); err != nil {
+		return err
 	}
+	p.nameDecls()
+	return nil
+}
+
+// close fills the slices and tells each declaration its file.
+func (p *port) close() error {
+	sets := map[string]map[*decl]bool{}
+	for _, g := range p.c.Groups {
+		var err error
+		if sets[g.Name], err = p.closure(g); err != nil {
+			return err
+		}
+	}
+	p.groups = sets
 	owners := map[*decl][]string{}
 	for _, g := range p.c.Groups {
 		for d := range p.groups[g.Name] {
@@ -397,8 +370,77 @@ func (p *port) plan() error {
 			d.group = "shared"
 		}
 	}
-	p.nameDecls()
 	return nil
+}
+
+// closure is what slice g moves. What a declaration written by hand no longer
+// uses stays behind.
+func (p *port) closure(g group) (map[*decl]bool, error) {
+	set := map[*decl]bool{}
+	var queue []types.Object
+	for _, r := range g.Roots {
+		objs, err := p.root(r)
+		if err != nil {
+			return nil, fmt.Errorf("slice %s: %w", g.Name, err)
+		}
+		for _, o := range objs {
+			if !p.rules(o) {
+				queue = append(queue, o)
+			}
+		}
+	}
+	for o, d := range p.decls {
+		if p.groups[g.Name][d] && p.mentioned[d.name] {
+			queue = append(queue, o)
+		}
+	}
+	seenPkg := map[string]bool{}
+	for len(queue) > 0 {
+		o := queue[0]
+		queue = queue[1:]
+		if !p.single(o) {
+			path := o.Pkg().Path()
+			if !seenPkg[path] {
+				seenPkg[path] = true
+				if p.c.Packages[path].To == "" {
+					return nil, fmt.Errorf("%s moves, but the table has no place for its package", p.old.key(o))
+				}
+				p.moved[path] = p.c.Packages[path].To
+				for i, f := range p.old.t.pkgs[path].files {
+					if r := p.c.Packages[path].files; r != nil && !anyMatch(r, p.old.t.pkgs[path].names[i]) {
+						continue
+					}
+					for _, n := range f.Decls {
+						if !p.leftOut(p.old.t.pkgs[path], n) {
+							queue = append(queue, p.follow(p.old.t.pkgs[path], n, nil)...)
+						}
+					}
+				}
+			}
+			continue
+		}
+		d := p.add(o)
+		if set[d] {
+			continue
+		}
+		set[d] = true
+		if !p.byHand(d) {
+			queue = append(queue, p.follow(d.site.p, d.site.node, p.live[o])...)
+		}
+		if d.wholeGroup() {
+			queue = append(queue, p.follow(d.site.p, d.site.gen, nil)...)
+		}
+		if tn, ok := o.(*types.TypeName); ok && !tn.IsAlias() {
+			if n, ok := tn.Type().(*types.Named); ok {
+				for i := range n.NumMethods() {
+					if m := n.Method(i); !p.stays(m) && !p.rules(m) {
+						queue = append(queue, m)
+					}
+				}
+			}
+		}
+	}
+	return set, nil
 }
 
 func (p *port) root(r string) ([]types.Object, error) {
@@ -532,6 +574,9 @@ func (p *port) follow(q *pkg, n ast.Node, l *live) []types.Object {
 	var out []types.Object
 	reached := map[*ast.Ident]types.Object{}
 	l.inspect(n, func(n ast.Node) bool {
+		if s, ok := n.(ast.Stmt); ok && p.unknownFamily(q, s) {
+			return false
+		}
 		if c, ok := n.(*ast.CallExpr); ok {
 			if id := calleeIdent(c); id != nil {
 				if f, ok := q.info.Uses[id].(*types.Func); ok {
@@ -670,7 +715,7 @@ func (p *port) sorted() []*decl {
 	seen := map[*decl]bool{}
 	var out []*decl
 	for _, d := range p.decls {
-		if !seen[d] {
+		if !seen[d] && p.planned(d) {
 			seen[d] = true
 			out = append(out, d)
 		}
@@ -726,4 +771,14 @@ func (p *port) alias(importPath string) string {
 		return a
 	}
 	return path.Base(importPath)
+}
+
+// planned: some slice moves d.
+func (p *port) planned(d *decl) bool {
+	for _, in := range p.groups {
+		if in[d] {
+			return true
+		}
+	}
+	return false
 }

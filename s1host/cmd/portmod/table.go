@@ -64,6 +64,9 @@ type table struct {
 	// reading both: "same", "core" or "host", and why. Without a verdict a
 	// use of it stays on the list.
 	Judged map[string]string `json:"judged"`
+	// Unknown are families of fields that no reader fills for now, and what
+	// they wait for: `if mask&<name> != 0 { ... }` is left out.
+	Unknown map[string]string `json:"unknown"`
 	// Split names functions that are moved once per value of a parameter.
 	Split       map[string]string `json:"split"`       // old function -> parameter
 	SplitConsts string            `json:"splitConsts"` // "<package path>.<Prefix>" of the parameter's constants

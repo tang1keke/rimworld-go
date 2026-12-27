@@ -7,23 +7,19 @@ package coreview
 
 import (
 	"cmp"
-	"encoding/binary"
 	"iter"
 	"slices"
 
 	"rimworld-go/api/internal/hostbuild"
 	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/diet"
-	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/application/game/prison"
 	gamequest "rimworld-go/internal/application/game/quest"
 	gameraid "rimworld-go/internal/application/game/raid"
 	gameresearch "rimworld-go/internal/application/game/research"
 	"rimworld-go/internal/application/game/sociallog"
-	"rimworld-go/internal/application/game/store"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/ai/reservation"
@@ -31,7 +27,6 @@ import (
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/building/zone"
-	"rimworld-go/internal/domain/combat/armor"
 	"rimworld-go/internal/domain/combat/attack"
 	"rimworld-go/internal/domain/combat/cover"
 	"rimworld-go/internal/domain/combat/damage"
@@ -41,120 +36,12 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/economy/trade"
-	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/social"
 	domainquest "rimworld-go/internal/domain/quest"
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/region"
 	"rimworld-go/pkg/behavior"
 )
-
-// bedFits is the patient/role/slot eligibility shared by bed selection and
-// a carrier's already reserved destination. Reservation and hazards are
-// checked separately because a carrier owns its in-flight reservation.
-func BedFits(b construction.Building, patient entity.EntityID, animal, prison bool) bool {
-	return ((animal && b.Kind.AnimalSleeps()) || (!animal && b.Kind.Sleeps())) &&
-		b.ForPrisoners == prison && !b.Forbidden && !b.Deconstruct && !b.Uninstall && BuildingCanClaim(b, uint64(patient))
-}
-
-// holdPlan is the read-only part of startHold: who handles target, the spot
-// beside it they walk to, or why nobody can.
-func HoldPlan(c *care.Care, by, target entity.EntityID) (handler entity.EntityID, sx, sy int, why string) {
-	h := care.S1CareH(c)
-	if c.BeingCaptured(target) {
-		owner, _ := h.Owner(target)
-		return 0, 0, 0, care.ReasonBusyTarget + care.S1CarePr(c).PersonName(owner)
-	}
-	if by == target {
-		return 0, 0, 0, care.ReasonSelf
-	}
-	by, ok := care.S1CareHandler(c, by, target)
-	if !ok {
-		return 0, 0, 0, care.ReasonIncapable
-	}
-	tx, ty, _ := h.Pos(target)
-	if why := CarePrisonBedWhy(c, by, target); why != "" {
-		return by, 0, 0, why
-	}
-	sx, sy, ok = h.BesideSpot(by, tx, ty)
-	if !ok {
-		return by, 0, 0, care.ReasonUnreachable
-	}
-	return by, sx, sy, ""
-}
-
-// CaptureBlock is why a forced capture of target by worker (0: the nearest
-// able colonist) would not start, "" when it would: the checks of Force
-// and StartCapture, with no job started and no message posted.
-func CareCaptureBlock(c *care.Care, worker, target entity.EntityID) string {
-	if _, why := care.S1CareJudge(c, worker, command.OrderCapture, target); why != "" {
-		return why
-	}
-	if !c.Capturable(target) {
-		return care.ReasonIncapable
-	}
-	_, _, _, why := HoldPlan(c, worker, target)
-	return why
-}
-
-// CapturePlanBlock is the initial admission of StartCapture, without the
-// forced-order menu checks. It does not interrupt a job, reserve a bed,
-// or promise that a subsequent native job start will succeed.
-func CareCapturePlanBlock(c *care.Care, worker, target entity.EntityID) string {
-	if !c.Capturable(target) {
-		return care.ReasonIncapable
-	}
-	_, _, _, why := HoldPlan(c, worker, target)
-	return why
-}
-
-// Due is the non-mutating view of a patient's native feeding eligibility.
-// The assignment path may clear expired retries; a read must leave them alone.
-func FeedingDue(f *care.Feeding, id entity.EntityID) bool {
-	return FeedingDueAt(f, id, care.S1FeedingH(f).Now())
-}
-
-// DueAt shares the actual Native feeding predicate. Observation clock
-// transitions supply the prior/current tick without changing game time.
-func FeedingDueAt(f *care.Feeding, id entity.EntityID, now uint64) bool {
-	return care.S1FeedingM(f) != nil && f.Helpless(id) && care.S1FeedingM(f).Hunger(id) <= care.FeedHungry &&
-		(care.S1FeedingRetry(f)[id] == 0 || now >= care.S1FeedingRetry(f)[id])
-}
-
-// prisonBedWhy distinguishes an absent safe bed from a safe bed
-// that the selected handler cannot reach. It uses the execution selector.
-func CarePrisonBedWhy(c *care.Care, doer, target entity.EntityID) string {
-	px, py, _ := care.S1CareH(c).Pos(target)
-	bid, blocked := care.S1CareTripBed(c, doer, target, px, py, care.S1TripCapture)
-	if bid != 0 {
-		return ""
-	}
-	if blocked {
-		return care.ReasonUnreachable
-	}
-	return care.ReasonNoPrisonBed
-}
-
-// tendable: a doctor would tend pid where it lies (down, in bed or
-// asleep) with something to tend, its care level allowing care, and not
-// waiting to be rescued to a bed first. bleeding picks the patients
-// losing blood (true) or the rest (false).
-// tendCandidate is the necessary, patient-only part of ordinary tending.
-// It neither searches for a rescue destination nor changes exposure retry.
-func DoctorTendCandidate(d *care.Doctor, pid entity.EntityID) bool {
-	return care.S1DoctorH(d).NeedsTending(pid) && care.S1DoctorC(d).Level(pid).Tends() && d.Lying(pid)
-}
-
-// PatientAssignmentEligible is a necessary (not sufficient) condition
-// for AssignSpecificPatientReason. A false result excludes both the rescue
-// and the ordinary tending branches. True does NOT prove available beds,
-// medicine, doctor, path, free claims, or actual command admission.
-// Do not call Rescuable here: toSpot may write the patient's exposure retry.
-func DoctorPatientAssignmentEligible(d *care.Doctor, pid entity.EntityID) bool {
-	v, ok := care.S1DoctorH(d).Vital(pid)
-	return ok && v.Status != health.Dead && (care.S1DoctorRescueEligible(d, pid) || DoctorTendCandidate(d, pid))
-}
 
 // AttackObservation is a detached internal source for a selected pair.
 // The game read owner establishes public visibility before invoking it.
@@ -190,6 +77,84 @@ func AnimalAttackKind(species animal.Species) weapon.Kind {
 		return mech.Weapon
 	}
 	return animal.DefOf(species).Attack
+}
+
+// ObserveAttackAt is the same conditional geometry at an explicitly
+// witnessed route endpoint; it does not relocate either creature.
+func (o *AttackObserver) ObserveAttackAt(id, target entity.EntityID, ax, ay, tx, ty int) AttackObservation {
+	s := &o.strikes
+	h := combat.S1StrikesH(s)
+	beast, isAnimal := h.Animal(id)
+	mech, isMech := animal.MechOf(beast.Species)
+	isMech = isAnimal && isMech
+	var wk, hk weapon.Kind
+	var d, reach weapon.Def
+	var held weapon.Held
+	cycle := 0
+	if isAnimal {
+		wk = AnimalAttackKind(beast.Species)
+		hk, d = combat.S1StrikesNatural(s, id, wk)
+		reach = d
+		if isMech {
+			reach = weapon.DefOf(mech.Weapon)
+		} else {
+			reach.Range, reach.MinRange, reach.Ranged = 1, 0, false
+			cycle = animal.DefOf(beast.Species).Cooldown
+		}
+	} else {
+		wk = h.Weapon(id)
+		hk, held = wk, combat.S1StrikesGear(s).Make(id)
+		d = held.Tuned(weapon.DefOf(wk))
+		reach = combat.S1StrikesGear(s).Reach(id, wk)
+	}
+	out := AttackObservation{Profile: d, Reach: reach, Kind: hk, AnimalCycle: cycle, Known: true}
+	// Same point-blank stock/adjacent selection as the actual strike.
+	reportDef := d
+	if !d.Ranged || !isAnimal && combat.S1StrikesMelee(s, id, wk, d, ax, ay, tx, ty) {
+		reportDef.Ranged, reportDef.Range, reportDef.MinRange = false, 1, 0
+		reportDef.Bands = attack.Bands{}
+		out.Dodge = attack.DodgeChanceOf(h.Melee(target))
+	}
+	out.Report = combat.S1StrikesReport(s, id, ax, ay, target, tx, ty, reportDef, false)
+	if isAnimal && !isMech {
+		out.Report.InRange = weapon.Distance(ax, ay, tx, ty) <= 1
+		out.Report.InSight = out.Report.InRange
+	} else if reportDef.Ranged != reach.Ranged || reportDef.Range != reach.Range || reportDef.MinRange != reach.MinRange {
+		// A stock hit or shield can use different reach from the report.
+		// Otherwise report already used the exact CanHit predicates.
+		out.Report.InRange = weapon.ReachesAt(reach, ax, ay, tx, ty)
+		out.Report.InSight = combat.S1StrikesSight(s).CanHit(ax, ay, reach, tx, ty)
+	}
+	out.Tools, out.ToolCount = StrikesPossibleTools(s, id, wk, hk, d, isAnimal, held, false)
+	if !out.Report.Melee && reach.Ranged && d.Explosive() {
+		out.SingleUse = weapon.SingleUse(wk)
+		if out.SingleUse {
+			out.FiniteUses, out.UsesLeft = true, 1
+		}
+		if combat.S1IsGrenade(wk) && !isAnimal && !h.StandingRaider(id) && combat.S1StrikesDrafts(s) != nil {
+			out.FiniteUses, out.UsesLeft = true, combat.S1StrikesDrafts(s).Grenades(id)
+		}
+		blast := BlastObservation{Definition: weapon.DefOf(wk).Blast}
+		if out.Report.InRange && out.Report.InSight {
+			blast = o.observeBlast(wk, d, ax, ay, tx, ty, out.Report.Dist)
+		}
+		out.Blast = &blast
+	}
+	if out.Report.InRange && out.Report.InSight && (out.Report.Melee || !d.Explosive()) {
+		out.DirectHitKnown = true
+		if out.Report.Melee {
+			product := out.Report.Total() * (1000 - out.Dodge)
+			out.DirectHitMin, out.DirectHitMax = product/1000, (product+999)/1000
+		} else if reach.Ranged {
+			// Lower bound: direct aimed trajectory at these fixed tiles,
+			// including the current interception owner. Stray hits are not
+			// counted on the lower side; they can increase the upper side.
+			out.DirectHitMin = ShotsDirectHitLower(combat.S1StrikesShots(s), id, target, ax, ay, tx, ty, d, out.Report)
+			out.DirectHitMax = 1000
+			out.FlightTicks = ShotFlightTicks(ax, ay, tx, ty, d.Speed)
+		}
+	}
+	return out
 }
 
 // BlastObservation describes a direct blast's effect on the frozen
@@ -277,22 +242,6 @@ func (b BlastObservation) Hit(name string, amount int) damage.Hit {
 	return damage.Hit{Weapon: name, Form: damage.FormOf(b.Definition.Type()), Amount: amount, Pen: b.Definition.Pen}
 }
 
-// chunkFresh is the actual live cache boundary, relative to its last
-// combat access rather than an absolute tick bucket.
-func SightChunkFresh(s *combat.Sight, now uint64) bool {
-	return combat.S1SightChunkOK(s) && now >= combat.S1SightChunkAt(s) && now-combat.S1SightChunkAt(s) < combat.S1ChunkEvery
-}
-
-// chunkVersion reads the native loose-chunk writer version. Standalone
-// fields without this optional capability use the observation tick as
-// a conservative version.
-func SightChunkVersion(s *combat.Sight) [2]uint64 {
-	if f, ok := combat.S1SightF(s).(interface{ ChunkSourceVersion() [2]uint64 }); ok {
-		return f.ChunkSourceVersion()
-	}
-	return [2]uint64{combat.S1SightG(s).Now(), 0}
-}
-
 // coverBeforeChunks retains the original precedence of a building,
 // rock, and grown natural cover over loose stone chunks.
 func SightCoverBeforeChunks(s *combat.Sight, x, y int) cover.Kind {
@@ -316,6 +265,22 @@ func SightPlantCoverAt(s *combat.Sight, x, y int) cover.Kind {
 	return cover.None
 }
 
+// FillCoverKinds fills a caller-owned zeroed row-major cover plane.
+// Borrow the original valid live chunk map, or refresh a detached copy
+// once. Chunk membership is sparse; avoid a clock and hash lookup per
+// cell. The same original higher-priority geometry overrides chunks.
+func SightFillCoverKinds(s *combat.Sight, w, h int, dst []byte) {
+	s = combat.S1ReadSight(s)
+	FillChunkCover(s, w, h, dst)
+	for y := range h {
+		for x := range w {
+			if c := SightCoverBeforeChunks(s, x, y); c != cover.None {
+				dst[y*w+x] = byte(c)
+			}
+		}
+	}
+}
+
 // foeScanDue is shared by live recognition and prospective observation;
 // a failed due scan is already the complete same-scope result.
 func GuardFoeScanDue(gd *combat.Guard, id entity.EntityID, calm bool, now uint64) bool {
@@ -333,75 +298,9 @@ func GuardCurrentThreat(gd *combat.Guard, id entity.EntityID, x, y int, armed, c
 	return
 }
 
-// SightKey is the exact set of fully open doors seen by Sight.blocks.
-// Starting to open is not yet open; elapsed opening time and power also
-// affect this set. Keep Sig for its existing other consumers.
-func DoorsSightKey(d *combat.Doors) string {
-	var ids []entity.EntityID
-	for id := range combat.S1DoorsStates(d) {
-		if combat.S1DoorsIsOpen(d, id) {
-			ids = append(ids, id)
-		}
-	}
-	slices.Sort(ids)
-	var key []byte
-	for _, id := range ids {
-		key = binary.LittleEndian.AppendUint64(key, uint64(id))
-	}
-	return string(key)
-}
-
-// AnimalFoe is the native colony-hostility verdict shared by automatic
-// engagement and read-only observations. The caller owns visibility.
-func StrikesAnimalFoe(s *combat.Strikes, id entity.EntityID, a animal.State, now uint64) bool {
-	return !a.Downed && !a.Dead() && (combat.S1StrikesFoe(s, a, now) || combat.S1StrikesH(s).PackEnemy(0, id))
-}
-
 // FlightObservationReach bounds all current Guard threat selection and
 // secondary-foe visibility dependencies in the native flight preview.
 const FlightObservationReach = combat.RaiderRelease + combat.S1FleeDist
-
-// The minimum is monotone decreasing. A caller needing only rejection
-// below floor can stop the scan there; with floor 1 the result is exact.
-func FlightCellClearance(foes []combat.Seen, x, y, ceiling, floor int) int {
-	d := ceiling
-	for _, s := range foes {
-		if n := weapon.Distance(x, y, s.X, s.Y); n < d {
-			d = n
-			if d < floor {
-				break
-			}
-		}
-	}
-	return d
-}
-
-func FlightPathClearanceUntil(foes []combat.Seen, path []pathing.Point, here, floor int) int {
-	d := here
-	for _, p := range path {
-		if d < floor {
-			break
-		}
-		d = FlightCellClearance(foes, p.X, p.Y, d, floor)
-	}
-	return d
-}
-
-func RunningFlight(j job.Record, calm bool) bool {
-	return calm && j.Kind == job.Move && j.State == job.Goto && !j.Forced && j.PathI >= 0 && j.PathI < len(j.Path)
-}
-
-// matchesRunningClearance can reuse a clearance only after proving that
-// it describes the very same bounded saved suffix. The original minimum
-// includes both the current cell ceiling and the destination.
-func MatchesRunningClearance(j job.Record, path []pathing.Point, c RouteClearance) bool {
-	if j.PathI < 0 || j.PathI >= len(j.Path) {
-		return false
-	}
-	rest := j.Path[j.PathI:]
-	return len(rest) <= 2*combat.S1FleeDist && c.Path >= max(1, min(c.Here, 2)) &&
-		rest[len(rest)-1] == (pathing.Point{X: j.TX, Y: j.TY}) && slices.Equal(path, rest)
-}
 
 // FlightPreview is read-only evidence from the adaptive native guard.
 // NativeHandles describes current threat recognition and flee response,
@@ -411,6 +310,25 @@ type FlightPreview struct {
 	Threat                                                       entity.EntityID
 	NativeHandles, Running, RouteFound, Good                     bool
 	X, Y, HereClearance, PathClearance, EndClearance, PathLength int
+}
+
+// PreviewRouteClearanceAfterUndraft correlates the same hypothetical
+// Guard destination with an independently queried native path.
+func GuardPreviewRouteClearanceAfterUndraft(gd *combat.Guard, id entity.EntityID, path []pathing.Point, visible func(entity.EntityID) bool) (RouteClearance, bool) {
+	if len(path) == 0 {
+		return RouteClearance{}, false
+	}
+	p, foes, matches, ok := CombatGuardPreviewFlightAfterUndraftOwn(gd, id, visible, path)
+	if !ok || !p.RouteFound || !matches {
+		return RouteClearance{}, false
+	}
+	out := RouteClearance{Threat: p.Threat, Here: p.HereClearance, Path: p.PathClearance, End: p.EndClearance,
+		Good: p.Good, ExactFlightRoute: true}
+	for _, f := range foes {
+		out.Foes = append(out.Foes, f.ID)
+	}
+	slices.Sort(out.Foes)
+	return out, true
 }
 
 // previewFlightFoes is the same native threat selection for adaptive flight
@@ -444,6 +362,18 @@ type RouteClearance struct {
 	Here, Path, End  int
 	Good             bool
 	ExactFlightRoute bool
+}
+
+func CombatGuardPreviewRouteClearance(gd *combat.Guard, id entity.EntityID, path []pathing.Point, visible func(entity.EntityID) bool) (RouteClearance, bool) {
+	return CombatGuardPreviewRouteClearanceOwn(gd, id, path, visible, false)
+}
+
+// PreviewTimedRouteClearance also attests exact route identity for
+// finite motion comparisons. Keep historical clearance-only facets
+// byte-compatible. The selected tactical preview independently proves
+// the requested endpoint and ranking.
+func GuardPreviewTimedRouteClearance(gd *combat.Guard, id entity.EntityID, path []pathing.Point, visible func(entity.EntityID) bool) (RouteClearance, bool) {
+	return CombatGuardPreviewRouteClearanceOwn(gd, id, path, visible, true)
 }
 
 // Both current and prospective read-only previews use the same original
@@ -522,31 +452,6 @@ func ShotsObserveDirectedFlight(s *combat.Shots, selected map[[2]entity.EntityID
 	}
 }
 
-// reachForDef uses an already tuned profile from this same observation.
-func GearReachForDef(g *combat.Gear, id entity.EntityID, d weapon.Def) weapon.Def {
-	if d.Ranged && g.Shielded(id) {
-		d.Ranged, d.Range, d.MinRange, d.Bands, d.Speed, d.Blast = false, 1, 0, weapon.Def{}.Bands, 0, explosion.Def{}
-	}
-	return d
-}
-
-// CurrentShieldStops is the pure first-hit shield predicate. It uses
-// actual charge, not the rounded presentation percentage.
-func GearCurrentShieldStops(g *combat.Gear, id entity.EntityID, form damage.Form) bool {
-	if form == damage.FormEMP {
-		return g.Shielded(id)
-	}
-	if !combat.S1Stops(form) {
-		return false // a melee or other unshieldable hit needs no belt read
-	}
-	e, _ := combat.S1GearCharge(g, id) // zero also covers the case without a belt
-	return e > 0
-}
-
-func StockContact(wk weapon.Kind, ax, ay, tx, ty int) bool {
-	return weapon.Distance(ax, ay, tx, ty) <= 1 && weapon.Stock(wk)
-}
-
 // humanTools preserves the native weighted selection roster without consuming RNG.
 func StrikesHumanTools(s *combat.Strikes, attacker entity.EntityID, wk weapon.Kind, social bool) (base []weapon.Tool, added [2]weapon.Tool, n, fists int) {
 	base = weapon.ToolsOf(wk)
@@ -599,16 +504,6 @@ func StrikesPossibleTools(s *combat.Strikes, attacker entity.EntityID, wk, hk we
 	return tools, count
 }
 
-// SightSnapshot is an immutable, row-major view of shot blockers and cover
-// kinds. It belongs to one tactical projection; it is not retained across
-// changes to the map, door states, plants, or loose chunks.
-type SightSnapshot struct {
-	width, height int
-	blocked       []bool
-	kinds         []cover.Kind
-	nearCover     []bool // a tile around this one gives cover (else Cover is 0 without the angle maths)
-}
-
 // snapshotCell reads the shared geometry once. Rock takes precedence
 // for blocking, but a building providing cover still takes precedence
 // over rock for the cover kind (the live CoverAt order).
@@ -630,58 +525,10 @@ func SightSnapshotCell(s *combat.Sight, x, y int, chunk cover.Kind) (bool, cover
 	return blocked, chunk
 }
 
-// fillNearCover marks precisely the eight-neighbor union of all real
-// cover cells. A contiguous row run touches its two adjacent rows once;
-// the run itself is also covered except for a solitary cover cell.
-// The new snapshot owns the initially empty destination.
-func (snap *SightSnapshot) fillNearCover() {
-	w, h := snap.width, snap.height
-	for y := range h {
-		base := y * w
-		row := snap.kinds[base : base+w]
-		for x := 0; x < w; {
-			if cover.Permille(row[x]) == 0 {
-				x++
-				continue
-			}
-			start := x
-			x++
-			for x < w && cover.Permille(row[x]) != 0 {
-				x++
-			}
-			left, right := max(0, start-1), min(w, x+1)
-			if y > 0 {
-				MarkCovered(snap.nearCover[base-w+left : base-w+right])
-			}
-			if y+1 < h {
-				MarkCovered(snap.nearCover[base+w+left : base+w+right])
-			}
-			if x-start > 1 {
-				MarkCovered(snap.nearCover[base+left : base+right])
-			} else {
-				if start > 0 {
-					snap.nearCover[base+start-1] = true
-				}
-				if x < w {
-					snap.nearCover[base+x] = true
-				}
-			}
-		}
-	}
-}
-
 func MarkCovered(cells []bool) {
 	for i := range cells {
 		cells[i] = true
 	}
-}
-
-// CoverAt implements cover.Grid; out-of-bounds cells never provide cover.
-func (snap *SightSnapshot) CoverAt(x, y int) cover.Kind {
-	if x < 0 || y < 0 || x >= snap.width || y >= snap.height {
-		return cover.None
-	}
-	return snap.kinds[y*snap.width+x]
 }
 
 // Line uses Sight.Line's Bresenham walk, excluding both endpoints.
@@ -727,38 +574,6 @@ func (snap *SightSnapshot) Cover(ax, ay, tx, ty int) int {
 	}
 	p, _, _, _ := cover.Effective(snap, ax, ay, tx, ty)
 	return p
-}
-
-func AnimalNatural(species animal.Species, wk weapon.Kind) (weapon.Kind, weapon.Def) {
-	d, ad := weapon.DefOf(wk), animal.DefOf(species)
-	d.Damage, d.Accuracy, d.DamageType = ad.Damage, ad.Accuracy, weapon.DefOf(ad.Attack).DamageType
-	return ad.Attack, d
-}
-
-// walkableNear lets a consumer use the same deterministic search with
-// its own destination admission, without changing other tile users.
-func TilesWalkableNear(t *combat.Tiles, x, y, r int, free func(int, int) bool) (int, int, bool) {
-	w, h := combat.S1TilesF(t).Size()
-	x, y = min(max(x, 0), w-1), min(max(y, 0), h-1)
-	for d := 0; d <= r; d++ {
-		for dy := -d; dy <= d; dy++ {
-			// Every cell in the inner square was already rejected by
-			// the same immutable destination predicates. Keep the
-			// original row/column order on the newly reached ring.
-			stride := 1
-			if dy != -d && dy != d {
-				stride = 2 * d
-			}
-			for dx := -d; dx <= d; dx += stride {
-				if combat.S1TilesF(t).DryWalkable(x+dx, y+dy) {
-					if free(x+dx, y+dy) {
-						return x + dx, y + dy, true
-					}
-				}
-			}
-		}
-	}
-	return 0, 0, false
 }
 
 // StorageReference identifies a direct source or an output zone. Output
@@ -810,63 +625,6 @@ func BillsStorageReferences(b *craft.Bills, ids []entity.EntityID, except bool) 
 		return -1
 	})
 	return slices.Compact(refs)
-}
-
-type readyReadBillKey struct {
-	bench entity.EntityID
-	index int
-}
-
-type readyReadBill struct {
-	bill  recipe.Bill
-	ready bool
-}
-
-type readyReadSource struct {
-	bills       map[readyReadBillKey]readyReadBill
-	ingredients map[recipe.ID][]entity.EntityID
-	query       craft.Shop
-	postponed   func(entity.EntityID, entity.EntityID) bool
-}
-
-// Only calculate a common bill verdict when a real worker would have
-// entered the original admission path. Stock, pending output, fuel,
-// drying and power are unchanged during this single read.
-func (r *readyReadSource) bill(s *craft.Shop, bid entity.EntityID, i int, b construction.Building, bl recipe.Bill, d recipe.Def) (recipe.Bill, bool) {
-	key := readyReadBillKey{bid, i}
-	if v, ok := r.bills[key]; ok {
-		return v.bill, v.ready
-	}
-	bl, ready := ShopReadyBillNow(s, bid, b, bl, d)
-	if r.bills == nil {
-		r.bills = make(map[readyReadBillKey]readyReadBill)
-	}
-	r.bills[key] = readyReadBill{bl, ready}
-	return bl, ready
-}
-
-// The original planner still reads every candidate's live Stack,
-// FreeFor, radius/source/filter, spoilage, distances, guard, pack room,
-// and reachability for the actual worker. Only the common recipe
-// membership scan is shared. Preserve item roster order and all IDs
-// accepted by the original content book (including plugin inputs).
-type readyReadIngredients struct {
-	craft.Host
-	ids []entity.EntityID
-}
-
-func (h readyReadIngredients) ItemIDs() []entity.EntityID { return h.ids }
-
-// readyBillNow shares the original read-only bill admission with exact
-// saved fetch resumption, without depending on a new planner or memo cache.
-func ShopReadyBillNow(s *craft.Shop, bid entity.EntityID, b construction.Building, bl recipe.Bill, d recipe.Def) (recipe.Bill, bool) {
-	h := craft.S1ShopH(s)
-	stock := craft.S1BillsStock(craft.S1ShopBills(s), d)
-	bl = bl.Update(stock)
-	return bl, bl.Wants(stock+craft.S1ShopPending(s, bl, d)) &&
-		!(d.Dry && craft.S1DryingBusy(craft.S1ShopDrying(s), bid) || d.Ferment && !craft.S1DryingBarrelOpen(craft.S1ShopDrying(s), bid) ||
-			craft.Fueled(b.Kind) && h.Fuel(bid) <= 0 || craft.ElectricBench(b.Kind) && !h.Powered(bid) ||
-			craft.BurnsWood(b.Kind, d) && h.FreeWood() < d.ExtraQty || bl.SearchAt > h.Now())
 }
 
 // BehaviorBuildInfo returns the static construction and electrical definition
@@ -1208,20 +966,6 @@ func (s StorageSpace) Room(limit, slots int) int {
 	return s.TopRoom
 }
 
-// Planned is the output in W of watermill b standing as id (0: a candidate
-// not built yet): its flow, at the crowded rate when another watermill's
-// exclusion area holds a piece of its own.
-func MillPlanned(m industry.Mill, id entity.EntityID, b construction.Building) int {
-	flow := m.Flow(b)
-	if flow == 0 {
-		return 0
-	}
-	if industry.S1MillCrowded(m, id, b) {
-		return industry.MillCrowdedW * flow / 1000
-	}
-	return industry.MillW * flow / 1000
-}
-
 // GroundFoodNutrition is loose food that may be used for meals. Raw physical
 // item counts remain separate; forbidden or spoiled stacks cannot feed a colony.
 func GroundFoodNutrition(st item.Stack) int {
@@ -1443,43 +1187,6 @@ func TopicName(k, topic uint8) string {
 	return ts[int(topic)]
 }
 
-// Dispensers keeps the nutrient paste dispensers among a map's buildings while
-// the buildings' version holds, so a read that asks per pawn whether a meal is
-// ready does not walk every building of the map for each one.
-type Dispensers struct {
-	key dispenserKey
-	ok  bool
-	ids []entity.EntityID
-}
-
-type dispenserKey struct {
-	Map     uint32
-	Version uint64
-}
-
-// only is Machines whose BuildingIDs are just ids: the dispensers.
-type only struct {
-	store.Machines
-	ids []entity.EntityID
-}
-
-func (o only) BuildingIDs() []entity.EntityID { return o.ids }
-
-// Find is Paste.Find over the map's dispensers alone (a building's kind
-// changes only with its store's version, so version keys the list).
-func (d *Dispensers) Find(mapID uint32, version uint64, m store.Machines, l store.Larder, di store.Diners, id entity.EntityID) (bid entity.EntityID, sx, sy int, ok bool) {
-	key := dispenserKey{mapID, version}
-	if !d.ok || d.key != key {
-		d.key, d.ok, d.ids = key, true, nil
-		for _, bid := range m.BuildingIDs() {
-			if b, found := m.Building(bid); found && b.Kind == construction.NutrientPasteDispenser {
-				d.ids = append(d.ids, bid)
-			}
-		}
-	}
-	return store.Paste{}.Find(only{m, d.ids}, l, di, id)
-}
-
 // TargetClaims returns the actual whole/count shares for a single entity.
 func TableTargetClaims(t *reservation.Table, target entity.EntityID) []reservation.Claim {
 	if owner, ok := reservation.S1TableEntityOwner(t)[target]; ok {
@@ -1512,63 +1219,6 @@ func TableAppendOwnerClaims(t *reservation.Table, out []reservation.Claim, o ent
 		out = append(out, reservation.Claim{Owner: o, Tile: true, X: tl.X, Y: tl.Y})
 	}
 	return out
-}
-
-// SlotOf is the sleeping slot pawn id holds here, or -1.
-func BuildingSlotOf(b construction.Building, id uint64) int {
-	switch {
-	case id == 0:
-		return -1
-	case b.Claimant == id:
-		return 0
-	case b.Claimant2 == id && b.Kind.Sleepers() > 1:
-		return 1
-	}
-	return -1
-}
-
-// CanClaim reports whether pawn id may sleep here (it already holds a
-// slot, or one is free).
-func BuildingCanClaim(b construction.Building, id uint64) bool {
-	if BuildingSlotOf(b, id) >= 0 {
-		return true
-	}
-	return b.Claimant == 0 || (b.Kind.Sleepers() > 1 && b.Claimant2 == 0)
-}
-
-func BuildingDeconstructWork(b construction.Building) int {
-	return (construction.DefOf(b.Kind).Work + 1) / 2
-}
-
-// StruckBounds resolves the same first-hit armor layers at the two
-// extreme rolls. Selection and stable ordering are shared with Struck;
-// neither resolution records wear or draws from the simulation RNG.
-func StruckBounds(worn []armor.Layer, on armor.Region, hit damage.Hit) (int, int) {
-	var idx [armor.MaxLayers]int
-	var sets [armor.MaxLayers]armor.Set
-	n := StruckLayers(worn, on, &idx, &sets)
-	return armor.Absorb(sets[:n], hit, func(int) int { return 0 }).Amount,
-		armor.Absorb(sets[:n], hit, func(n int) int { return n - 1 }).Amount
-}
-
-func StruckLayers(worn []armor.Layer, on armor.Region, idx *[armor.MaxLayers]int, sets *[armor.MaxLayers]armor.Set) int {
-	n := 0
-	for i, l := range worn {
-		if l.Covers&on == 0 || n == armor.MaxLayers {
-			continue
-		}
-		j := n // insertion: outermost first, stable
-		for j > 0 && armor.S1LayerOuter(worn[idx[j-1]]) < armor.S1LayerOuter(l) {
-			idx[j] = idx[j-1]
-			j--
-		}
-		idx[j] = i
-		n++
-	}
-	for k := range n {
-		sets[k] = worn[idx[k]].Set
-	}
-	return n
 }
 
 // ClearLine is the native sight geometry over a caller-supplied blocker
@@ -1606,17 +1256,6 @@ func ClearLine(ax, ay, bx, by int, blocks func(x, y int) bool) bool {
 // IsAnimalCorpse reports an animal's carcass (a human corpse is not one).
 func KindIsAnimalCorpse(k item.Kind) bool {
 	return k == item.CorpseAnimal || k == item.CorpseDustbuck || k == item.CorpseRidgewolf
-}
-
-// YieldAmount applies a previously observed Mining Yield to one ore stack.
-func YieldAmount(qty, yield int) int {
-	if qty <= 0 {
-		return 0
-	}
-	if yield == 1000 {
-		return qty
-	}
-	return max(1, qty*yield/1000)
 }
 
 // FillLabels copies the exact current component labels to a caller-owned

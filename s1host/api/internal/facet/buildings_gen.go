@@ -11,6 +11,7 @@ import (
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/powerplan"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/haul"
 	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
@@ -18,7 +19,6 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
-	"rimworld-go/internal/domain/world/room"
 	"rimworld-go/internal/domain/world/terrain"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -237,6 +237,40 @@ func BehaviorBuildingRepairFacts(g *game.Game, building uint64) (work int, ready
 	return work, true
 }
 
+// BehaviorRefills lists the viewed map's burners and troughs with what each
+// asks to be refilled with (read only; Wanted repeats assignRefuel's rule).
+func BehaviorRefills(g *game.Game) []behavior.RefillDemand {
+	var out []behavior.RefillDemand
+	for _, bid := range game.S1MapBldgIDs(game.S1CurrentMap(g)) {
+		if b, ok := game.S1MapBldgs(game.S1CurrentMap(g)).Get(bid); ok {
+			if d, ok := behaviorRefillDemand(g, bid, b); ok {
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
+func behaviorRefillDemand(g *game.Game, bid entity.EntityID, b construction.Building) (behavior.RefillDemand, bool) {
+	_, claimed := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(bid)
+	d := behavior.RefillDemand{Building: uint64(bid), Claimed: claimed}
+	if spec, ok := industry.FuelSpec(b.Kind); ok {
+		d.Kind, d.Have, d.Capacity, d.Below = "fuel", game.S1Fuel(g)[bid], spec.CapTicks, spec.Below
+		d.Wanted = behaviorFuelWanted(g, bid, b)
+		for _, k := range coreview.FuelKindsOf(b) {
+			d.Fuels = append(d.Fuels, behavior.RefillFuel{Kind: k.String(), TicksPer: industry.FuelTicks(k), Room: industry.Room(spec.CapTicks, d.Have, k)})
+		}
+	} else if b.Kind == construction.FeedingTrough {
+		d.Kind, d.Have, d.Capacity = "feed", game.S1TroughFill(g, bid), construction.TroughCapacity
+		d.Below = d.Capacity
+		d.Wanted = !b.Deconstruct && !b.Hostile && d.Have < d.Capacity
+		d.Fuels = []behavior.RefillFuel{{Kind: "feed", TicksPer: 1, Room: d.Capacity - d.Have}}
+	} else {
+		return behavior.RefillDemand{}, false
+	}
+	return d, true
+}
+
 // PF4 selector byte 1 is the existing Bills projection for the exact
 // current visible bench/bill-owner domain. It is Full-only: a bill's
 // computed status can change without a building or bill-list write.
@@ -292,7 +326,7 @@ func nativeObservationBuildingDeconWork(b construction.Building) int {
 	if b.Deconstruct {
 		return b.WorkLeft
 	}
-	return coreview.BuildingDeconstructWork(b)
+	return construction.DeconstructTicks(b.Kind)
 }
 
 // Direct requested-family projection, using the explicitly selected map,
@@ -318,6 +352,45 @@ func observationConstructionFieldsBuildings(g *game.Game, m *game.S1MapState, fa
 		}
 		if mask&nativeObsBuildingOwnership != 0 {
 			fields["Ruin"], fields["Hostile"], fields["Ancient"] = b.Ruin, b.Hostile, b.Ancient
+		}
+	}
+	return fields, true
+}
+
+// Direct requested-family projection, using the explicitly selected map,
+// never switching the view or reconstructing the complete public census.
+func observationConstructionFieldsConstruction(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if facet == nativeObsFrameFacet && id == nativeFacilityConstructionSingletonID {
+		if mask&nativeFacilityConstructionSingletonMask == 0 {
+			return nil, false
+		}
+		return observationFacilityConstructionFields(g, m, mask&nativeFacilityConstructionSingletonMask)
+	}
+	eid := entity.EntityID(id)
+	fields := make(map[string]any)
+	{
+		fr, ok := game.S1MapFrames(m).Get(eid)
+		if !ok || !observationConstructionVisible(m, fr.X, fr.Y) {
+			return nil, false
+		}
+		if mask&nativeObsFrameIdentity != 0 {
+			fields["Frames.ID"], fields["Frames.Build"], fields["Frames.Stuff"] = id, fr.Kind.String(), fr.Stuff.String()
+			fields["Frames.Facing"], fields["Frames.LayerKnown"], fields["Frames.Layer"] = fr.Facing.String(), true, uint8(construction.DefOf(fr.Kind).Layer)
+			fields["Frames.NoDefaultBills"] = false
+		}
+		if mask&nativeObsFramePosition != 0 {
+			fields["Frames.X"], fields["Frames.Y"] = fr.X, fr.Y
+			fields["Frames.Cells"] = nativeObservationConstructionCells(fr.Kind, fr.Facing, fr.X, fr.Y)
+		}
+		if mask&nativeObsFrameMaterials != 0 {
+			fields["Frames.Need"], fields["Frames.Delivered"], fields["Frames.Incoming"] = fr.Need, fr.Wood, game.S1HaulStateIncoming(game.S1MapHaul(m))[eid]
+			fields["Frames.ComponentsNeeded"], fields["Frames.ComponentsDelivered"], fields["Frames.ComponentsIncoming"] = fr.CompNeed, fr.Comp, game.S1HaulStateIncoming(game.S1MapHaul(m))[eid|haul.CompSlot]
+		}
+		if mask&nativeObsFrameProgress != 0 {
+			fields["Frames.WorkLeft"] = fr.WorkLeft
+		}
+		if mask&nativeObsFrameReplacement != 0 {
+			fields["Frames.Rebuild"], fields["Frames.Swaps"], fields["Frames.Replaces"] = fr.Rebuild, uint64(fr.Swaps), uint64(fr.Replaces)
 		}
 	}
 	return fields, true
@@ -401,6 +474,11 @@ func observationFacilityFieldsBuildingDetails(g *game.Game, m *game.S1MapState, 
 	return fields, true
 }
 
+func nativeFacilityWeatherBurner(b construction.Building) bool {
+	_, fuel := industry.FuelSpec(b.Kind)
+	return fuel && b.Kind != construction.WoodGenerator && b.Kind != construction.ChemfuelGenerator && b.Kind != construction.FishTank
+}
+
 var nativeObsFacilityRooms = nativeObservationFamily(modapi.ObservationFacetConstruction, "Rooms")
 
 var nativeObsFacilityPowerNets = nativeObservationFamily(modapi.ObservationFacetConstruction, "PowerNets")
@@ -412,6 +490,31 @@ var nativeObsFacilityDoor = nativeObservationFamily(modapi.ObservationFacetBuild
 const nativeFacilityConstructionSingletonID uint64 = ^uint64(0)
 
 var nativeFacilityConstructionSingletonMask = nativeObsFacilityRooms | nativeObsFacilityPowerNets | nativeObsFacilityRefills
+
+func observationFacilityConstructionFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+	if mask&nativeObsFacilityRooms != 0 {
+		var out []behavior.Room
+		for _, r := range behaviorFacilityRoomsReadOnly(g) {
+			out = append(out, behavior.Room{ID: r.ID, Cells: r.Cells, Role: r.Role, Roofed: r.Roofed, Temp: r.Temp, Beauty: r.Beauty, Impressiveness: r.Impressiveness})
+		}
+		fields["Rooms"] = out
+	}
+	if mask&nativeObsFacilityPowerNets != 0 {
+		var out []behavior.PowerNet
+		for _, r := range behaviorPowerNetsReadOnly(g) {
+			out = append(out, behavior.PowerNet{ID: uint64(r.ID), Generation: r.Gen, Demand: r.Load, Stored: int64(r.StoredWh), CapacityWh: int64(r.CapWh), Brownout: r.Brownout})
+		}
+		fields["PowerNets"] = out
+	}
+	if mask&nativeObsFacilityRefills != 0 {
+		fields["Refills"] = BehaviorRefills(g)
+	}
+	return fields, true
+}
 
 // Building detail rows use the exact existing ordered construction roster.
 // No second identity set or observer is needed for PF84.
@@ -452,55 +555,6 @@ func (q *nativeFacilityDetailSelection) fields(g *game.Game, m *game.S1MapState,
 var nativeObsFacilityBills = nativeObservationFamily(modapi.ObservationFacetBuildings, "Bills")
 
 func behaviorFacilityRoomsReadOnly(g *game.Game) (out []game.RoomView) {
-	readBehaviorConstructionRooms(g, func() { out = roomViewsRequested(g, false) })
-	return out
-}
-
-// PF5 uses the same room tally, physical temperature, roof and role
-// calculation as the complete display, not its additional display fields.
-func roomViewsRequested(g *game.Game, details bool) []game.RoomView {
-	game.S1EnsureRooms(g)
-	facts := game.S1RoomIndexCountFacts(game.S1RegionStateRooms(game.S1MapRegs(game.S1CurrentMap(g))), g)
-	out := make([]game.RoomView, len(game.S1MapRooms(game.S1CurrentMap(g))))
-	for i, r := range game.S1MapRooms(game.S1CurrentMap(g)) {
-		f := facts[i]
-		sum, _ := game.S1RoomFilth(g, i)
-		st := game.S1RoomStatsTally(&r).Stats((*game.S1RoomStatsContents(&r)), sum, f.Wealth)
-		imp := st.ImpressivenessTenths
-		out[i] = game.RoomView{ID: i, Cells: game.S1RoomStatsContents(&r).Cells, Role: game.S1RoomStatsTally(&r).RoleCold((*game.S1RoomStatsContents(&r)), f.MedicalBeds, f.PrisonerBeds, game.S1MapThermo(game.S1CurrentMap(g)).ColdSides(i)).String(),
-			Temp: int(game.S1MapThermo(game.S1CurrentMap(g)).Temps[i]), Impressiveness: imp, Beauty: st.BeautyTenths, Roofed: float64(game.S1RoomRoofed(g, i)) / 1000}
-		if !details {
-			continue
-		}
-		clean := game.S1RoomStatsTally(&r).Stats((*game.S1RoomStatsContents(&r)), 0, f.Wealth)
-		v := &out[i]
-		v.Score, v.Label = imp/10, room.ImpressivenessLabel(imp)
-		v.Space, v.SpaceLabel = st.SpaceTenths, room.SpaceLabel(st.SpaceTenths)
-		v.BeautyLabel, v.Wealth, v.WealthLabel = room.BeautyLabel(st.BeautyTenths), st.Wealth, room.WealthLabel(st.Wealth)
-		v.Filth, v.CleanStat = sum/max(1, game.S1RoomStatsContents(&r).Cells), st.CleanlinessHundredths
-		v.Cleanliness, v.FilthPenalty = room.CleanlinessLabel(st.CleanlinessHundredths), (clean.ImpressivenessTenths-imp)/10
-
-		tr := game.S1MapThermo(game.S1CurrentMap(g)).RoomOf(i) // game/thermo (TEMP-1): the stats line
-		out[i].ExposedWalls, out[i].DoubleWalls, out[i].RoofKind = tr.ExposedWalls, tr.DoubleWalls, tr.RoofKind
-	}
-	if !details {
-		return out
-	}
-	for i, h := range game.S1MapThermo(game.S1CurrentMap(g)).RoomRates() {
-		out[i].HeatRate = h
-	}
-	// PLAY-021: a room is lit by a light shining in it now (a powered
-	// lamp, a torch lamp or campfire burning, not doused by rain or snow)
-	for _, bid := range game.S1LightSrcListIds(game.S1LightSources(g)) {
-		b := game.S1MapBldgs(game.S1CurrentMap(g)).Ref(bid)
-		if b == nil {
-			continue
-		}
-		if on, _, _ := game.S1Shining(g, bid, *b); on {
-			if r := game.S1RoomAt(g, b.X, b.Y); r >= 0 && r < len(out) {
-				out[r].Lit = true
-			}
-		}
-	}
+	readBehaviorConstructionRooms(g, func() { out = game.S1RoomViews(g) })
 	return out
 }
