@@ -5,6 +5,7 @@ package behaviorhost
 
 import (
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/event"
 	"rimworld-go/pkg/modapi"
@@ -38,6 +39,9 @@ type Facts interface {
 	Subscribe(wants func(event.Kind) bool)
 	// Fact takes an attributed fact at the moment the core reports it.
 	Fact(f game.S1Fact)
+	// Working names on whose account the stacks change from here on: once for
+	// each working pawn and tick, so it is not an S1Fact.
+	Working(id entity.EntityID, source string)
 	// BeginCommand and EndCommand enclose the application of one provider
 	// command, so that the jobs it starts can carry its Provider and Request.
 	BeginCommand(mapID uint32, c behavior.Command)
