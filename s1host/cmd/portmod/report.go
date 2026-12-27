@@ -137,7 +137,7 @@ func (p *port) report() string {
 	}
 
 	pf("\n## What holds back most\n\nLines without an open point of their own that use the declaration, directly or through others.\n")
-	pf("| Lines held back | Open declaration | Slice | Its open points |\n|---|---|---|---|")
+	pf("| Lines held back | Open declaration | Slices that need it | Its open points |\n|---|---|---|---|")
 	for _, h := range waiting {
 		var why []string
 		for _, i := range h.d.issues {
@@ -145,7 +145,7 @@ func (p *port) report() string {
 				why = append(why, s)
 			}
 		}
-		pf("| %d | `%s` | %s | %s |", h.lines, shortKey(h.d.key), shortKey(h.d.group), strings.Join(why, "; "))
+		pf("| %d | `%s` | %s | %s |", h.lines, shortKey(h.d.key), p.neededBy(h.d), strings.Join(why, "; "))
 	}
 
 	cs := p.compare()
@@ -225,6 +225,20 @@ func (p *port) report() string {
 		pf("| %s | `%s` | `%s` | %d | %s |", shortKey(d.group), shortKey(d.key), d.name, d.written, state)
 	}
 	return b.String()
+}
+
+// neededBy names the slices that reach d, or the package d moves with.
+func (p *port) neededBy(d *decl) string {
+	var in []string
+	for _, g := range p.c.Groups {
+		if _, ok := p.groups[g.Name][d]; ok {
+			in = append(in, g.Name)
+		}
+	}
+	if len(in) == 0 {
+		return "package " + shortKey(d.group)
+	}
+	return strings.Join(in, ", ")
 }
 
 type held struct {

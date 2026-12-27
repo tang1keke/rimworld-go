@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # run.sh <old repository> <old revision:directory> <report directory> [-write] [slice ...]
 # Runs portmod on the test host and brings the report back, with -write also the generated files.
+# -write replaces every generated file: name all finished slices, not only the one at hand.
 # A tree this size is never type-checked on the workstation.
 set -euo pipefail
 old=$1 rev=$2 out=$(realpath -m "$3"); shift 3
