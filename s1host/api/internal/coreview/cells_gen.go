@@ -8,19 +8,33 @@ package coreview
 import (
 	"strings"
 
-	gameraid "rimworld-go/internal/application/game/raid"
+	"rimworld-go/internal/application/game/gather"
 	gameresearch "rimworld-go/internal/application/game/research"
 	"rimworld-go/internal/application/game/snow"
 	"rimworld-go/internal/application/game/wealth"
-	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/social"
-	domainresearch "rimworld-go/internal/domain/research"
-	"rimworld-go/internal/domain/sim/clock"
-	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 )
+
+// Facts is the admission and the running gathering, read only.
+func GatheringsFacts(g gather.Gatherings, now uint64) behavior.GatheringFacts {
+	f := behavior.GatheringFacts{Admission: GatheringsAdmission(g, now)}
+	if ga := g.Running(); ga != nil {
+		a := &behavior.ActiveGathering{Kind: "party", Phase: PhaseKey(ga.Phase), X: ga.SpotX, Y: ga.SpotY, PhaseAt: ga.PhaseAt}
+		if ga.Kind == social.Wedding {
+			a.Kind = "wedding"
+		}
+		for _, h := range ga.Hosts {
+			if h != 0 {
+				a.Hosts = append(a.Hosts, h)
+			}
+		}
+		f.Active = a
+	}
+	return f
+}
 
 func PhaseKey(p social.GatherPhase) string {
 	switch p {
@@ -38,53 +52,6 @@ func PhaseKey(p social.GatherPhase) string {
 		return "aborted"
 	}
 	return ""
-}
-
-// BlightsDuringGrow reports a physical future hazard over a five-day crop
-// window. This is advisory to autonomous site selection; the ship keeps
-// its original destructive clock and player-forced work stays available.
-func ShipPartsBlightsDuringGrow(sp *gameraid.ShipParts, x, y int, now uint64) bool {
-	for _, p := range gameraid.S1ShipPartsParts(sp) {
-		if now < p.Landed {
-			continue
-		}
-		radius := gameraid.BlightRadius(now - p.Landed + 5*clock.TicksPerDay)
-		cx, cy := gameraid.S1ShipPartMiddle(&p)
-		dx, dy := x-cx, y-cy
-		if dx*dx+dy*dy <= radius*radius {
-			return true
-		}
-	}
-	return false
-}
-
-func LabCanWorkTier(l *gameresearch.Lab, bench entity.EntityID, b construction.Building, tier domainresearch.BenchTier) bool {
-	switch tier {
-	case domainresearch.HiTechBench:
-		return gameresearch.S1HiTech(b.Kind)
-	case domainresearch.HiTechAnalyzer:
-		return gameresearch.S1HiTech(b.Kind) && gameresearch.S1LabAnalyzed(l, bench)
-	}
-	return true
-}
-
-// BenchTiers returns the native CanWork tier verdicts and bench power
-// separately. The job's usual reservation/path/work-spot checks remain
-// authoritative. Both actual job assignment and this read share tier
-// compatibility, including the powered linked analyzer.
-func LabBenchTiers(l *gameresearch.Lab, bench entity.EntityID, b construction.Building) (compatible, usable uint8) {
-	if !gameresearch.S1IsBench(b.Kind) {
-		return 0, 0
-	}
-	for tier := range domainresearch.NumBenchTiers {
-		if LabCanWorkTier(l, bench, b, tier) {
-			compatible |= 1 << tier
-		}
-	}
-	if !gameresearch.S1HiTech(b.Kind) || gameresearch.S1LabH(l).Powered(bench) {
-		usable = compatible
-	}
-	return
 }
 
 // ObservationProjects is the Native behavior contract, not the Research

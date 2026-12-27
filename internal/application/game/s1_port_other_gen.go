@@ -7,11 +7,13 @@ package game
 
 import (
 	"rimworld-go/internal/application/game/diet"
+	"rimworld-go/internal/application/game/gather"
 	"rimworld-go/internal/application/game/gearview"
 	"rimworld-go/internal/application/game/haul"
 	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/application/game/maps"
 	"rimworld-go/internal/application/game/outfit"
+	"rimworld-go/internal/application/game/pathstage"
 	gamequest "rimworld-go/internal/application/game/quest"
 	"rimworld-go/internal/application/game/rage"
 	"rimworld-go/internal/application/game/recreate"
@@ -27,12 +29,8 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
-	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
-	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/pawn/social"
-	"rimworld-go/internal/domain/pawn/stat"
-	"rimworld-go/internal/domain/pawn/stat/statmod"
 	"rimworld-go/internal/domain/pawn/trait"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/fire"
@@ -42,10 +40,6 @@ import (
 	"rimworld-go/internal/domain/world/room"
 )
 
-func S1BodyMods(a0 bodyStatKey) []stat.Mod { return bodyMods(a0) }
-
-type S1BodyStatKey = bodyStatKey
-
 func S1BreakStateKind(v *breakState) mentalbreak.Kind { return v.kind }
 
 func S1BridgeStateInd(v *bridgeState) *industry.State { return &v.ind }
@@ -53,10 +47,6 @@ func S1BridgeStateInd(v *bridgeState) *industry.State { return &v.ind }
 func S1CaravanByTrader(a0 *tradeState, a1 entity.EntityID) *traderCaravan {
 	return caravanByTrader(a0, a1)
 }
-
-type S1CareBeds = careBeds
-
-func S1CareBedsG(v *careBeds) *Game { return v.g }
 
 func S1CellCap(a0 *Game, a1 item.Kind, a2 int, a3 int) int { return cellCap(a0, a1, a2, a3) }
 
@@ -80,25 +70,9 @@ func S1EdgeDir(v *edge, a0 entity.EntityID) int { return v.dir(a0) }
 
 func S1EdgeFriend(v *edge) *[2]bool { return &v.friend }
 
-func S1EdgeHi(v *edge) entity.EntityID { return v.hi }
-
-func S1EdgeLo(v *edge) entity.EntityID { return v.lo }
-
-func S1EdgeMem(v *edge) *[2][]social.OpinionMemory { return &v.mem }
-
-func S1EdgeOk(v *edge) *[2]bool { return &v.ok }
-
-func S1EdgeOp(v *edge) *[2]int32 { return &v.op }
-
 func S1EdgePair(v *edge) *social.Pair { return &v.pair }
 
-func S1EdgeRelVer(v *edge) *[2]uint64 { return &v.relVer }
-
 func S1EdgeRival(v *edge) *[2]bool { return &v.rival }
-
-func S1EdgeSigVer(v *edge) *[2][2]uint64 { return &v.sigVer }
-
-func S1EdgeUntil(v *edge) *[2]uint64 { return &v.until }
 
 func S1ExposureView(a0 *Game, a1 entity.EntityID) (int, int, int) { return exposureView(a0, a1) }
 
@@ -122,6 +96,8 @@ func S1FootprintView(a0 construction.Kind, a1 construction.Facing, a2 int, a3 in
 
 func S1FuelSpec(a0 construction.Kind) (industry.Fuel, bool) { return fuelSpec(a0) }
 
+func S1GatherOf(a0 *Game) gather.Gatherings { return gatherOf(a0) }
+
 func S1GrassStateCut(v *grassState) map[[2]int]bool { return v.cut }
 
 func S1HaulRoom(a0 *Game, a1 item.Kind, a2 int, a3 int) int { return haulRoom(a0, a1, a2, a3) }
@@ -140,15 +116,13 @@ func S1IndexesGround(v *indexes) *haul.Ground { return &v.ground }
 
 func S1IsBody(a0 item.Kind) bool { return isBody(a0) }
 
+func S1IsDiagonal(a0 Position, a1 Position) bool { return isDiagonal(a0, a1) }
+
 func S1IsLightSource(a0 construction.Kind) bool { return isLightSource(a0) }
 
 type S1ItemCounts = itemCounts
 
-func S1KeyOf(a0 *body.Body) bodyKey { return keyOf(a0) }
-
 func S1LeftFound(a0 *item.Stack) bool { return leftFound(a0) }
-
-func S1LightSrcListIds(v *lightSrcList) []entity.EntityID { return v.ids }
 
 func S1MapByID(a0 *Game, a1 uint32) *mapState { return mapByID(a0, a1) }
 
@@ -159,8 +133,6 @@ const S1MaxOperations = maxOperations
 func S1MealFor(a0 *Game, a1 entity.EntityID, a2 entity.EntityID) (entity.EntityID, int, int, bool) {
 	return mealFor(a0, a1, a2)
 }
-
-func S1NewCareBedsG(a0 *Game) *careBeds { return &careBeds{g: a0} }
 
 func S1NewDietEatersG(a0 *Game) *dietEaters { return &dietEaters{g: a0} }
 
@@ -200,7 +172,7 @@ func S1OutfitWorld(a0 *Game) gearview.World { return outfitWorld(a0) }
 
 func S1ParseFacingName(a0 string) construction.Facing { return parseFacingName(a0) }
 
-func S1PawnFxGear(v *pawnFx) int32 { return v.gear }
+func S1PawnStepCost(a0 Position, a1 Position) int { return pawnStepCost(a0, a1) }
 
 func S1PowerCacheGraph(v *powerCache) *power.Graph { return &v.graph }
 
@@ -220,47 +192,23 @@ func S1RecView(a0 *Game) recreate.View { return recView(a0) }
 
 func S1RecreationEligible(a0 *Game, a1 entity.EntityID) bool { return recreationEligible(a0, a1) }
 
-func S1RegionStateRooms(v *regionState) *roomIndex { return &v.rooms }
+func S1RegionStatePaths(v *regionState) *pathstage.Stage { return &v.paths }
 
-func S1RoomIndexCountFacts(v *roomIndex, a0 *Game) []room.Fact { return v.countFacts(a0) }
+func S1RegionStateRooms(v *regionState) *roomIndex { return &v.rooms }
 
 func S1RoomIndexRooms(v *roomIndex) *region.Rooms { return v.rooms }
 
 func S1RoomStatsContents(v *roomStats) *room.Contents { return &v.contents }
 
-func S1RoomStatsTally(v *roomStats) *room.Tally { return &v.tally }
-
 func S1SenseOf(a0 *Game) *sense.Sense { return senseOf(a0) }
-
-func S1SkillStateBios(v *skillState) map[entity.EntityID]pawngen.Pawn { return v.bios }
 
 func S1SkillStateContent(v *skillState) *Content { return &v.content }
 
 func S1SkillStateDiet(v *skillState) *diet.Book { return &v.diet }
 
-func S1SkillStateStats(v *skillState) map[entity.EntityID]*pawnFx { return v.stats }
-
-func S1SocKey(a0 entity.EntityID, a1 entity.EntityID) pairKey { return socKey(a0, a1) }
-
-type S1SocialState = socialState
-
-func S1SocialStateAdj(v *socialState) map[entity.EntityID][]entity.EntityID { return v.adj }
-
-func S1SocialStateEdges(v *socialState) map[pairKey]*edge { return v.edges }
-
-func S1SocialStateRelVer(v *socialState) uint64 { return v.relVer }
-
-func S1SocialStateSigVer(v *socialState) map[entity.EntityID]uint64 { return v.sigVer }
-
 const S1SolarMaxW = solarMaxW
 
 func S1StashCmp(a0 stashRec, a1 entity.EntityID) int { return stashCmp(a0, a1) }
-
-func S1StatFacts(a0 *Game, a1 pawngen.Pawn, a2 bodyStatKey) statmod.Facts {
-	return statFacts(a0, a1, a2)
-}
-
-func S1StatKeyOf(a0 bodyKey) bodyStatKey { return statKeyOf(a0) }
 
 func S1StockpileProto(a0 uint8) (zone.Kind, zone.Zone) { return stockpileProto(a0) }
 
@@ -291,8 +239,6 @@ func S1TradeStateSession(v *tradeState) *tradeSession { return v.session }
 func S1TraitsOf(a0 *Game) trait.Book { return traitsOf(a0) }
 
 func S1TroughFeeds(a0 uint8, a1 item.Kind) bool { return troughFeeds(a0, a1) }
-
-func S1VisitsOf(a0 *Game) visit.Visits { return visitsOf(a0) }
 
 func S1WeaponDefOf(a0 *Game, a1 entity.EntityID) weapon.Def { return weaponDefOf(a0, a1) }
 
@@ -335,5 +281,3 @@ func S1WorldStateQuests(v *worldState) *gamequest.Quests { return v.quests }
 func S1WorldStateSense(v *worldState) *sense.Sense { return v.sense }
 
 func S1WorldStateStashed(v *worldState) []stashRec { return v.stashed }
-
-func S1WorldStateVisitors(v *worldState) []visit.Rec { return v.visitors }

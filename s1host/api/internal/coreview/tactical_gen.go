@@ -6,8 +6,10 @@
 package coreview
 
 import (
+	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/combat/weapon"
+	"rimworld-go/internal/domain/sim/entity"
 )
 
 // AnimalLaunchesProjectiles describes the immutable native source
@@ -16,4 +18,14 @@ import (
 func AnimalLaunchesProjectiles(species animal.Species) bool {
 	d := weapon.DefOf(AnimalAttackKind(species))
 	return d.Ranged && d.Speed > 0
+}
+
+// PreviewFlightAfterUndraft is a counterfactual observation, not an
+// actual flight, order, or automatic decision. Undraft interrupts the
+// owned attack job; the resulting ordinary Guard can flee with a flee
+// response. Require current direct threat recognition (not a paced
+// roaming foe scan) and do not mutate the actor or response.
+func CombatGuardPreviewFlightAfterUndraft(gd *combat.Guard, id entity.EntityID, visible func(entity.EntityID) bool) (FlightPreview, bool) {
+	p, _, _, ok := CombatGuardPreviewFlightAfterUndraftOwn(gd, id, visible, nil)
+	return p, ok
 }

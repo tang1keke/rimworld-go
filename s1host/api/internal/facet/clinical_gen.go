@@ -48,17 +48,6 @@ func medicalPatientOperations(g *game.Game, id entity.EntityID, surgeries func(e
 		func(op body.Operation) string { return medicalQueueReason(g, id, op) })
 }
 
-// medicalQueueReason preserves the native admission check for a provider read.
-func medicalQueueReason(g *game.Game, patient entity.EntityID, op body.Operation) string {
-	vital, ok := game.S1Vital(g).Get(patient)
-	valid := game.S1IsPawn(g, patient) && ok && vital.Status != health.Dead
-	bodyAdmits := false
-	if valid && op.Kind < body.NumOps {
-		bodyAdmits = game.S1ViewBody(g, patient).CanOperate(op)
-	}
-	return careread.QueueReason(valid, bodyAdmits, game.S1OperationsOf(g, patient), op, game.S1MaxOperations)
-}
-
 const (
 	clinicalPatientIdentity modapi.FamilyMask = 1 << iota
 	clinicalPatientDiet

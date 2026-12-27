@@ -7,11 +7,11 @@ package combat
 
 import (
 	"rimworld-go/internal/domain/ai/pathing"
-	"rimworld-go/internal/domain/animal"
-	"rimworld-go/internal/domain/building/door"
+	"rimworld-go/internal/domain/combat/attack"
 	"rimworld-go/internal/domain/combat/damage"
 	"rimworld-go/internal/domain/combat/explosion"
 	"rimworld-go/internal/domain/combat/projectile"
+	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/sim/entity"
 )
 
@@ -19,11 +19,7 @@ func S1BlastsReaches(v *Blasts, a0 int, a1 int, a2 int, a3 int, a4 explosion.Def
 	return v.reaches(a0, a1, a2, a3, a4)
 }
 
-const S1ChunkEvery = chunkEvery
-
 func S1DoorsIsOpen(v *Doors, a0 entity.EntityID) bool { return v.isOpen(a0) }
-
-func S1DoorsStates(v *Doors) map[entity.EntityID]door.State { return v.states }
 
 const S1FleeDist = fleeDist
 
@@ -35,17 +31,31 @@ func S1FlightPathClearance(a0 []Seen, a1 []pathing.Point, a2 int) int {
 
 const S1FoeEvery = foeEvery
 
-func S1GearCharge(v *Gear, a0 entity.EntityID) (int, int) { return v.charge(a0) }
+func S1GuardFl(v *Guard) Flight { return v.fl }
+
+func S1GuardFleeGoal(v *Guard, a0 entity.EntityID, a1 int, a2 int, a3 Seen, a4 []Seen, a5 int) (int, int, bool) {
+	return v.fleeGoal(a0, a1, a2, a3, a4, a5)
+}
 
 func S1GuardFlightThreats(v *Guard, a0 entity.EntityID, a1 int, a2 int, a3 Seen, a4 uint64) []Seen {
 	return v.flightThreats(a0, a1, a2, a3, a4)
 }
 
+func S1GuardH(v *Guard) Host { return v.h }
+
+func S1GuardIgnores(v *Guard, a0 entity.EntityID) bool { return v.ignores(a0) }
+
 func S1GuardNearestFoe(v *Guard, a0 entity.EntityID, a1 int, a2 int, a3 bool, a4 bool, a5 uint64) (entity.EntityID, int, int, int) {
 	return v.nearestFoe(a0, a1, a2, a3, a4, a5)
 }
 
+func S1GuardPotentialFoe(v *Guard, a0 entity.EntityID, a1 uint64) bool { return v.potentialFoe(a0, a1) }
+
 func S1GuardSt(v *Guard) *Strikes { return v.st }
+
+func S1GuardTiles(v *Guard) *Tiles { return v.tiles }
+
+func S1IsGrenade(a0 weapon.Kind) bool { return isGrenade(a0) }
 
 func S1ShotHit(a0 *projectile.Shot) damage.Hit { return shotHit(a0) }
 
@@ -53,9 +63,15 @@ func S1ShotsH(v *Shots) Host { return v.h }
 
 func S1ShotsLive(v *Shots) []projectile.Shot { return v.live }
 
-func S1SightChunkAt(v *Sight) uint64 { return v.chunkAt }
+func S1ShotsRaidersSide(v *Shots, a0 entity.EntityID, a1 bool) bool { return v.raidersSide(a0, a1) }
+
+func S1ShotsSt(v *Shots) *Strikes { return v.st }
+
+func S1SightBlocks(v *Sight, a0 int, a1 int) bool { return v.blocks(a0, a1) }
 
 func S1SightChunkOK(v *Sight) bool { return v.chunkOK }
+
+func S1SightChunks(v *Sight) map[[2]int]struct{} { return v.chunks }
 
 func S1SightDoors(v *Sight) *Doors { return v.doors }
 
@@ -63,12 +79,28 @@ func S1SightF(v *Sight) Field { return v.f }
 
 func S1SightG(v *Sight) sightGround { return v.g }
 
-func S1Stops(a0 damage.Form) bool { return stops(a0) }
-
 func S1StrikesBlasts(v *Strikes) *Blasts { return v.blasts }
 
-func S1StrikesFoe(v *Strikes, a0 animal.State, a1 uint64) bool { return v.foe(a0, a1) }
+func S1StrikesDrafts(v *Strikes) *Drafts { return v.drafts }
+
+func S1StrikesFoeID(v *Strikes, a0 entity.EntityID, a1 uint64) bool { return v.foeID(a0, a1) }
+
+func S1StrikesGear(v *Strikes) *Gear { return v.gear }
 
 func S1StrikesH(v *Strikes) Host { return v.h }
 
-func S1TilesF(v *Tiles) Field { return v.f }
+func S1StrikesMelee(v *Strikes, a0 entity.EntityID, a1 weapon.Kind, a2 weapon.Def, a3 int, a4 int, a5 int, a6 int) bool {
+	return v.melee(a0, a1, a2, a3, a4, a5, a6)
+}
+
+func S1StrikesNatural(v *Strikes, a0 entity.EntityID, a1 weapon.Kind) (weapon.Kind, weapon.Def) {
+	return v.natural(a0, a1)
+}
+
+func S1StrikesReport(v *Strikes, a0 entity.EntityID, a1 int, a2 int, a3 entity.EntityID, a4 int, a5 int, a6 weapon.Def, a7 bool) attack.Report {
+	return v.report(a0, a1, a2, a3, a4, a5, a6, a7)
+}
+
+func S1StrikesShots(v *Strikes) *Shots { return v.shots }
+
+func S1StrikesSight(v *Strikes) *Sight { return v.sight }

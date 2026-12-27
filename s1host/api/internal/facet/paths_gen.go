@@ -55,3 +55,17 @@ func BehaviorPawnOpinions(g *game.Game, pairs []behavior.PawnOpinionPair) ([]beh
 	}
 	return out, true
 }
+
+// BehaviorPawnPaths returns selected public native point routes. Use the
+// original pathTo search (ordinary actor constraints), never an endpoint
+// reach heuristic or a different area-bypass/forced movement rule.
+func BehaviorPawnPaths(g *game.Game, reqs []behavior.PawnPathRequest) ([]behavior.PawnPathWitness, bool) {
+	return behaviorPawnPaths(g, reqs, 0, false, true, true)
+}
+
+func BehaviorProspectivePawnPaths(g *game.Game, reqs []behavior.PawnPathRequest, reach int) ([]behavior.PawnPathWitness, bool) {
+	if reach < 1 || reach > 32 || len(reqs) == 0 || len(reqs) > 32 {
+		return nil, false
+	}
+	return behaviorPawnPaths(g, reqs, reach, false, true, true)
+}

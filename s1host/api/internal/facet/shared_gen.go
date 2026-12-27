@@ -22,11 +22,10 @@ import (
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/cadence"
 	"rimworld-go/internal/application/game/care"
+	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/diet"
-	"rimworld-go/internal/application/game/gearfacts"
 	"rimworld-go/internal/application/game/haul"
 	"rimworld-go/internal/application/game/industry"
-	"rimworld-go/internal/application/game/mind"
 	"rimworld-go/internal/application/game/orders"
 	"rimworld-go/internal/application/game/pathstage"
 	gameraid "rimworld-go/internal/application/game/raid"
@@ -47,10 +46,8 @@ import (
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/look"
 	"rimworld-go/internal/domain/pawn/needs"
-	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/pawn/social"
-	"rimworld-go/internal/domain/pawn/stat"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
@@ -64,6 +61,84 @@ import (
 // combatEvidenceRead is a synchronous native adapter, not a simulation.
 type combatEvidenceRead struct{ *game.Game }
 
+func (g combatEvidenceRead) combatEvidenceVisible(id entity.EntityID) bool {
+	pos, ok := game.S1MapPositions(game.S1CurrentMap(g.Game)).Get(id)
+	if !ok || game.S1Fogged(g.Game, pos.X, pos.Y) {
+		return false
+	}
+	// Only identity and vitality are needed, not a detached full State.
+	if a := game.S1MapAnimals(game.S1CurrentMap(g.Game)).Ref(id); a != nil {
+		return !a.Dead()
+	}
+	v, ok := game.S1Vital(g.Game).Get(id)
+	return ok && v.Status != health.Dead && (visibleHomeResident(g.Game, id) || game.S1IsRaider(g.Game, id) && !game.S1Prison(g.Game).Is(id) || localMentalThreat(g.Game, id))
+}
+
+func (g combatEvidenceRead) combatParticipant(id entity.EntityID) behavior.CombatParticipant {
+	pos, _ := game.S1MapPositions(game.S1CurrentMap(g.Game)).Get(id)
+	m := game.S1MotionOf(g.Game, id)
+	now := uint64(g.Tick())
+	row := behavior.CombatParticipant{ID: uint64(id), Cell: behavior.Cell{X: pos.X, Y: pos.Y},
+		NextMoveAt: m.NextMoveAt, StaggerUntil: m.StaggerUntil}
+	if a, ok := game.S1MapAnimals(game.S1CurrentMap(g.Game)).Get(id); ok {
+		d := animal.DefOf(a.Species)
+		row.Kind, row.Species = "animal", a.Species.String()
+		row.HP, row.MaxHP = a.HP(), d.MaxHP
+		row.Standing, row.Downed = !a.Downed && game.S1Care(g.Game).Carry.Carrier(id) == 0, a.Downed
+		row.CanViolence = row.Standing && !a.Dormant
+		row.Mech, row.Dormant = animal.IsMech(a.Species), a.Dormant
+		if row.Mech {
+			row.BurstLeft, row.StunUntil = coreview.MechsAttackClock(game.S1MapRaid(game.S1CurrentMap(g.Game)).Mechs, id)
+		}
+		row.Hostile = combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g.Game)).Strikes, id, now)
+		row.AnimalCooldown, row.Revenge = a.Cooldown, game.S1RevengePct(g.Game, d.Revenge)
+		row.Pack, row.Legendary, row.Predator, row.Explosive = d.Pack, d.Legendary, d.Predator, d.Explosive
+		row.BleedKnown, row.HasBody = true, a.Body != nil
+		row.BleedHours = animal.BleedDeathHours(a.Body, a.Species)
+		row.BleedDeathTicks = bleedHorizon(now, row.BleedHours)
+		row.TargetKnown = a.Target == 0 || g.combatEvidenceVisible(a.Target)
+		if row.TargetKnown {
+			row.Target = uint64(a.Target)
+		} else {
+			// As for a human attack job, do not disclose the current
+			// attack's progress when its target is not public.
+			row.BurstLeft, row.AnimalCooldown = 0, 0
+		}
+		if row.Standing && !a.Dormant {
+			gait := a.GaitAt(now)
+			row.MovingKnown = true
+			if !row.Mech {
+				row.FastestStepTicks = ordinaryAnimalStepFloor(d)
+			}
+			row.StraightTicks, row.DiagonalTicks = a.StepCostAt(gait, false), a.StepCostAt(gait, true)
+		}
+		return row
+	}
+	v, _ := game.S1Vital(g.Game).Get(id)
+	row.Kind = "humanlike"
+	row.HP, row.MaxHP = v.HP(), health.MaxHP
+	row.Standing, row.Downed = game.S1StandingWalker(g.Game, id), v.Status == health.Downed
+	row.Drafted, row.CanViolence = game.S1Drafted(g.Game, id), game.S1CanViolence(g.Game, id)
+	row.Hostile = game.S1IsRaider(g.Game, id) && !game.S1Prison(g.Game).Is(id) || localMentalThreat(g.Game, id)
+	row.BleedKnown, row.HasBody = true, game.S1Bodies(g.Game)[id] != nil
+	row.BleedHours = game.S1BleedDeathHours(g.Game, id)
+	row.BleedDeathTicks = bleedHorizon(now, row.BleedHours)
+	row.ReadyAfterDraft = (tacticalFighters{g.Game}).AttackProfile(id).ReadyAfterDraft
+	j, _ := game.S1MapJobs(game.S1CurrentMap(g.Game)).Get(id)
+	row.AttackJob = j.Active() && (j.Kind == job.Attack || j.Kind == job.Hunt)
+	row.TargetKnown = !row.AttackJob || j.Target == 0 || g.combatEvidenceVisible(j.Target)
+	if row.AttackJob && row.TargetKnown {
+		row.WorkLeft, row.BurstLeft = j.WorkLeft, j.Count
+		row.Target = uint64(j.Target)
+	}
+	if row.Standing || row.ReadyAfterDraft {
+		rate := game.S1MoveSpeed(g.Game, id)
+		row.MovingKnown = true
+		row.StraightTicks, row.DiagonalTicks = scalePawnStep(game.TicksPerCell, rate), scalePawnStep(game.TicksPerCellDiag, rate)
+	}
+	return row
+}
+
 // The native hourly medical cadence, not rounded hours times 2500,
 // determines the first possible lethal phase at the current bleed rate.
 func bleedHorizon(now uint64, hours int) uint64 {
@@ -73,11 +148,36 @@ func bleedHorizon(now uint64, hours int) uint64 {
 	return cadence.Next(now, clock.TicksPerHour, cadence.OffMedical, 0) - now + uint64(hours-1)*clock.TicksPerHour
 }
 
+func (g combatEvidenceRead) combatAttackFact(observer *coreview.AttackObserver, id, target entity.EntityID, p behavior.CombatParticipant) behavior.CombatAttackFact {
+	from, _ := game.S1MapPositions(game.S1CurrentMap(g.Game)).Get(id)
+	to, _ := game.S1MapPositions(game.S1CurrentMap(g.Game)).Get(target)
+	return g.combatAttackFactAt(observer, id, target, p, from, to)
+}
+
+func (g combatEvidenceRead) combatAttackFactAt(observer *coreview.AttackObserver, id, target entity.EntityID, p behavior.CombatParticipant, from, to game.Position) behavior.CombatAttackFact {
+	if !g.combatLinePublic(from, to) {
+		return behavior.CombatAttackFact{}
+	}
+	s := observer.ObserveAttackAt(id, target, from.X, from.Y, to.X, to.Y)
+	if !s.Known {
+		return behavior.CombatAttackFact{}
+	}
+	// Keep geometry observable, but do not credit a stationary attack
+	// while a humanlike is crossing a transit-only cell.
+	if p.Kind != "animal" && !game.S1CellStandable(g.Game, from.X, from.Y) {
+		p.Standing, p.ReadyAfterDraft = false, false
+	}
+	return combatread.AttackFact(s, p, uint64(target), uint64(g.Tick()), from == game.S1PosOf(g.Game, id),
+		weapon.Distance(from.X, from.Y, to.X, to.Y) <= 1 || g.combatCoverPublic(to),
+		func(ticks int) int { return game.S1AimTicksFor(g.Game, id, ticks) },
+		g.currentArmorBoundsReader(target))
+}
+
 // currentArmorBounds uses the exact deterministic armor layer owner with
 // extreme rolls, not live Absorb (which mutates wear and RNG). Including all
 // human body groups is conservative even if missing parts remove some.
 func (g combatEvidenceRead) currentArmorBounds(id entity.EntityID, h damage.Hit) (int, int) {
-	if coreview.GearCurrentShieldStops(game.S1MapCombat(game.S1CurrentMap(g.Game)).Gear, id, h.Form) {
+	if combat.S1ShieldStops(game.S1MapCombat(game.S1CurrentMap(g.Game)).Gear, id, h.Form) {
 		return 0, 0
 	}
 	layers, plating, hasPlating := g.currentArmorLayers(id, nil)
@@ -92,7 +192,7 @@ func (g combatEvidenceRead) currentArmorBoundsReader(id entity.EntityID) func(da
 	var plating armor.Set
 	var hasPlating, loaded bool
 	return func(h damage.Hit) (int, int) {
-		if coreview.GearCurrentShieldStops(game.S1MapCombat(game.S1CurrentMap(g.Game)).Gear, id, h.Form) {
+		if combat.S1ShieldStops(game.S1MapCombat(game.S1CurrentMap(g.Game)).Gear, id, h.Form) {
 			return 0, 0
 		}
 		if !loaded {
@@ -130,6 +230,99 @@ func (g combatEvidenceRead) combatLinePublic(from, to game.Position) bool {
 
 func (g combatEvidenceRead) combatCoverPublic(to game.Position) bool {
 	return fogRectVisible(game.S1MapFog(game.S1CurrentMap(g.Game)), game.S1MapGrid(game.S1CurrentMap(g.Game)).Width(), game.S1MapGrid(game.S1CurrentMap(g.Game)).Height(), to.X-1, to.Y-1, to.X+1, to.Y+1)
+}
+
+// combatApproach uses the same path owner as current native attacks.
+// Only opted-in pairs pay a route search; ordinary animal contact uses
+// a detached native State with the actual chase mode, never a new AI.
+func (g combatEvidenceRead) combatApproach(observer *coreview.AttackObserver, id, target entity.EntityID, p behavior.CombatParticipant, observed behavior.CombatAttackFact) (*behavior.CombatApproach, *behavior.CombatAttackFact) {
+	if (!p.Standing && !p.ReadyAfterDraft) || !p.CanViolence || !p.MovingKnown || !observed.Known || p.Mech && (!p.TargetKnown || p.Target != uint64(target)) {
+		return nil, nil
+	}
+	from, to := game.S1PosOf(g.Game, id), game.S1PosOf(g.Game, target)
+	w := &behavior.CombatApproach{Known: true}
+	if observed.InRange && observed.InSight && (p.Kind == "animal" || game.S1CellStandable(g.Game, from.X, from.Y)) {
+		w.Found = true
+		w.Timing = &behavior.RouteTiming{Known: true, End: p.Cell, ClearOfCurrentBlockers: true, DoorFree: true}
+		// Already in the observed firing geometry: no second hit/armor
+		// read is needed. Keep the returned tool slices independent.
+		f := observed
+		f.Tools = append([]behavior.CombatToolFact(nil), observed.Tools...)
+		return w, &f
+	}
+	// The native reach check consumes exactly these original fields.
+	reach := weapon.Def{Ranged: observed.RangedAvailable, Range: observed.Range, MinRange: observed.MinRange}
+	canHit := func(x, y int) bool {
+		if p.Kind != "animal" && !game.S1CellStandable(g.Game, x, y) || !weapon.ReachesAt(reach, x, y, to.X, to.Y) || !g.combatLinePublic(game.Position{X: x, Y: y}, to) {
+			return false
+		}
+		return game.S1MapCombat(game.S1CurrentMap(g.Game)).Sight.CanHit(x, y, reach, to.X, to.Y)
+	}
+	var path []pathing.Point
+	var found bool
+	var a animal.State
+	if p.Kind == "animal" {
+		a, _ = game.S1MapAnimals(game.S1CurrentMap(g.Game)).Get(id)
+		a.Mode = animal.Attack
+		a.Path, a.PathI = nil, 0
+		game.S1AnimalGoTo(g.Game, id, &a, to.X, to.Y)
+		path = a.Path
+		found = len(path) > 0
+	} else {
+		path, found = game.S1PathTo(g.Game, id, to.X, to.Y)
+	}
+	if !found {
+		if hasUnexploredRouteTerrain(g.Game) {
+			return nil, nil
+		}
+		return w, nil
+	}
+	// The chosen firing prefix can depend on a hidden suffix of the
+	// native search to the target. Validate the whole selected route
+	// before disclosing even its first public firing position.
+	if game.S1FogStateHidden(game.S1MapFog(game.S1CurrentMap(g.Game))) != nil {
+		prev := from
+		for _, cell := range path {
+			next := game.Position{X: cell.X, Y: cell.Y}
+			if !publicRouteStep(g.Game, prev, next) {
+				return nil, nil
+			}
+			prev = next
+		}
+	}
+	for _, cell := range path {
+		w.Path = append(w.Path, behavior.Cell{X: cell.X, Y: cell.Y})
+		if canHit(cell.X, cell.Y) {
+			w.Found = true
+			end := game.Position{X: cell.X, Y: cell.Y}
+			if p.Kind == "animal" {
+				w.Timing = g.observedAnimalRouteTiming(id, a, p.Cell, w.Path)
+			} else {
+				w.Timing = g.observedRouteTiming(id, behavior.PawnPathWitness{From: p.Cell, Path: w.Path}, p.ReadyAfterDraft, false)
+			}
+			f := g.combatAttackFactAt(observer, id, target, p, end, to)
+			return w, &f
+		}
+	}
+	if hasUnexploredRouteTerrain(g.Game) {
+		return nil, nil
+	}
+	w.Path = nil
+	return w, nil
+}
+
+func (g combatEvidenceRead) observedAnimalRouteTiming(id entity.EntityID, a animal.State, from behavior.Cell, path []behavior.Cell) *behavior.RouteTiming {
+	now := uint64(g.Tick())
+	m := game.S1MotionOf(g.Game, id)
+	at := m.NextMoveAt
+	if animal.IsMech(a.Species) {
+		_, stun := coreview.MechsAttackClock(game.S1MapRaid(game.S1CurrentMap(g.Game)).Mechs, id)
+		at = max(at, stun)
+	}
+	gait := a.GaitAt(now)
+	return combatread.TimeRoute(now, at, m.StaggerUntil, from, path, func(prev, to behavior.Cell) int {
+		return game.S1WeatherSlow(g.Game, to.X, to.Y, a.StepCostAt(gait, game.S1IsDiagonal(game.Position{X: prev.X, Y: prev.Y}, game.Position{X: to.X, Y: to.Y})))
+	}, func(to behavior.Cell) bool { return g.timingBlocker(id, to) }, g.timingDoor)
 }
 
 // Use the existing selected batch/lookahead ceiling. The exact short
@@ -377,8 +570,8 @@ func BehaviorPrisonCapturePlans(g *game.Game, pairs []behavior.TradeOrderPair) (
 			pos, positioned := game.S1MapPositions(game.S1CurrentMap(g)).Get(target)
 			if stranger && positioned && game.S1MapGrid(game.S1CurrentMap(g)).InBounds(pos.X, pos.Y) && game.S1OnMap(g, target) && !raiderHidden(g, target) && visibleHomeResident(g, pawn) {
 				row.Known = true
-				row.PlanReason = coreview.CareCapturePlanBlock(game.S1Care(g), pawn, target)
-				row.ForcedReason = coreview.CareCaptureBlock(game.S1Care(g), pawn, target)
+				row.PlanReason = care.S1CaptureWhy(game.S1Care(g), pawn, target, false)
+				row.ForcedReason = care.S1CaptureWhy(game.S1Care(g), pawn, target, true)
 				row.Bed, row.BedFound = BehaviorPrisonBedForTarget(g, pair.Target)
 			}
 			rows = append(rows, row)
@@ -485,7 +678,7 @@ func exitAccessWitness(g *game.Game, r behavior.PawnPathRequest, ids []uint64) b
 			!BehaviorTerrainWalkable(g, b.X, b.Y) || !game.S1AreaAllows(g, id, b.X, b.Y) || walk.Walkable(b.X, b.Y) {
 			continue
 		}
-		work := coreview.BuildingDeconstructWork(b)
+		work := construction.DeconstructTicks(b.Kind)
 		if b.Deconstruct {
 			work = b.WorkLeft
 		}
@@ -892,6 +1085,14 @@ func (h mapSupplyHost) GetStack(id entity.EntityID) (item.Stack, bool) {
 	return game.S1MapStacks(game.S1CurrentMap(h.g)).Get(id)
 }
 
+func behaviorPawnNeedsFacts(g *game.Game, id entity.EntityID, n needs.Pair) behavior.PawnNeedsFacts {
+	comfort, beauty, outdoors := game.S1Rest(g).Needs.Percents(id)
+	return rosterread.NeedFacts(n, rosterread.NeedContext{
+		NeedsComfort: game.S1NeedsComfort(g, id), PasteReady: behaviorPasteReady(g, id),
+		Recreation: game.S1Joy(g)[id], Comfort: comfort, Beauty: beauty, Outdoors: outdoors,
+	})
+}
+
 func behaviorPawnWorkFacts(g *game.Game, id entity.EntityID) []behavior.PawnWorkFact {
 	configured, _ := game.S1Labor(g).Get(id)
 	return rosterread.WorkFacts(game.S1PrioOf(g, id), configured, game.S1IncapableWork(g, id))
@@ -959,7 +1160,7 @@ func behaviorPawnSurvivalCareFacts(g *game.Game, id entity.EntityID, view care.C
 		PatientReservationOwner:   uint64(owner),
 		PatientReserved:           held,
 		PatientAssignmentKnown:    true,
-		PatientAssignmentEligible: coreview.DoctorPatientAssignmentEligible(game.S1Care(g).Doctor, id),
+		PatientAssignmentEligible: care.S1WaitsForDoctor(game.S1Care(g).Doctor, id),
 		OnMedicalBed:              view.OnMedicalBed,
 		CarriedBy:                 uint64(view.CarriedBy),
 		Helpless:                  helpless,
@@ -1027,12 +1228,68 @@ func behaviorPawnSkillFacts(g *game.Game, id entity.EntityID) []behavior.PawnSki
 	return out
 }
 
+// behaviorPasteReady: a dispenser pawn id can reach has a meal's worth of
+// food and powered, and id's diet allows paste.
+func behaviorPasteReady(g *game.Game, id entity.EntityID) bool {
+	if !game.S1SkillStateDiet(game.S1Sk(g)).Menu(id, false).Has(item.NutrientPasteMeal) {
+		return false
+	}
+	_, _, _, ok := store.Paste{}.Find((*game.S1NewHaulHostG(g)), (*game.S1NewHaulHostG(g)), (*game.S1NewHaulHostG(g)), id)
+	return ok
+}
+
 // BehaviorRaiderFacts lists every stranger the map tracks with the native
 // capture, care and prison-bed verdicts.
 // raiderHidden: a raider in the dark (prisoners held in the colony stay visible).
 func raiderHidden(g *game.Game, id entity.EntityID) bool {
 	pos, onMap := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
 	return onMap && game.S1IsRaider(g, id) && !game.S1Prison(g).Is(id) && game.S1Fogged(g, pos.X, pos.Y)
+}
+
+func BehaviorRaiderFacts(g *game.Game) (out []behavior.RaiderFact) {
+	// PrisonBedFor checks BedHazard, including the actual room air.
+	// A passive census must not settle the pending room graph on the
+	// simulation owner. Share one detached projection across strangers.
+	if len(game.S1MapRaiderIDs(game.S1CurrentMap(g))) != 0 && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
+		game.S1ReadRooms(g, func() { out = behaviorRaiderFacts(g) })
+		return out
+	}
+	return behaviorRaiderFacts(g)
+}
+
+func behaviorRaiderFacts(g *game.Game) []behavior.RaiderFact {
+	out := make([]behavior.RaiderFact, 0, len(game.S1MapRaiderIDs(game.S1CurrentMap(g))))
+	// Most maps have no strangers. For multiple strangers, the only
+	// requested bed fact is existence; share the original candidate
+	// census instead of ranking all buildings separately for each one.
+	var hasPrisonBed func(entity.EntityID) bool
+	for _, id := range game.S1MapRaiderIDs(game.S1CurrentMap(g)) {
+		if raiderHidden(g, id) {
+			continue
+		}
+		pos, onMap := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+		v, _ := game.S1Vital(g).Get(id)
+		r := game.S1MapRaiders(game.S1CurrentMap(g))[id]
+		f := behavior.RaiderFact{ID: uint64(id), X: pos.X, Y: pos.Y, OnMap: onMap, Raider: game.S1IsRaider(g, id),
+			Alive: v.Status == health.Alive, Dead: v.Status == health.Dead, Downed: v.Status == health.Downed,
+			Standing: game.S1StandingRaider(g, id), Capturable: game.S1Care(g).Capturable(id), BeingCaptured: game.S1Care(g).BeingCaptured(id),
+			Visitor: game.S1Visitor(g, id), Prisoner: game.S1Prison(g).Is(id), Hungry: r.Hungry, FoodRetry: r.FoodRetry,
+			LyingInPrisonBed: game.S1Care(g).PrisonBeds.Lying(id), SleptInBed: game.S1SleptAt(g)[id] != 0,
+			NeedsTending: game.S1NeedsTending(g, id), Conscious: game.S1ConsciousEnough(g, id)}
+		if st := game.S1Prison(g).State(id); st != nil {
+			f.PrisonMode, f.NextVisit = uint8(st.Mode), st.NextVisit
+		}
+		if len(game.S1MapRaiderIDs(game.S1CurrentMap(g))) > 1 {
+			if hasPrisonBed == nil {
+				hasPrisonBed = coreview.PrisonBedPresence(game.S1Care(g))
+			}
+			f.SafePrisonBed = hasPrisonBed(id)
+		} else {
+			_, f.SafePrisonBed = prisonBedFor(g, id, pos)
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // BehaviorResidentWork reports native labor and current availability without
@@ -1058,7 +1315,7 @@ func BehaviorResidentWork(g *game.Game, id entity.EntityID) behavior.ResidentWor
 	out.OrderDue = game.S1OrderDue(g, id)
 	out.Hungry = n.Hungry()
 	out.Helpless = game.S1Care(g).Feed.Helpless(id)
-	out.FeedDue = coreview.FeedingDue(game.S1Care(g).Feed, id)
+	out.FeedDue = care.S1FeedingDue(game.S1Care(g).Feed, id)
 	return out
 }
 
@@ -1079,12 +1336,45 @@ func visibleHomeResident(g *game.Game, id entity.EntityID) bool {
 	return ok && game.S1MapGrid(game.S1CurrentMap(g)).InBounds(pos.X, pos.Y) && !game.S1Fogged(g, pos.X, pos.Y)
 }
 
+// BehaviorTimedPawnPaths preserves the old raw facet and adds timing
+// only to the explicitly requested current native route observation.
+func BehaviorTimedPawnPaths(g *game.Game, reqs []behavior.PawnPathRequest, reach int) ([]behavior.PawnPathWitness, bool) {
+	if reach < 0 || reach > 32 || len(reqs) == 0 || len(reqs) > 32 {
+		return nil, false
+	}
+	seen := make(map[behavior.PawnPathRequest]bool, len(reqs))
+	for _, r := range reqs {
+		if seen[r] {
+			return nil, false
+		}
+		seen[r] = true
+	}
+	return behaviorPawnPaths(g, reqs, reach, true, true, true)
+}
+
 func pawnPathClearance(c coreview.RouteClearance) *behavior.PawnPathGuardClearance {
 	out := &behavior.PawnPathGuardClearance{Threat: uint64(c.Threat), Here: c.Here, Path: c.Path, End: c.End, Good: c.Good, ExactFlightRoute: c.ExactFlightRoute}
 	for _, id := range c.Foes {
 		out.Foes = append(out.Foes, uint64(id))
 	}
 	return out
+}
+
+// observedRouteTiming reuses the actual chosen ordinary route. It does
+// not make another path search, bypass an area, or predict new obstacles.
+func (g combatEvidenceRead) observedRouteTiming(id entity.EntityID, row behavior.PawnPathWitness, afterDraft, recordSteps bool) *behavior.RouteTiming {
+	if !game.S1StandingWalker(g.Game, id) && !afterDraft {
+		return nil
+	}
+	m := game.S1MotionOf(g.Game, id)
+	rate := game.S1MoveSpeed(g.Game, id)
+	timeRoute := combatread.TimeRoute
+	if recordSteps {
+		timeRoute = combatread.TimeRouteWithSteps
+	}
+	return timeRoute(uint64(g.Tick()), m.NextMoveAt, m.StaggerUntil, row.From, row.Path, func(from, to behavior.Cell) int {
+		return scalePawnStep(game.S1WeatherSlow(g.Game, to.X, to.Y, game.S1PawnStepCost(game.Position{X: from.X, Y: from.Y}, game.Position{X: to.X, Y: to.Y})), rate)
+	}, func(to behavior.Cell) bool { return g.timingBlocker(id, to) }, g.timingDoor)
 }
 
 func (g combatEvidenceRead) timingDoor(to behavior.Cell) bool {
@@ -1187,15 +1477,6 @@ func defaultStorageSettings(g *game.Game, z zone.Zone, building uint64) bool {
 	return z.Priority == d.Priority && z.Special == d.Special && z.EffectiveIn(game.S1SkillStateContent(game.S1Sk(g)).Items) == d.EffectiveIn(game.S1SkillStateContent(game.S1Sk(g)).Items)
 }
 
-// Native owned bios use the actual derived sheet; registered visitors and
-// remembered identities without a skill sheet use their same content layers.
-func biologicalRate(g *game.Game, id entity.EntityID, p pawngen.Pawn) int32 {
-	if _, owned := game.S1SkillStateBios(game.S1Sk(g))[id]; owned {
-		return pawngen.BiologicalAgeRate(game.S1StatOf(g, id, stat.BiologicalAgeRate))
-	}
-	return pawngen.BiologicalAgeRate(pawngen.Stats(p, game.S1TraitsOf(g))[stat.BiologicalAgeRate])
-}
-
 // nativeBiography is a detached exact current biography observation.
 func nativeBiography(g *game.Game, id entity.EntityID) (bool, int, int32, []string) {
 	p, ok := game.S1PersonBio(g, id)
@@ -1209,7 +1490,7 @@ func nativeBiography(g *game.Game, id entity.EntityID) (bool, int, int32, []stri
 			keys = append(keys, key)
 		}
 	}
-	return true, int(p.AgeDays), biologicalRate(g, id, p), keys
+	return true, int(p.AgeDays), game.S1AgeRate(g, id), keys
 }
 
 // BehaviorDiets lists the food policies with the food kinds each allows.
@@ -1244,22 +1525,9 @@ func (h tacticalFighters) AttackProfile(id entity.EntityID) behavior.TacticalAtt
 		!game.S1Breaking(g, id) && !game.S1Drafted(g, id) && game.S1CanViolence(g, id)
 	return behavior.TacticalAttackProfile{
 		Known:  true,
-		Ready:  observedStandingWalker(g, id) && game.S1CanViolence(g, id),
+		Ready:  game.S1StandingWalker(g, id) && game.S1CanViolence(g, id),
 		Ranged: d.Ranged, Range: d.Range, MinRange: d.MinRange, ReadyAfterDraft: readyAfterDraft,
 	}
-}
-
-// The access masks use movement regions, allowed areas and native grid
-// dimensions, not room/roof/cover or power facts. In particular, dirty
-// rooms must not force a room snapshot for each selected pawn.
-func tacticalAccessSourceHost(g *game.Game) tacticalProbeHost {
-	return tacticalProbeHost{g, combatread.CellKey{Map: game.S1MapId(game.S1CurrentMap(g)), Width: game.S1MapGrid(game.S1CurrentMap(g)).Width(), Height: game.S1MapGrid(game.S1CurrentMap(g)).Height()}, new([region.Layers][]int32)}
-}
-
-type tacticalProbeHost struct {
-	g      *game.Game
-	key    combatread.CellKey
-	labels *[region.Layers][]int32 // each layer's component labels, built once per probe
 }
 
 // fillFirePlane writes the original indexed sizes for active cells into
@@ -1271,6 +1539,8 @@ func (h tacticalProbeHost) fillFirePlane(out []int, w, ht int) {
 		}
 	}
 }
+
+func (h tacticalProbeHost) Cell(x, y int) behavior.TacticalCell { return h.cellAt(x, y, h.snapshot()) }
 
 func (h tacticalProbeHost) cellAt(x, y int, snap cover.Grid) behavior.TacticalCell {
 	c := h.cellGeometryAt(x, y, snap)
@@ -1333,6 +1603,74 @@ func (h tacticalProbeHost) Power() []behavior.TacticalPowerState {
 	for _, id := range game.S1MapBldgIDs(game.S1CurrentMap(g)) {
 		out = append(out, behavior.TacticalPowerState{Building: uint64(id), Powered: game.S1Powered(g, id)})
 	}
+	return out
+}
+
+func tacticalAccessMasks(g *game.Game, includeWorkArea, includeWorkSpots bool, selected []uint64, auxiliary bool, observedRaidPoints *int, masks *packedTacticalMasks) behavior.TacticalAccessPage {
+	if masks == nil {
+		masks = &packedTacticalMasks{}
+	}
+	if masks.host.g == nil {
+		host := tacticalAccessSourceHost(g)
+		if auxiliary {
+			// Preserve the original room-aware auxiliary projection.
+			host = tacticalProbeSourceHost(g)
+		}
+		*masks = packedTacticalMasks{host: host, areas: make(map[int][]byte), reach: make(map[packedReachKey][]byte)}
+	}
+	host := masks.host
+	w, h := host.key.Width, host.key.Height
+	tick := uint64(game.S1Clock(g).Now())
+	out := behavior.TacticalAccessPage{Map: game.S1MapId(game.S1CurrentMap(g)), Tick: tick, Width: w, Height: h, SourceKnown: true, AuxiliaryIncluded: auxiliary, WorkIncluded: includeWorkArea && includeWorkSpots}
+	if auxiliary {
+		if observedRaidPoints != nil {
+			out.RaidPoints = *observedRaidPoints
+		} else {
+			out.RaidPoints = game.S1RaidPoints(g, game.S1RelDay(g, tick))
+		}
+		for _, claim := range host.Reservations() {
+			out.Reservations = append(out.Reservations, behavior.TacticalReservation{Owner: uint64(claim.Owner), Target: uint64(claim.Target), X: claim.X, Y: claim.Y, Count: claim.Count, Tile: claim.Tile})
+		}
+		out.Power = host.Power()
+	}
+	// Existing masks are shared by native movement component/area; pointer
+	// identity is local to this observation and never goes onto the wire.
+	refs := make(map[*byte]uint32)
+	addMask := func(mask []byte) uint32 {
+		if i, ok := refs[&mask[0]]; ok {
+			return i
+		}
+		i := uint32(len(out.Masks))
+		refs[&mask[0]] = i
+		out.Masks = append(out.Masks, mask)
+		return i
+	}
+	capacity := len(selected)
+	if selected == nil {
+		capacity = len(game.S1MapPawnIDs(game.S1CurrentMap(g))) + len(game.S1MapRaiderIDs(game.S1CurrentMap(g)))
+	}
+	out.Pawns = make([]behavior.TacticalAccessPawn, 0, capacity)
+	appendPawn := func(id entity.EntityID) {
+		pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+		area, reach := masks.areaMask(id), masks.reachMask(id, pos.X, pos.Y)
+		row := behavior.TacticalAccessPawn{Pawn: uint64(id), X: pos.X, Y: pos.Y, Area: addMask(area), Reachable: addMask(reach)}
+		if includeWorkArea {
+			row.WorkAllowed = addMask(masks.workAreaMask(id, area))
+		}
+		if includeWorkSpots {
+			row.WorkSpotReachable = addMask(masks.workSpotMask(reach))
+		}
+		out.Pawns = append(out.Pawns, row)
+	}
+	if selected != nil {
+		for _, id := range selected {
+			if nativeAccessEligible(g, entity.EntityID(id)) {
+				appendPawn(entity.EntityID(id))
+			}
+		}
+		return out
+	}
+	forEachNativeAccessPawn(g, appendPawn)
 	return out
 }
 
@@ -1540,7 +1878,7 @@ func (m *packedTacticalMasks) extendWorkMask(out, base []byte, w, h int, blocked
 			if blockedOnly && game.S1MapGrid(game.S1CurrentMap(m.host.g)).Walkable(x, y) {
 				continue
 			}
-			if _, _, ok := reachableWorkSpot(eligible, any, x, y); ok {
+			if _, _, ok := pathing.ReachableSpot(x, y, false, func(x, y int) bool { return eligible(x, y) && any(x, y) }); ok {
 				out[offset] |= 1 << uint(i%8)
 			}
 		}
@@ -1607,7 +1945,7 @@ func extendPackedWorkMask(out, base []byte, w, h int, blocked []uint64) {
 			if base[i/8]&bit != 0 || blocked != nil && blocked[i/64]&(1<<uint(i%64)) == 0 {
 				continue
 			}
-			if _, _, ok := reachableWorkSpot(eligible, any, x, y); !ok {
+			if _, _, ok := pathing.ReachableSpot(x, y, false, func(x, y int) bool { return eligible(x, y) && any(x, y) }); !ok {
 				out[i/8] &^= bit
 			}
 		}
@@ -1714,20 +2052,6 @@ func peerPackFoodNutrition(g *game.Game, donor entity.EntityID, mask []uint8) in
 		}
 	}
 	return n
-}
-
-// needsTendingAt uses the real medical predicate at an explicit tick.
-// Clock writers must compare old and new treatment deadlines, not read
-// the already advanced clock twice.
-func needsTendingAt(g *game.Game, id entity.EntityID, now uint64) bool {
-	v, ok := game.S1Vital(g).Get(id)
-	if !ok || v.Status == health.Dead || !game.S1IsPawn(g, id) {
-		return false
-	}
-	if b := game.S1Bodies(g)[id]; b != nil {
-		return b.TendDue(now) || v.Injury > b.Damage()
-	}
-	return v.Injury > 0 && now >= game.S1Care(g).Doctor.TendedUntil(id)
 }
 
 // behaviorMiningFreeReachableStock projects currently usable physical stock.
@@ -1965,6 +2289,14 @@ func observationRosterReadContext(g *game.Game, m *game.S1MapState, facet modapi
 		ctx.tameFeed = make(map[animal.Diet]bool)
 	}
 	return ctx
+}
+
+func (ctx *nativeObservationRosterReadContext) readOperationalRooms(g *game.Game, m *game.S1MapState, read func()) {
+	if ctx == nil {
+		readBehaviorConstructionRooms(g, read)
+		return
+	}
+	ctx.readRooms(g, m, read)
 }
 
 var nativeObsLivestockTaming = nativeObservationFamily(modapi.ObservationFacetLivestock, "Animals.Tame")
@@ -2540,30 +2872,6 @@ func nativeAccessEligible(g *game.Game, id entity.EntityID) bool {
 	return !game.S1IsRaider(g, id) || !game.S1Fogged(g, pos.X, pos.Y)
 }
 
-// lyingJob is the original movement posture of a living humanlike.
-func lyingJob(j job.Record) bool {
-	return j.Kind == job.Sleep && (j.State == job.Do || j.State == job.Complete)
-}
-
-// observedStandingWalker uses the authoritative carry owner instead of
-// the movement phase's potentially stale index. It is safe in reads and
-// commands applied between movement phases.
-func observedStandingWalker(g *game.Game, id entity.EntityID) bool {
-	return standingWalkerOnFeet(g, id) && game.S1Care(g).Carry.Carrier(id) == 0
-}
-
-// standingWalkerOnFeet is the shared physical predicate. Movement uses its
-// phase-local carry index; passive observations use the actual carry owner.
-func standingWalkerOnFeet(g *game.Game, id entity.EntityID) bool {
-	if v, ok := game.S1Vital(g).Get(id); !ok || v.Status != health.Alive {
-		return false
-	}
-	if j, ok := game.S1MapJobs(game.S1CurrentMap(g)).Get(id); ok && lyingJob(j) {
-		return false // lying down: can be stepped over
-	}
-	return true
-}
-
 // Pens is the EcologyAux singleton family. Its physical projection is
 // independent of the renderer's pen version and of the old sampled rows.
 var nativeObsEcologyPens = nativeObservationFamily(modapi.ObservationFacetEcologyAux, "Pens")
@@ -2617,43 +2925,11 @@ func behaviorRoomViewsReadOnly(g *game.Game) (out []game.RoomView) {
 	return game.S1RoomViews(g)
 }
 
-// pawnStatSheet is the shared pure sheet calculation used by the writer
-// and the detached current movement observation.
-func pawnStatSheet(g *game.Game, id entity.EntityID, key game.S1BodyStatKey, gm int32) stat.Sheet {
-	if p, ok := game.S1SkillStateBios(game.S1Sk(g))[id]; ok {
-		layers := append(pawngen.StatLayers(p, game.S1TraitsOf(g)), game.S1DifficultyMods(g), gearfacts.Mods(gm), game.S1BodyMods(key))
-		if sm := game.S1SkillStateContent(game.S1Sk(g)).StatMods; len(sm.Defs) > 0 {
-			layers = append(layers, sm.Layer(game.S1StatFacts(g, p, key)))
-		}
-		return stat.Build(stat.Base(), layers...)
-	}
-	return stat.Build(stat.Base(), gearfacts.Mods(gm), game.S1BodyMods(key))
-}
-
-func inspiredStat(g *game.Game, id entity.EntityID, s stat.ID, v int32) int32 {
-	if game.S1Mind(g) != nil {
-		if in, ok := game.S1Mind(g).Inspire.Of(id); ok {
-			v = mind.AdjustStat(s, v, in.Kind)
-		}
-	}
-	return v
-}
-
 func scalePawnStep(ticks int, r int32) int {
 	if r != 1000 && r > 0 {
 		return max(1, (ticks*1000+int(r)-1)/int(r))
 	}
 	return ticks
-}
-
-// observedMoveRate mirrors the next actual paceStep sheet refresh without
-// rebuilding or retaining the cache during a public read.
-func observedMoveRate(g *game.Game, id entity.EntityID) int32 {
-	if fx, gm := game.S1SkillStateStats(game.S1Sk(g))[id], gearfacts.MovePermille(game.S1Apparel(g)[id]); fx == nil && gm != 0 || fx != nil && game.S1PawnFxGear(fx) != gm {
-		sheet := pawnStatSheet(g, id, game.S1StatKeyOf(game.S1KeyOf(game.S1Bodies(g)[id])), gm)
-		return inspiredStat(g, id, stat.MoveSpeed, sheet[stat.MoveSpeed])
-	}
-	return game.S1StatOf(g, id, stat.MoveSpeed)
 }
 
 // tacticalResident checks the active map roster, not just the broad
@@ -2666,72 +2942,7 @@ func tacticalResident(g *game.Game, id entity.EntityID) bool {
 // physicalTacticalActor is the current owner-side authority for a resident
 // performing a physical tactical action, including an already queued action.
 func physicalTacticalActor(g *game.Game, id entity.EntityID) bool {
-	return tacticalResident(g, id) && observedStandingWalker(g, id) && !game.S1Breaking(g, id) && !game.S1StandingRaider(g, id)
-}
-
-// moveOrderCellRefusal distinguishes an exact standing destination from
-// walkable passage. It also respects the same exclusive tile owner as
-// startJob. No reservation is created by the check.
-func moveOrderCellRefusal(g *game.Game, id entity.EntityID, x, y int) string {
-	if !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(x, y) {
-		return game.ReasonBlocked
-	}
-	if game.S1Fogged(g, x, y) {
-		return game.ReasonFogged
-	}
-	if !game.S1CellStandable(g, x, y) || game.S1MapCombat(game.S1CurrentMap(g)).Doors.EnemyAt(x, y) != 0 {
-		return game.ReasonBlocked
-	}
-	if owner, taken := game.S1MapReserve(game.S1CurrentMap(g)).TileOwner(x, y); taken && owner != id {
-		return job.Reserved.String()
-	}
-	return ""
-}
-
-// The same actual route algorithm, with the mover's physical query and
-// region source borrowed for the duration of a synchronous selected page.
-func pathToFrom(g *game.Game, id entity.EntityID, pos game.Position, tx, ty int, regions bool, q pathing.Query, reach pathstage.ReachCheck) ([]pathing.Point, bool) {
-	if pos.X == tx && pos.Y == ty {
-		return nil, true
-	}
-	if q.Walkable(tx, ty) && game.S1CellStandable(g, tx, ty) {
-		if !reach.OK(tx, ty) {
-			return nil, false
-		}
-		return game.S1FindPathVia(g, id, q, regions, pos.X, pos.Y, tx, ty)
-	}
-	if pathing.Adjacent(pos.X, pos.Y, tx, ty) {
-		return nil, true
-	}
-	var best []pathing.Point
-	bestOK := false
-	bestLen := 1 << 30
-	bestY, bestX := 1<<30, 1<<30
-	for dy := -1; dy <= 1; dy++ {
-		for dx := -1; dx <= 1; dx++ {
-			if dx == 0 && dy == 0 {
-				continue
-			}
-			ax, ay := tx+dx, ty+dy
-			if !q.Walkable(ax, ay) || !game.S1CellStandable(g, ax, ay) || !reach.OK(ax, ay) {
-				continue
-			}
-			p, ok := game.S1FindPathVia(g, id, q, regions, pos.X, pos.Y, ax, ay)
-			if !ok {
-				continue
-			}
-			endY, endX := ay, ax
-			if len(p) == bestLen && (endY > bestY || (endY == bestY && endX >= bestX)) {
-				continue
-			}
-			if len(p) > bestLen {
-				continue
-			}
-			best, bestOK, bestLen = p, true, len(p)
-			bestY, bestX = endY, endX
-		}
-	}
-	return best, bestOK
+	return tacticalResident(g, id) && game.S1StandingWalker(g, id) && !game.S1Breaking(g, id) && !game.S1StandingRaider(g, id)
 }
 
 func livestockBestHandler(g *game.Game) int {
@@ -2742,21 +2953,6 @@ func livestockBestHandler(g *game.Game) int {
 		}
 	}
 	return best
-}
-
-// reachableWorkSpot is the original on-or-adjacent work-position rule.
-// The packed public read uses it over the same native reach mask.
-func reachableWorkSpot(walkable, reachable func(int, int) bool, x, y int) (int, int, bool) {
-	if walkable(x, y) && reachable(x, y) {
-		return x, y, true
-	}
-	for _, d := range [][2]int{{0, 1}, {1, 0}, {0, -1}, {-1, 0}, {1, 1}, {-1, 1}, {1, -1}, {-1, -1}} {
-		nx, ny := x+d[0], y+d[1]
-		if walkable(nx, ny) && reachable(nx, ny) {
-			return nx, ny, true
-		}
-	}
-	return 0, 0, false
 }
 
 func whereKey(w game.S1Where) string {

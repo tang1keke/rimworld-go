@@ -4,8 +4,8 @@
 package facet
 
 import (
-	"rimworld-go/api/internal/coreview"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/sim/entity"
@@ -90,7 +90,7 @@ func (h planHost) WindClear(id entity.EntityID, b construction.Building) int {
 
 func (h planHost) Mill(id entity.EntityID, b construction.Building) int {
 	m := game.S1BridgeStateInd(game.S1MapBr(game.S1CurrentMap(h.g))).Mill(*game.S1NewIndustryHostG(h.g))
-	return coreview.MillPlanned(m, id, b)
+	return industry.S1MillOutput(m, id, b)
 }
 
 type planFitHost struct{ planHost }

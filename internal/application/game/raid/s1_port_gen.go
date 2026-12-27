@@ -10,7 +10,3 @@ import (
 )
 
 func S1MechsRecs(v *Mechs) map[entity.EntityID]MechRecord { return v.recs }
-
-func S1ShipPartMiddle(v *ShipPart) (int, int) { return v.middle() }
-
-func S1ShipPartsParts(v *ShipParts) []ShipPart { return v.parts }

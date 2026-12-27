@@ -9,6 +9,7 @@ import (
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/care"
 	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
@@ -94,9 +95,9 @@ func nativeMapWorkCareAt(g *game.Game, m *game.S1MapState, id entity.EntityID, n
 	prev := game.S1CurrentMap(g)
 	game.S1SetMap(g, m)
 	defer func() { game.S1SetMap(g, prev) }()
-	care := game.S1Care(g)
+	tend := game.S1Care(g)
 	feed := func() {
-		if coreview.FeedingDueAt(care.Feed, id, now) {
+		if care.S1FeedingDue(tend.Feed, id) {
 			out.FeedDue++
 		}
 	}
@@ -110,14 +111,14 @@ func nativeMapWorkCareAt(g *game.Game, m *game.S1MapState, id entity.EntityID, n
 		feed()
 	}
 	prison := game.S1Prison(g)
-	if prison.Is(id) && needsTendingAt(g, id, now) {
+	if prison.Is(id) && game.S1NeedsTending(g, id) {
 		out.PrisonerDoctorDue++
 	}
 	if coreview.PrisonDueAt(prison, id, now) {
 		out.WardenDue++
 		return
 	}
-	if !care.PrisonBeds.Lying(id) || care.Carry.Carrier(id) != 0 || care.BeingCaptured(id) {
+	if !tend.PrisonBeds.Lying(id) || tend.Carry.Carrier(id) != 0 || tend.BeingCaptured(id) {
 		return
 	}
 	if _, held := game.S1MapReserve(m).EntityOwner(id); held {
