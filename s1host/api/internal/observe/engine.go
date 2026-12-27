@@ -92,6 +92,7 @@ type tracker struct {
 }
 
 type facet struct {
+	group  *Group
 	log    *Log
 	source Source
 	// held counts the cursors per family that a log must be kept for.
@@ -123,7 +124,7 @@ func (t *tracker) facet(id modapi.FacetID) *facet {
 		logs[i] = &Log{t: t, facet: id}
 	}
 	for i, src := range g.Open(t.site, logs) {
-		f := &facet{log: logs[i], source: src}
+		f := &facet{group: g, log: logs[i], source: src}
 		t.byID[g.Facets[i]] = f
 		t.facets = append(t.facets, f)
 	}
@@ -131,12 +132,14 @@ func (t *tracker) facet(id modapi.FacetID) *facet {
 }
 
 func (t *tracker) announce() {
-	for _, f := range t.facets {
-		if f.log.tell == 0 {
+	var done *Group
+	for _, f := range t.facets { // the facets of a group stand together
+		if f.log.tell == 0 || f.group == done {
 			continue
 		}
 		if a, ok := f.source.(Announcer); ok {
-			a.Announce(f.log.tell)
+			a.Announce()
+			done = f.group
 		} else {
 			f.source.Refresh(f.log.tell)
 		}

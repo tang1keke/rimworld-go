@@ -39,9 +39,9 @@ type Source interface {
 
 // Announcer is a Source with a cheaper answer at the end of a tick than
 // Refresh: where finding the rows is expensive it calls Log.Announce and finds
-// them at the next read.
+// them at the next read. It answers for all facets of its group.
 type Announcer interface {
-	Announce(families modapi.FamilyMask)
+	Announce()
 }
 
 // Scope is what one selector can answer.

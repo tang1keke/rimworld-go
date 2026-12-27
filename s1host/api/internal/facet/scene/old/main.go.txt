@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Arthur Rodrigues Xavier da Silva
+
+// Command scene plays the scenes on the old core. run.sh puts it there.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/scene"
+	"rimworld-go/pkg/modapi"
+)
+
+func main() {
+	err := scene.Stock(os.Stdout, game.Content{}, func(g *game.Game) scene.Read {
+		return func(epoch, cursor uint64, reads []modapi.FacetFamilies, budget uint32) modapi.ChangeBatch {
+			return g.ChangesSince(0, epoch, cursor, reads, budget)
+		}
+	})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

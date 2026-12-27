@@ -59,7 +59,7 @@ func (v *stockView) Scope(selector []byte, asked modapi.FamilyMask) observe.Scop
 
 func (v *stockView) Follow(families modapi.FamilyMask) { v.follow(v.which, families) }
 func (v *stockView) Refresh(modapi.FamilyMask)         { v.refresh(false) }
-func (v *stockView) Announce(modapi.FamilyMask)        { v.refresh(true) }
+func (v *stockView) Announce()                         { v.refresh(true) }
 
 // stockRows reads the stacks of the map in ascending order.
 type stockRows struct {
@@ -119,7 +119,9 @@ type stock struct {
 	urgent         []entity.EntityID
 	zones, fog     uint64
 	claims         uint64
+	home           homeSpot
 	told, compared homeKey
+	reach          []uint8      // the plane from home at compared
 	protos         [2]zone.Zone // the defaults of a new stockpile and dump
 }
 
@@ -152,8 +154,29 @@ type homeKey struct {
 
 func (s *stock) homeNow() homeKey {
 	g := game.S1MapGrid(s.at.M)
-	x, y := game.S1Home(s.at.G)
+	x, y := s.home.at(s.at)
 	return homeKey{g, g.Version(), game.S1MapStructVer(s.at.M), x, y}
+}
+
+// homeSpot keeps the home of a map, the bed of the first resident who has one,
+// until a building, the roster or the landing spot changes.
+type homeSpot struct {
+	known        bool
+	buildings    uint64
+	pawns        []entity.EntityID
+	landX, landY int
+	x, y         int
+}
+
+func (h *homeSpot) at(s observe.Site) (x, y int) {
+	ver, pawns := game.S1MapBldgs(s.M).Ver(), game.S1MapPawnIDs(s.M)
+	lx, ly := game.S1LandingSpot(s.G)
+	if !h.known || h.buildings != ver || h.landX != lx || h.landY != ly || !slices.Equal(h.pawns, pawns) {
+		h.known, h.buildings, h.landX, h.landY = true, ver, lx, ly
+		h.pawns = append(h.pawns[:0], pawns...)
+		h.x, h.y = game.S1Home(s.G)
+	}
+	return h.x, h.y
 }
 
 func (s *stock) follow(which int, families modapi.FamilyMask) {
@@ -177,12 +200,12 @@ func (s *stock) follow(which int, families modapi.FamilyMask) {
 	s.urgent = slices.Clone(s.urgentNow())
 	home := s.homeNow()
 	s.told, s.compared = home, home
-	reach := miningHomeBFS(s.at.G).Reachable
+	s.reach = miningHomeBFS(s.at.G).Reachable
 	stacks := game.S1MapStacks(s.at.M)
 	for _, id := range game.S1MapItemIDs(s.at.M) {
 		if st := stacks.Ref(id); st != nil {
 			row := stockRow{visible: observationItemVisible(s.at.M, st), counted: st.Qty > 0}
-			row.links = s.read(id, st, stockLinks{}, reach)
+			row.links = s.read(id, st, stockLinks{}, s.reach)
 			s.setBody(id, st, &row)
 			s.rows.Set(id, row)
 		}
@@ -448,15 +471,18 @@ func (s *stock) refresh(atTick bool) {
 		s.logs[stockMap].Announce(nativeObsMapStockAccess)
 		s.told = home
 	}
-	var reach []uint8
-	if home == s.compared || !atTick {
-		reach = miningHomeBFS(s.at.G).Reachable
+	if home == s.compared {
+		s.compareDirty(s.reach)
+		return
 	}
-	s.compareDirty(reach)
-	if home != s.compared && !atTick {
-		s.compareHome(reach, home == s.told)
-		s.told, s.compared = home, home
+	if atTick {
+		s.compareDirty(nil)
+		return
 	}
+	s.reach = miningHomeBFS(s.at.G).Reachable
+	s.compareDirty(s.reach)
+	s.compareHome(home == s.told)
+	s.told, s.compared = home, home
 }
 
 func (s *stock) recheckAll() {
@@ -540,7 +566,7 @@ func (s *stock) compare(id entity.EntityID, st *item.Stack, was, now stockLinks,
 }
 
 // compareHome looks at every stack after the way from home changed.
-func (s *stock) compareHome(reach []uint8, announced bool) {
+func (s *stock) compareHome(announced bool) {
 	grid := game.S1MapGrid(s.at.M)
 	for _, id := range game.S1MapItemIDs(s.at.M) {
 		row, ok := s.rows.Get(id)
@@ -548,7 +574,7 @@ func (s *stock) compareHome(reach []uint8, announced bool) {
 		if !ok || st == nil {
 			continue
 		}
-		now := st.Carrier == 0 && haulread.ReachableCell(grid.Width(), grid.Height(), st.X, st.Y, reach)
+		now := st.Carrier == 0 && haulread.ReachableCell(grid.Width(), grid.Height(), st.X, st.Y, s.reach)
 		if now == row.links.homeReach {
 			continue
 		}
