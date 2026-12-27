@@ -6,8 +6,6 @@ package behavior
 import (
 	"slices"
 	"testing"
-
-	"rimworld-go/internal/domain/sim/command"
 )
 
 // cadenceView is two maps with colonists, a stranger and buildings.
@@ -68,7 +66,7 @@ func TestWakeOnCallsOnDueWithTheEventsEntity(t *testing.T) {
 		t.Fatal("Subscribed ignores WakeOn")
 	}
 	view := &cadenceView{}
-	submit := func(string, []command.Command) error { return nil }
+	submit := func(string, []Command) error { return nil }
 	r.Deliver(Event{Kind: PawnSpawned, Tick: 7, Subject: 1}, func() ReadView { return view }, submit)
 	r.Deliver(Event{Kind: PawnDowned, Tick: 9, Subject: 11, Map: 1}, func() ReadView { return view }, submit)
 	if want := []dueCall{{9, 11, 1, "w", DueEvent}}; !slices.Equal(calls, want) {
@@ -116,7 +114,7 @@ func TestRestoreDueCallsEveryCadenceOnceWithoutAnEntity(t *testing.T) {
 	if err := r.Register(dueProvider{manifest: m, calls: &calls, states: &states}); err != nil {
 		t.Fatal(err)
 	}
-	r.RestoreDue("", 40, func() ReadView { return &cadenceView{} }, func(string, []command.Command) error { return nil })
+	r.RestoreDue("", 40, func() ReadView { return &cadenceView{} }, func(string, []Command) error { return nil })
 	if want := []dueCall{{40, 0, 0, "a", DueRestored}, {40, 0, 0, "b", DueRestored}}; !slices.Equal(calls, want) {
 		t.Fatalf("calls %+v, want %+v", calls, want)
 	}

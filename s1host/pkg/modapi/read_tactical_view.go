@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // A provider may assert these small optional facets on its ReadView.
 type TacticalReadView = behavior.TacticalReadView

@@ -6,8 +6,6 @@ package behavior
 import (
 	"fmt"
 	"slices"
-
-	"rimworld-go/internal/domain/sim/command"
 )
 
 // The Provider interface (behavior.go) is all Register needs; a provider
@@ -153,7 +151,7 @@ func (r *Registry) provider(id string) (registered, bool) {
 
 // Propose makes provider id's Propose call (its deferred events first, for
 // a subscriber): one proposal through the one gate.
-func (r *Registry) Propose(id string, tick uint64, view ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) Propose(id string, tick uint64, view ReadView, submit func(string, []Command) error) {
 	e, ok := r.provider(id)
 	if !ok {
 		return
@@ -169,7 +167,7 @@ func (r *Registry) Propose(id string, tick uint64, view ReadView, submit func(st
 // Due makes provider id's OnDue call for its cadence name, once, for the
 // map and entity the scheduler found due (EntityID 0 for ScopeMap): one
 // proposal through the one gate.
-func (r *Registry) Due(id, name string, tick uint64, mapID uint32, entity uint64, view ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) Due(id, name string, tick uint64, mapID uint32, entity uint64, view ReadView, submit func(string, []Command) error) {
 	e, ok := r.provider(id)
 	if !ok {
 		return
@@ -194,7 +192,7 @@ func (r *Registry) Due(id, name string, tick uint64, mapID uint32, entity uint64
 
 // wake calls provider e's OnDue for the cadences ev wakes, once each, with
 // the event's map and subject.
-func (r *Registry) wake(e registered, ev Event, view ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) wake(e registered, ev Event, view ReadView, submit func(string, []Command) error) {
 	h := e.provider.(DueHandler)
 	// This is a delivery contract, not another cadence or event queue.
 	exact, ok := e.provider.(interface{ PreserveWakeEvents() bool })
@@ -232,7 +230,7 @@ func (r *Registry) wake(e registered, ev Event, view ReadView, submit func(strin
 // when module is empty) once with DueRestored, in registration and cadence
 // order, for the host to run right after a load or a registration over
 // restored state and before the first tick. MapID and EntityID are 0.
-func (r *Registry) RestoreDue(module string, tick uint64, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) RestoreDue(module string, tick uint64, query func() ReadView, submit func(string, []Command) error) {
 	var view ReadView
 	for _, e := range r.providers {
 		if !inModule(e.manifest.ID, module) || len(e.manifest.Cadences) == 0 {

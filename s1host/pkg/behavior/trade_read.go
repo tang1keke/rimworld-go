@@ -3,8 +3,6 @@
 
 package behavior
 
-import "rimworld-go/internal/application/game/tradeview"
-
 // TradeStackView is one physical colony stack eligible for a native trade
 // route. Membership in Inventory.Stockpile or Inventory.Beacon records the
 // native reach rule; Reserved and Unclaimed are reported, not policy-filtered.
@@ -153,14 +151,14 @@ type TradeCommsReadModel struct {
 	Inventory TradeInventoryView
 	Caravans  []TradeCaravanView
 
-	TradeStatus          tradeview.Orbital
+	TradeStatus          OrbitalView
 	TradeStatusAvailable bool
 	OrbitalInRange       bool
 	OrbitalStock         TradeStockView
 	OrbitalUntil         uint64                `json:",omitempty" cbor:",omitempty"`
 	OrbitalDeliveries    []OrbitalDeliveryView `json:",omitempty" cbor:",omitempty"`
 
-	Trade         tradeview.Trade
+	Trade         TradeView
 	TradeOpen     bool
 	TradeTraderID uint64
 	// TradeNegotiator is the colonist trading in the open session (0 none).
@@ -171,7 +169,7 @@ type TradeCommsReadModel struct {
 	// map, the ones already here (Here) included.
 	PendingCaravans, PendingAid []TradeRequestView
 
-	Comms     tradeview.Comms
+	Comms     CommsView
 	CommsOpen bool
 
 	// RadioConsoleIDs is the visible native building roster for radio consoles,

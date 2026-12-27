@@ -39,13 +39,13 @@ type CreationSource interface {
 
 // BeforeCommand remembers the native object identities for a provider
 // receipt. A zone extension is accepted without inventing a new zone ID.
-func BeforeCommand(c command.Command, providerResults bool, h CreationSource) Creation {
+func BeforeCommand(c Command, providerResults bool, h CreationSource) Creation {
 	var before Creation
 	switch c.Kind {
-	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, command.BehaviorInfrastructure:
+	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, BehaviorInfrastructure:
 		before.NextEntity = h.Next()
 	case command.DesignateStockpile, command.DesignateGrowZone, command.DesignatePen,
-		command.BehaviorStorage, command.BehaviorCrops:
+		BehaviorStorage, BehaviorCrops:
 		if c.Provider != "" && c.Provider != "script" && providerResults {
 			before.Zones = make(map[zone.ID]bool)
 			for _, id := range h.ZoneIDs() {
@@ -70,19 +70,19 @@ func BeforeCommand(c command.Command, providerResults bool, h CreationSource) Cr
 
 // CreatedByCommand reads what actually exists after native application.
 // All source traversal preserves real frame, stack and zone ordering.
-func CreatedByCommand(c command.Command, before Creation, h CreationSource) uint64 {
+func CreatedByCommand(c Command, before Creation, h CreationSource) uint64 {
 	switch c.Kind {
-	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, command.BehaviorInfrastructure:
+	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, BehaviorInfrastructure:
 		for id := before.NextEntity; id != 0 && id < h.Next(); id++ {
-			if f, ok := h.Frame(id); ok && (c.Kind == command.BehaviorInfrastructure || f.X == c.X && f.Y == c.Y) {
+			if f, ok := h.Frame(id); ok && (c.Kind == BehaviorInfrastructure || f.X == c.X && f.Y == c.Y) {
 				return uint64(id)
 			}
-			if b, ok := h.Building(id); ok && (c.Kind == command.BehaviorInfrastructure || b.X == c.X && b.Y == c.Y) {
+			if b, ok := h.Building(id); ok && (c.Kind == BehaviorInfrastructure || b.X == c.X && b.Y == c.Y) {
 				return uint64(id)
 			}
 		}
 	case command.DesignateStockpile, command.DesignateGrowZone, command.DesignatePen,
-		command.BehaviorStorage, command.BehaviorCrops:
+		BehaviorStorage, BehaviorCrops:
 		if before.Zones != nil {
 			for _, id := range h.ZoneIDs() {
 				if !before.Zones[id] {
@@ -119,12 +119,12 @@ func CreatedByCommand(c command.Command, before Creation, h CreationSource) uint
 }
 
 // CreationRefused is the legacy command receipt's stable rejection code.
-func CreationRefused(c command.Command, created uint64) string {
+func CreationRefused(c Command, created uint64) string {
 	if created != 0 {
 		return ""
 	}
 	switch c.Kind {
-	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, command.BehaviorInfrastructure:
+	case command.DesignateBuild, command.DesignateWall, command.DesignateBed, BehaviorInfrastructure:
 		return "placement_refused"
 	case command.FormCaravan:
 		return "formation_refused"

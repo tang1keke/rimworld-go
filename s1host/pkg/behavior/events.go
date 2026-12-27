@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"rimworld-go/internal/domain/sim/command"
-	"rimworld-go/internal/domain/sim/event"
+	"rimworld-go/pkg/event"
 )
 
 // EventKind is a stable, append-only event identifier. Events are
@@ -140,7 +140,7 @@ type PlayerEditFacts struct {
 	Index    int
 	Work     command.WorkType
 	Value    int
-	Command  command.Command
+	Command  Command
 }
 
 // PlayerCommandFacts records the original request before any refusal or
@@ -151,7 +151,7 @@ type PlayerCommandFacts struct {
 	Kind    command.Kind
 	Map     uint32
 	Targets []uint64
-	Command command.Command
+	Command Command
 }
 
 // PlayerEditKind reports a command kind whose player-origin application is
@@ -505,7 +505,7 @@ func invokeEvents(p EventSubscriber, v ReadView, state []byte, ev []Event) (out 
 // Deliver gives ev to every provider subscribed to its kind, in
 // registration order, building the view at most once and only when
 // someone is subscribed.
-func (r *Registry) Deliver(ev Event, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) Deliver(ev Event, query func() ReadView, submit func(string, []Command) error) {
 	r.DeliverModule("", ev, query, submit)
 }
 
@@ -548,17 +548,17 @@ func (r *Registry) HasModule(module string) bool {
 // DeliverModule is Deliver for the providers under module + "." (all when
 // module is empty). A subscriber gets the events it deferred earlier first,
 // then ev, as one batch in sequence order.
-func (r *Registry) DeliverModule(module string, ev Event, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) DeliverModule(module string, ev Event, query func() ReadView, submit func(string, []Command) error) {
 	r.deliver(func(id string) bool { return inModule(id, module) }, ev, query, submit)
 }
 
 // DeliverTo is Deliver for the one provider id (a command receipt goes to
 // the provider that queued the command and to nobody else).
-func (r *Registry) DeliverTo(id string, ev Event, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) DeliverTo(id string, ev Event, query func() ReadView, submit func(string, []Command) error) {
 	r.deliver(func(x string) bool { return x == id }, ev, query, submit)
 }
 
-func (r *Registry) deliver(match func(string) bool, ev Event, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) deliver(match func(string) bool, ev Event, query func() ReadView, submit func(string, []Command) error) {
 	var view ReadView
 	built := false
 	// A writer invalidation exists only while its observation source is
@@ -617,7 +617,7 @@ func (r *Registry) deliver(match func(string) bool, ev Event, query func() ReadV
 
 // redeliver gives the provider its deferred events again; a due tick does it
 // for a provider whose state may have room again.
-func (r *Registry) redeliver(e registered, tick uint64, view ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) redeliver(e registered, tick uint64, view ReadView, submit func(string, []Command) error) {
 	if batch := r.states[e.manifest.ID].Deferred; len(batch) > 0 {
 		r.deliverBatch(e, tick, view, cloneEvents(batch), submit)
 	}
@@ -626,7 +626,7 @@ func (r *Registry) redeliver(e registered, tick uint64, view ReadView, submit fu
 // deliverBatch calls OnEvents and commits its proposal through the one gate.
 // DeferFrom keeps the batch's suffix from that sequence for later; a failed
 // delivery drops the batch, as a failed Propose drops its proposal.
-func (r *Registry) deliverBatch(e registered, tick uint64, view ReadView, batch []Event, submit func(string, []command.Command) error) {
+func (r *Registry) deliverBatch(e registered, tick uint64, view ReadView, batch []Event, submit func(string, []Command) error) {
 	id := e.manifest.ID
 	proposal, err := invokeEvents(e.provider.(EventSubscriber), view, r.stateArg(e), cloneEvents(batch))
 	if err == nil && proposal.DeferFrom != 0 &&

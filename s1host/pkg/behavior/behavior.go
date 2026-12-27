@@ -16,7 +16,6 @@ import (
 	"strings"
 
 	"rimworld-go/internal/domain/building/zone"
-	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/sim/command"
 )
 
@@ -120,9 +119,9 @@ type Migrator interface {
 }
 
 // Proposal is what a provider asks for: typed commands, the same
-// command.Command values the native UI enqueues, plus its new state.
+// Command values the native UI enqueues, plus its new state.
 type Proposal struct {
-	Commands []command.Command
+	Commands []Command
 	State    []byte
 	// Deadlines atomically arm, replace or cancel one-shot absolute ticks
 	// when this proposal passes the same command/state gate.
@@ -359,7 +358,7 @@ type BillSettings struct {
 // "forever" or "until_have"; Waiting: an until-have bill resting at its
 // target until stock falls to ResumeAt; Status the native line.
 type Bill struct {
-	Guard             *recipe.IngredientGuard `json:",omitempty" cbor:",omitempty"`
+	Guard             *IngredientGuard `json:",omitempty" cbor:",omitempty"`
 	Recipe, Mode      string
 	Target, Done      int
 	Suspended         bool
@@ -1023,7 +1022,7 @@ type Registry struct {
 	// OnReject, when set, is told of every command a refused proposal held:
 	// the provider and why the gate refused it ("capability_denied",
 	// "too_many_commands", "state_too_large" or "gate_refused").
-	OnReject func(provider string, c command.Command, reason string)
+	OnReject func(provider string, c Command, reason string)
 }
 
 func NewRegistry() *Registry { return &Registry{states: make(map[string]StoredState)} }
@@ -1092,15 +1091,15 @@ func capabilitiesOf(k command.Kind) []Capability {
 	case command.DeleteZone, command.DesignateDeleteZone, command.RenameZone, command.ExpandZone, command.RemoveZoneCells,
 		command.SetStockpileSpecial, command.PasteStockpile:
 		return []Capability{ConfigureHaul}
-	case command.SetHaulMark, command.DesignateStockpile, command.SetZonePriority, command.BehaviorStorage, command.SetStockpileFilter, command.SetForbidden, command.HaulUrgently:
+	case command.SetHaulMark, command.DesignateStockpile, command.SetZonePriority, BehaviorStorage, command.SetStockpileFilter, command.SetForbidden, command.HaulUrgently:
 		return []Capability{ConfigureHaul}
-	case command.DraftPawn, command.MovePawn, command.AttackPawn, command.RetreatRaidGroup, command.SetTurretHold, command.SetMortarTarget, command.ClearMortarTarget:
+	case command.DraftPawn, command.MovePawn, AttackPawn, RetreatRaidGroup, command.SetTurretHold, command.SetMortarTarget, command.ClearMortarTarget:
 		return []Capability{ControlTactics}
-	case command.BehaviorCrops:
+	case BehaviorCrops:
 		return []Capability{ManageCrops}
-	case command.BehaviorInfrastructure:
+	case BehaviorInfrastructure:
 		return []Capability{ManageInfrastructure}
-	case command.BehaviorAssignPatient:
+	case BehaviorAssignPatient:
 		return []Capability{ControlMedical}
 	case command.SetWorkPriority:
 		return []Capability{ManageWorkPriorities}
@@ -1121,16 +1120,16 @@ func capabilitiesOf(k command.Kind) []Capability {
 	case command.ProposeTrade, command.CloseTrade, command.CommsCallTrader, command.CommsGift,
 		command.CommsRequestCaravan, command.CommsRequestAid, command.CloseComms:
 		return []Capability{ManageTrade}
-	case command.FireIncident, command.DamageBuilding, command.InjurePawn, command.PostChoiceLetter,
-		command.SetRaidStealCap, command.SetRaidDamageCap:
+	case FireIncident, DamageBuilding, InjurePawn, PostChoiceLetter,
+		SetRaidStealCap, SetRaidDamageCap:
 		return []Capability{ManageIncidents}
-	case command.ReturnStashedPawn: // an incident's rescue and the pawn-fate return are the same command
+	case ReturnStashedPawn: // an incident's rescue and the pawn-fate return are the same command
 		return []Capability{ManageIncidents, ControlPawnFate}
-	case command.SetBiologicalAge, command.SetPawnTrait:
+	case SetBiologicalAge, SetPawnTrait:
 		return []Capability{EditPawnBio}
-	case command.SetFatalGuard, command.StashPawn, command.HealPawn, command.TendPawn, command.AddMoodMemory, command.RemovePawnConditions:
+	case SetFatalGuard, StashPawn, HealPawn, TendPawn, AddMoodMemory, RemovePawnConditions:
 		return []Capability{ControlPawnFate}
-	case command.OfferJoin:
+	case OfferJoin:
 		return []Capability{ManageExpeditions}
 	case command.AddOperation, command.ReorderOperation, command.RemoveOperation, command.SetDrugPolicy:
 		return []Capability{ManageMedical}
@@ -1151,14 +1150,14 @@ func capabilitiesOf(k command.Kind) []Capability {
 }
 
 // permits reports whether the provider holds a capability for command c.
-func (e registered) permits(c command.Command) bool { return Permits(e.caps, c) }
+func (e registered) permits(c Command) bool { return Permits(e.caps, c) }
 
 // Permits is the one capability gate of every runtime, Go provider or
 // Starlark script: whether caps hold a capability for command c.
 // Undesignate requires the capability for the specific mark; Prioritize with
 // OrderTrade or OrderUseComms opens trade or comms (ManageTrade), any other
 // Prioritize is a forced job (ControlJobs).
-func Permits(caps map[Capability]bool, c command.Command) bool {
+func Permits(caps map[Capability]bool, c Command) bool {
 	switch {
 	case c.Kind == command.Undesignate && c.Order == command.OrderDeconstruct:
 		return caps[DesignateDeconstructs]
@@ -1168,9 +1167,9 @@ func Permits(caps map[Capability]bool, c command.Command) bool {
 		return false
 	case c.Kind == command.Prioritize && (c.Order == command.OrderTrade || c.Order == command.OrderUseComms):
 		return caps[ManageTrade] || caps[ControlJobs]
-	case c.Kind == command.FireIncident && c.Mode != command.GuardOff: // the arrivals' fatal guard is a pawn-fate power too
+	case c.Kind == FireIncident && c.Mode != GuardOff: // the arrivals' fatal guard is a pawn-fate power too
 		return caps[ManageIncidents] && caps[ControlPawnFate]
-	case c.Kind == command.FireIncident && c.Name == "party" && c.Payload == "":
+	case c.Kind == FireIncident && c.Name == "party" && c.Payload == "":
 		return caps[ManageIncidents] || caps[ManageGatherings]
 	}
 	for _, k := range capabilitiesOf(c.Kind) {
@@ -1415,7 +1414,7 @@ func propose(p Proposer, v ReadView, state []byte) (out Proposal, err error) {
 // capabilities, atomic submission, then the state swap. A provider's
 // proposal may carry any number of commands (a joiner's whole profile, a
 // brush of frames); only the state size is bounded.
-func (r *Registry) commit(e registered, tick uint64, proposal Proposal, err error, submit func(string, []command.Command) error) error {
+func (r *Registry) commit(e registered, tick uint64, proposal Proposal, err error, submit func(string, []Command) error) error {
 	return r.commitUpTo(e, tick, proposal, err, submit, unlimitedCommands)
 }
 
@@ -1436,7 +1435,7 @@ const unlimitedCommands = -1
 // The registry accepts a closed vocabulary to avoid arbitrary guest strings.
 type RejectionReason interface{ RejectionReason() string }
 
-func (r *Registry) commitUpTo(e registered, tick uint64, proposal Proposal, err error, submit func(string, []command.Command) error, limit int) error {
+func (r *Registry) commitUpTo(e registered, tick uint64, proposal Proposal, err error, submit func(string, []Command) error, limit int) error {
 	reason := "gate_refused"
 	if err != nil {
 		if category, ok := err.(RejectionReason); ok {
@@ -1539,7 +1538,7 @@ func validateCommand(v CommandValidator, w ReadView, state []byte, kind uint16, 
 // HandleModCommand runs a ModCommand through the first CommandHandler of
 // module's providers (the one whose ID is provider when that is not empty): the commands it answers with pass commit's gate like
 // a proposal's.
-func (r *Registry) HandleModCommand(module, provider string, tick uint64, kind uint16, payload []byte, query func() ReadView, submit func(string, []command.Command) error) error {
+func (r *Registry) HandleModCommand(module, provider string, tick uint64, kind uint16, payload []byte, query func() ReadView, submit func(string, []Command) error) error {
 	for _, e := range r.providers {
 		h, ok := e.provider.(CommandHandler)
 		if !ok || !inModule(e.manifest.ID, module) || provider != "" && e.manifest.ID != provider {

@@ -9,8 +9,8 @@ import "rimworld-go/internal/domain/sim/command"
 // transfer without creating a synthetic package or adding free cargo.
 // Holder is the observed native carrier, or zero for a loose stack.
 // The existing approval flag remains part of the command contract.
-func RecoverCargoToCaravanCommand(m uint32, caravanID, packageID, holder uint64, sourceRoot string, quantity int, request uint64, approved bool) command.Command {
-	return command.Command{
+func RecoverCargoToCaravanCommand(m uint32, caravanID, packageID, holder uint64, sourceRoot string, quantity int, request uint64, approved bool) Command {
+	return Command{
 		Kind: command.RecoverCargoToCaravan,
 		Zone: caravanID, Target: packageID, Pawn: holder, Name: sourceRoot,
 		Count: quantity, Map: m, MapSet: true, Request: request, Enabled: approved,

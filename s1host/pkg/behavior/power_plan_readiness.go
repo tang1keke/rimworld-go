@@ -50,7 +50,7 @@ func ValidPowerPlanRequests(requests []PowerPlanRequest, w, h int) bool {
 		}
 		for i, p := range r.Parts {
 			k, ok := construction.Parse(p.Build)
-			f := construction.ParseFacingName(p.Facing)
+			f := parseFacingName(p.Facing)
 			if !ok || k.String() != p.Build || power.SpecOf(k).Role == power.None || f.String() != p.Facing ||
 				p.X < -w || p.X >= w || p.Y < -h || p.Y >= h {
 				return false
@@ -70,4 +70,13 @@ func ValidPowerPlanRequests(requests []PowerPlanRequest, w, h int) bool {
 		}
 	}
 	return true
+}
+
+func parseFacingName(f string) construction.Facing {
+	for v := construction.South; v <= construction.West; v++ {
+		if v.String() == f {
+			return v
+		}
+	}
+	return construction.South
 }

@@ -3,7 +3,7 @@
 
 package behavior
 
-import "rimworld-go/internal/domain/sim/event"
+import "rimworld-go/pkg/event"
 
 // tickInterest caches what a module needs from the Go host's OnTick hook.
 // Pure scheduled modules need the first restore callback, but do not need

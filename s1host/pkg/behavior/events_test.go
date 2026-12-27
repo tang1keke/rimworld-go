@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"rimworld-go/internal/domain/sim/command"
-	"rimworld-go/internal/domain/sim/event"
+	"rimworld-go/pkg/event"
 )
 
 func TestCloneEventClonesPlayerCommandTargets(t *testing.T) {
@@ -73,7 +73,7 @@ func TestObservationInvalidationDoesNotChangeDurableDelivery(t *testing.T) {
 			}
 		}
 		world := func() ReadView { return &registryReadView{} }
-		submit := func(string, []command.Command) error { return nil }
+		submit := func(string, []Command) error { return nil }
 		r.Deliver(Event{Kind: HourTick, Tick: 1}, world, submit)
 		accept = 8
 		if withObservation {
@@ -129,7 +129,7 @@ func (p *observationRejectingProvider) OnEvents(v ReadView, state []byte, events
 		*p.got = append(*p.got, events[0].Sequence)
 		return Proposal{
 			State:    []byte("uncommitted"),
-			Commands: []command.Command{{Kind: command.ScriptMessage, Name: "observation"}},
+			Commands: []Command{{Kind: command.ScriptMessage, Name: "observation"}},
 		}, nil
 	}
 	return p.deferringProvider.OnEvents(v, state, events)
@@ -151,14 +151,14 @@ func TestObservationInvalidationRefusalPreservesDeferredSemanticEvents(t *testin
 	}
 	world := func() ReadView { return &registryReadView{} }
 	submissions, rejects := 0, 0
-	submit := func(id string, cmds []command.Command) error {
+	submit := func(id string, cmds []Command) error {
 		submissions++
 		if id != manifest.ID || len(cmds) != 1 || cmds[0].Name != "observation" {
 			t.Fatalf("unexpected submission %s %+v", id, cmds)
 		}
 		return errors.New("observation submit refused")
 	}
-	r.OnReject = func(id string, c command.Command, reason string) {
+	r.OnReject = func(id string, c Command, reason string) {
 		rejects++
 		if id != manifest.ID || c.Name != "observation" || reason != "gate_refused" {
 			t.Fatalf("wrong rejection receipt: %s %+v %s", id, c, reason)

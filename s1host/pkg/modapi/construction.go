@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // Generic construction facts and native plan controls are the same contract
 // exposed by the behavior host; no parallel provider API is introduced.

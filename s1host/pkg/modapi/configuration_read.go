@@ -4,8 +4,8 @@
 package modapi
 
 import (
-	"rimworld-go/internal/application/game/configview"
 	"rimworld-go/internal/domain/sim/command"
+	"rimworld-go/pkg/behavior"
 )
 
 // ConfigurationRead is a detached current-map configuration and recent edit source.
@@ -13,9 +13,9 @@ import (
 type ConfigurationRead interface {
 	Configuration(mapID uint32) (Configuration, bool)
 }
-type Configuration = configview.Configuration
-type BenchConfig = configview.BenchConfig
-type NativePenConfig = configview.PenConfig
-type TroughConfig = configview.TroughConfig
+type Configuration = behavior.Configuration
+type BenchConfig = behavior.BenchConfig
+type NativePenConfig = behavior.NativePenConfig
+type TroughConfig = behavior.TroughConfig
 type ConfigEdit = command.ConfigEdit
 type ConfigMutation = command.ConfigMutation

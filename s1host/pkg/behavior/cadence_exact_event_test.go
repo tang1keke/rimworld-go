@@ -6,8 +6,6 @@ import (
 	"errors"
 	"slices"
 	"testing"
-
-	"rimworld-go/internal/domain/sim/command"
 )
 
 type exactWakeProvider struct {
@@ -50,7 +48,7 @@ func TestExactWakePreservesOriginalEventsAfterInterval(t *testing.T) {
 		}
 		v := &registryReadView{tick: 10}
 		query := func() ReadView { return v }
-		submit := func(string, []command.Command) error { return nil }
+		submit := func(string, []Command) error { return nil }
 		r.Due(p.manifest.ID, "hourly", 10, 0, 0, v, submit)
 		for _, tick := range []uint64{9, 10} {
 			r.Deliver(Event{Kind: PlayerEdit, Tick: tick, Subject: tick}, query, submit)
@@ -88,7 +86,7 @@ func TestOriginalCallbackFailureSurvivesSameDispatchTick(t *testing.T) {
 			}
 			v := &registryReadView{tick: 10}
 			query := func() ReadView { return v }
-			submit := func(string, []command.Command) error { return nil }
+			submit := func(string, []Command) error { return nil }
 			if path == "command" {
 				if err := r.HandleModCommand("test", p.manifest.ID, 10, 1, nil, query, submit); err == nil {
 					t.Fatal("command accepted")

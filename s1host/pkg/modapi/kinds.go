@@ -6,6 +6,7 @@ package modapi
 import (
 	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/sim/command"
+	"rimworld-go/pkg/behavior"
 )
 
 // More command kinds a provider may propose, by capability.
@@ -15,7 +16,7 @@ const (
 	CancelFrame      = command.CancelFrame     // ManageBuilding: drop blueprint or frame Target
 	DesignateClaim   = command.DesignateClaim  // ManageBuilding: ruined or abandoned buildings in the rectangle become the colony's
 	DesignateCancel  = command.DesignateCancel // ManageBuilding: clear every mark in the rectangle
-	FireIncident     = command.FireIncident    // ManageIncidents: a vanilla incident happens now (Name: its key)
+	FireIncident     = behavior.FireIncident   // ManageIncidents: an incident happens now (Name: its key)
 	AddOperation     = command.AddOperation    // ManageMedical
 	ReorderOperation = command.ReorderOperation
 	RemoveOperation  = command.RemoveOperation
@@ -63,7 +64,7 @@ const (
 	DismissLetter       = command.DismissLetter
 	DismissVisitorGroup = command.DismissVisitorGroup
 	RenamePawn          = command.RenamePawn // RenamePawns: first, nick and last names (command.RenameName)
-	OfferJoin           = command.OfferJoin  // a visitor asks to join; the letter id comes back in incident.result (Name "offer_join")
+	OfferJoin           = behavior.OfferJoin // a visitor asks to join; the letter id comes back in incident.result (Name "offer_join")
 )
 
 // Trade and comms kinds (ManageTrade).
@@ -84,9 +85,9 @@ const (
 	Prioritize           = command.Prioritize
 	PopSmokepop          = command.PopSmokepop // ControlTactics: Pawn sets off its worn smokepop pack where it stands
 	PrioritizeInterrupt  = command.PrioritizeInterrupt
-	PrioritizeResumeWork = command.PrioritizeResumeWork
-	PrioritizeMixedHaul  = command.PrioritizeMixedHaul
-	PrioritizePackedHaul = command.PrioritizePackedHaul
+	PrioritizeResumeWork = behavior.PrioritizeResumeWork
+	PrioritizeMixedHaul  = behavior.PrioritizeMixedHaul
+	PrioritizePackedHaul = behavior.PrioritizePackedHaul
 	OrderDoBill          = command.OrderDoBill
 	OrderDeliverItem     = command.OrderDeliverItem
 	OrderHaulMulti       = command.OrderHaulMulti
@@ -124,13 +125,13 @@ const (
 
 // SetFatalGuard modes and HealPawn flags (Command.Mode).
 const (
-	GuardOff    = command.GuardOff
-	GuardDown   = command.GuardDown
-	GuardStash  = command.GuardStash
-	HealWounds  = command.HealWounds
-	HealParts   = command.HealParts
-	HealIllness = command.HealIllness
-	HealNeeds   = command.HealNeeds
-	HealMind    = command.HealMind
-	HealRevive  = command.HealRevive
+	GuardOff    = behavior.GuardOff
+	GuardDown   = behavior.GuardDown
+	GuardStash  = behavior.GuardStash
+	HealWounds  = behavior.HealWounds
+	HealParts   = behavior.HealParts
+	HealIllness = behavior.HealIllness
+	HealNeeds   = behavior.HealNeeds
+	HealMind    = behavior.HealMind
+	HealRevive  = behavior.HealRevive
 )

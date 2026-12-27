@@ -3,10 +3,7 @@
 
 package behavior
 
-import (
-	"fmt"
-	"rimworld-go/internal/domain/sim/command"
-)
+import "fmt"
 
 // ExternalArrivalHandler is an OPTIONAL capability of a registered selected
 // sandbox provider. It consumes ONLY input already checked by its journaled
@@ -21,7 +18,7 @@ type ExternalArrivalHandler interface {
 // ExternalArrival dispatches a single authenticated K-tick input to its
 // exact selected provider. Neither a named feed nor an opaque CBOR payload
 // bypasses the existing registry command gate or state transaction.
-func (r *Registry) ExternalArrival(providerID string, tick uint64, view ReadView, submit func(string, []command.Command) error) error {
+func (r *Registry) ExternalArrival(providerID string, tick uint64, view ReadView, submit func(string, []Command) error) error {
 	entry, ok := r.provider(providerID)
 	if !ok {
 		return fmt.Errorf("external arrival: unregistered provider %q", providerID)

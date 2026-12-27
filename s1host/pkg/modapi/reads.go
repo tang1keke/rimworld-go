@@ -7,9 +7,8 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"rimworld-go/internal/application/game/behavior"
-	"rimworld-go/internal/application/game/tradeview"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/pkg/behavior"
 )
 
 // The read projections of the native world: value-only facts a provider reads
@@ -138,9 +137,9 @@ type OrbitalDeliveryView = behavior.OrbitalDeliveryView
 type TradeDeliveryStack = behavior.TradeDeliveryStack
 type TradeCaravanView = behavior.TradeCaravanView
 type TradeRequestView = behavior.TradeRequestView
-type TradeView = tradeview.Trade
-type CommsView = tradeview.Comms
-type OrbitalView = tradeview.Orbital
+type TradeView = behavior.TradeView
+type CommsView = behavior.CommsView
+type OrbitalView = behavior.OrbitalView
 
 type Calendar = behavior.Calendar
 type WorldPawn = behavior.WorldPawn

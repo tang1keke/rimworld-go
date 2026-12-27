@@ -3,8 +3,12 @@ package modapi
 
 import (
 	"rimworld-go/internal/domain/combat/cover"
-	"rimworld-go/internal/domain/combat/guard"
 	"rimworld-go/internal/domain/combat/weapon"
+)
+
+const (
+	guardFleeRelease   = 16
+	guardRaiderRelease = 18
 )
 
 // TacticalCivilianWorkCellHardBlocked identifies a positive guard refusal
@@ -17,9 +21,9 @@ func TacticalCivilianWorkCellHardBlocked(t TacticalThreat, x, y int) bool {
 	}
 	switch t.Kind {
 	case "animal":
-		return t.Target != 0 && weapon.Distance(x, y, t.X, t.Y) <= guard.FleeRelease
+		return t.Target != 0 && weapon.Distance(x, y, t.X, t.Y) <= guardFleeRelease
 	case "pawn":
-		return weapon.Distance(x, y, t.X, t.Y) <= guard.RaiderRelease
+		return weapon.Distance(x, y, t.X, t.Y) <= guardRaiderRelease
 	}
 	return false
 }
@@ -35,7 +39,7 @@ func TacticalCivilianWorkCellClear(t TacticalThreat, cells TacticalCellPlanes, w
 		t.X < 0 || t.Y < 0 || t.X >= width || t.Y >= height || t.ID == 0 {
 		return false
 	}
-	animalReach, pawnReach := guard.FleeRelease, guard.RaiderRelease
+	animalReach, pawnReach := guardFleeRelease, guardRaiderRelease
 	var reach int
 	switch t.Kind {
 	case "animal":
@@ -51,7 +55,7 @@ func TacticalCivilianWorkCellClear(t TacticalThreat, cells TacticalCellPlanes, w
 	if TacticalCivilianWorkCellHardBlocked(t, x, y) || len(cells.Flags) != width*height || len(cells.CoverKind) != width*height {
 		return false
 	}
-	return !cover.ClearLine(x, y, t.X, t.Y, func(bx, by int) bool {
+	return !clearLine(x, y, t.X, t.Y, func(bx, by int) bool {
 		i := by*width + bx
 		if cells.Flags[i]&2 != 0 {
 			return false
@@ -61,4 +65,34 @@ func TacticalCivilianWorkCellClear(t TacticalThreat, cells TacticalCellPlanes, w
 		// does not necessarily block. Require exact building identity.
 		return k == cover.Rock || k == cover.Wall && solidWall != nil && solidWall(bx, by)
 	})
+}
+
+func clearLine(ax, ay, bx, by int, blocks func(x, y int) bool) bool {
+	dx, dy := bx-ax, by-ay
+	sx, sy := 1, 1
+	if dx < 0 {
+		dx, sx = -dx, -1
+	}
+	if dy < 0 {
+		dy, sy = -dy, -1
+	}
+	err := dx - dy
+	x, y := ax, ay
+	for {
+		if x == bx && y == by {
+			return true
+		}
+		if !(x == ax && y == ay) && blocks(x, y) {
+			return false
+		}
+		e2 := 2 * err
+		if e2 > -dy {
+			err -= dy
+			x += sx
+		}
+		if e2 < dx {
+			err += dx
+			y += sy
+		}
+	}
 }

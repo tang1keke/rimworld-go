@@ -2,15 +2,13 @@
 
 package behavior
 
-import "rimworld-go/internal/application/game/tradeview"
-
 // CommsPreviewWitness is an exact current radio operator/console pair.
 // Known distinguishes an unavailable native identity from a known pair
 // whose native preview is currently absent (e.g. loss of power).
 type CommsPreviewWitness struct {
 	Pawn, Target uint64
 	Known        bool
-	Preview      *tradeview.Comms
+	Preview      *CommsView
 }
 
 // PrisonCaptureWitness reports the original non-mutating capture plan

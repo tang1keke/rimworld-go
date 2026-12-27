@@ -15,13 +15,13 @@ func TestCommandKindsUseNativeCapability(t *testing.T) {
 		command.SetThreatResponse:      ControlTactics,
 		command.AssignBedOwner:         ManageBuilding,
 		command.MovePawn:               ControlTactics,
-		command.AttackPawn:             ControlTactics,
-		command.RetreatRaidGroup:       ControlTactics,
+		AttackPawn:             ControlTactics,
+		RetreatRaidGroup:       ControlTactics,
 		command.SetTurretHold:          ControlTactics,
 		command.SetMortarTarget:        ControlTactics,
 		command.ClearMortarTarget:      ControlTactics,
-		command.BehaviorCrops:          ManageCrops,
-		command.BehaviorInfrastructure: ManageInfrastructure,
+		BehaviorCrops:          ManageCrops,
+		BehaviorInfrastructure: ManageInfrastructure,
 		command.ScriptMessage:          PostMessages,
 		command.ScriptSpawn:            SpawnItemsCap,
 	} {
@@ -36,7 +36,7 @@ func TestCommandKindsUseNativeCapability(t *testing.T) {
 	if got := capabilitiesOf(command.DesignateBuild); len(got) != 2 {
 		t.Errorf("DesignateBuild capabilities %v", got)
 	}
-	for _, k := range []command.Kind{command.ModCommand, command.None, command.DevFinishResearch} {
+	for _, k := range []command.Kind{ModCommand, command.None, command.DevFinishResearch} {
 		if len(capabilitiesOf(k)) != 0 {
 			t.Errorf("kind %d must never be a provider's", k)
 		}
@@ -46,13 +46,13 @@ func TestCommandKindsUseNativeCapability(t *testing.T) {
 func TestProviderCommandNeedsItsCapability(t *testing.T) {
 	r := NewRegistry()
 	p := registryTestProvider{manifest: manifestFor("test.alpha"), call: func(ReadView, []byte) (Proposal, error) {
-		return Proposal{Commands: []command.Command{{Kind: command.DraftPawn}}}, nil
+		return Proposal{Commands: []Command{{Kind: command.DraftPawn}}}, nil
 	}}
 	if err := r.Register(p); err != nil {
 		t.Fatal(err)
 	}
 	submitted := 0
-	r.Step(5, func() ReadView { return &registryReadView{} }, func(string, []command.Command) error { submitted++; return nil })
+	r.Step(5, func() ReadView { return &registryReadView{} }, func(string, []Command) error { submitted++; return nil })
 	if submitted != 0 || len(r.Failures()) != 1 {
 		t.Fatalf("a Draft command without ControlTactics passed: submitted=%d failures=%v", submitted, r.Failures())
 	}
@@ -87,7 +87,7 @@ func TestDeferFromKeepsTheSuffixForRedelivery(t *testing.T) {
 	if err := r.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	submit := func(string, []command.Command) error { return nil }
+	submit := func(string, []Command) error { return nil }
 	world := func() ReadView { return &registryReadView{} }
 	r.Deliver(Event{Kind: HourTick, Tick: 1}, world, submit) // full: takes none, defers event 1
 	saved := r.Export()
@@ -114,7 +114,7 @@ func TestDeferFromKeepsTheSuffixForRedelivery(t *testing.T) {
 
 func TestSharedOrderKindsAreNarrowedByOrder(t *testing.T) {
 	mining := registered{caps: map[Capability]bool{ManageMining: true, ManageTrade: true}}
-	for c, want := range map[command.Command]bool{
+	for c, want := range map[Command]bool{
 		{Kind: command.Undesignate, Order: command.OrderMine}:    true,
 		{Kind: command.Undesignate, Order: command.OrderCut}:     false,
 		{Kind: command.Prioritize, Order: command.OrderTrade}:    true,
@@ -144,7 +144,7 @@ func TestDeliverToTellsOnlyTheNamedProvider(t *testing.T) {
 		}
 	}
 	r.DeliverTo("test.b", Event{Kind: CommandResult, Receipt: &CommandReceiptFacts{Request: 7, Applied: true}},
-		func() ReadView { return &registryReadView{} }, func(string, []command.Command) error { return nil })
+		func() ReadView { return &registryReadView{} }, func(string, []Command) error { return nil })
 	if len(gotA) != 0 || len(gotB) != 1 {
 		t.Fatalf("a=%v b=%v: only test.b is told", gotA, gotB)
 	}
@@ -160,17 +160,17 @@ func TestProviderProposalIsNotBoundedInCommandCount(t *testing.T) {
 	m.Capabilities = append(m.Capabilities, ControlTactics)
 	r := NewRegistry()
 	p := registryTestProvider{manifest: m, call: func(ReadView, []byte) (Proposal, error) {
-		cmds := make([]command.Command, many)
+		cmds := make([]Command, many)
 		for i := range cmds {
-			cmds[i] = command.Command{Kind: command.DraftPawn, Pawn: uint64(i + 1)}
+			cmds[i] = Command{Kind: command.DraftPawn, Pawn: uint64(i + 1)}
 		}
 		return Proposal{Commands: cmds, State: []byte("done")}, nil
 	}}
 	if err := r.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	var submitted []command.Command
-	r.Step(5, func() ReadView { return &registryReadView{} }, func(_ string, c []command.Command) error {
+	var submitted []Command
+	r.Step(5, func() ReadView { return &registryReadView{} }, func(_ string, c []Command) error {
 		submitted = append(submitted, c...)
 		return nil
 	})
@@ -196,7 +196,7 @@ func TestRestoreDeliveryWatermark(t *testing.T) {
 	if err := r.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	submit := func(string, []command.Command) error { return nil }
+	submit := func(string, []Command) error { return nil }
 	world := func() ReadView { return &registryReadView{} }
 	r.Deliver(Event{Kind: HourTick, Tick: 1}, world, submit)
 	r.DeliverTo("test.absent", Event{Kind: HourTick, Tick: 2}, world, submit)
@@ -230,7 +230,7 @@ func TestRestoreDeliveryWatermark(t *testing.T) {
 
 func TestHuntDesignationNeedsManageAnimals(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
-		c := command.Command{Kind: command.DesignateHunt, Enabled: enabled, X: 2, Y: 3}
+		c := Command{Kind: command.DesignateHunt, Enabled: enabled, X: 2, Y: 3}
 		for _, cap := range []Capability{ManageAnimals, ControlJobs, ControlTactics, ManageMining, ProposeCommands} {
 			if got := Permits(map[Capability]bool{cap: true}, c); got != (cap == ManageAnimals) {
 				t.Fatalf("hunt enabled=%v cap=%q permitted=%v", enabled, cap, got)
@@ -243,14 +243,14 @@ func TestHuntDesignationNeedsManageAnimals(t *testing.T) {
 }
 
 func TestDeconstructionCancellationRequiresExistingCapability(t *testing.T) {
-	c := command.Command{Kind: command.Undesignate, Order: command.OrderDeconstruct}
+	c := Command{Kind: command.Undesignate, Order: command.OrderDeconstruct}
 	for _, cap := range []Capability{DesignateDeconstructs, ManageMining, ManageBuilding, ControlJobs, ProposeCommands} {
 		if got := Permits(map[Capability]bool{cap: true}, c); got != (cap == DesignateDeconstructs) {
 			t.Fatalf("cap %s cancellation permitted=%v", cap, got)
 		}
 	}
 	for _, ord := range []command.Order{command.OrderMine, command.OrderCut, command.OrderTame} {
-		if Permits(map[Capability]bool{DesignateDeconstructs: true}, command.Command{Kind: command.Undesignate, Order: ord}) {
+		if Permits(map[Capability]bool{DesignateDeconstructs: true}, Command{Kind: command.Undesignate, Order: ord}) {
 			t.Fatalf("deconstruct capability permitted unrelated cancellation %v", ord)
 		}
 	}

@@ -3,8 +3,6 @@
 
 package behavior
 
-import "rimworld-go/internal/application/game/tradeview"
-
 // Generic construction and plan facts. These are detached, read-only
 // descriptions of native building mechanics; providers still propose
 // ordinary typed commands through the shared command gate.
@@ -247,11 +245,11 @@ type TradeProbe interface {
 	// session facts (trade_read.go); TradePreview and CommsPreview are one
 	// negotiator's or operator's priced session view.
 	TradeComms() TradeCommsReadModel
-	TradePreview(negotiator, trader uint64) (tradeview.Trade, bool)
+	TradePreview(negotiator, trader uint64) (TradeView, bool)
 	// TradeQuote prices offer (the ProposeTrade encoding, trade.EncodeOffer)
 	// for negotiator with trader (0: the orbital ship), as a gift or not.
 	TradeQuote(negotiator, trader uint64, offer string, gift bool) (TradeQuote, bool)
-	CommsPreview(operator, console uint64) (tradeview.Comms, bool)
+	CommsPreview(operator, console uint64) (CommsView, bool)
 }
 
 // BuildInfo is the static native definition of a building kind.

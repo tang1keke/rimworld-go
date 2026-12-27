@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // The optional query facets are shared with the native Go provider host.
 // A caller must check the type assertion before using a facet.

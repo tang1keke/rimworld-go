@@ -102,21 +102,21 @@ func TestBehaviorRegistryRegistrationOrderAndWorldIsolation(t *testing.T) {
 		item.Count = 999
 		ids := w.ItemIDs(0)
 		ids[0] = 0
-		return Proposal{Commands: []command.Command{{Kind: command.DesignateBuild}}, State: []byte{5}}, nil
+		return Proposal{Commands: []Command{{Kind: command.DesignateBuild}}, State: []byte{5}}, nil
 	}}
 	observer := registryTestProvider{manifest: manifestFor("test.beta"), call: func(w ReadView, state []byte) (Proposal, error) {
 		item, ok := w.Item(0, 4)
 		if !ok || item.Count != 8 || item.Condition.HP != 70 || w.ItemIDs(0)[0] != 4 {
 			t.Fatal("provider's mutation leaked into another provider")
 		}
-		return Proposal{Commands: []command.Command{{Kind: command.DesignateBuild}}, State: []byte{9}}, nil
+		return Proposal{Commands: []Command{{Kind: command.DesignateBuild}}, State: []byte{9}}, nil
 	}}
 	for _, p := range []Provider{mutator, observer} {
 		if err := r.Register(p); err != nil {
 			t.Fatal(err)
 		}
 	}
-	r.Step(20000, func() ReadView { return view }, func(id string, cmds []command.Command) error {
+	r.Step(20000, func() ReadView { return view }, func(id string, cmds []Command) error {
 		order = append(order, id)
 		if len(cmds) != 1 {
 			t.Errorf("invalid command count %d", len(cmds))
@@ -162,7 +162,7 @@ func TestBehaviorRegistrySharesReadViewAndSkipsNotDue(t *testing.T) {
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	r.StepModule("test", 10, func() ReadView { calls++; return view }, func(string, []command.Command) error { return nil })
+	r.StepModule("test", 10, func() ReadView { calls++; return view }, func(string, []Command) error { return nil })
 	if calls != 1 {
 		t.Fatalf("view queries %d, want 1", calls)
 	}
@@ -219,7 +219,7 @@ func TestBehaviorRegistryPanicAndPermissionIsolation(t *testing.T) {
 	if err := r.Register(a); err != nil {
 		t.Fatal(err)
 	}
-	r.Step(5, func() ReadView { return &registryReadView{} }, func(string, []command.Command) error { return nil })
+	r.Step(5, func() ReadView { return &registryReadView{} }, func(string, []Command) error { return nil })
 	failures := r.Failures()
 	if len(failures) != 1 || failures[0].ID != "test.panics" {
 		t.Fatalf("failures=%+v", failures)
@@ -227,7 +227,7 @@ func TestBehaviorRegistryPanicAndPermissionIsolation(t *testing.T) {
 	if st := r.Export(); len(st) != 2 || len(st[0].Data) != 0 || string(st[1].Data) != "ok" {
 		t.Fatalf("states=%+v", st)
 	}
-	r.Step(6, func() ReadView { t.Fatal("must not query on idle tick"); return &registryReadView{} }, func(string, []command.Command) error { return nil })
+	r.Step(6, func() ReadView { t.Fatal("must not query on idle tick"); return &registryReadView{} }, func(string, []Command) error { return nil })
 	if len(r.Failures()) != 1 {
 		t.Fatal("lost diagnostic on idle tick")
 	}

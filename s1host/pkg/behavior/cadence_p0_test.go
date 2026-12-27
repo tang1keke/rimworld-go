@@ -31,7 +31,7 @@ func TestP0EventOnlyRegistrationWithoutSyntheticInterval(t *testing.T) {
 	view := &cadenceView{}
 	var reads int
 	query := func() ReadView { reads++; return view }
-	submit := func(string, []command.Command) error { return nil }
+	submit := func(string, []Command) error { return nil }
 	r.Deliver(Event{Kind: PawnSpawned, Map: 2, Subject: 20, Tick: 9}, query, submit)
 	if reads != 0 || len(calls) != 0 {
 		t.Fatalf("unsubscribed event built view or called provider: reads=%d %+v", reads, calls)
@@ -81,14 +81,14 @@ func (p *p0DualProvider) Manifest() Manifest { return p.manifest }
 func (p *p0DualProvider) OnEvents(_ ReadView, _ []byte, events []Event) (Proposal, error) {
 	p.eventCalls++
 	p.seen = append(p.seen, events...)
-	return Proposal{Commands: []command.Command{{Kind: command.ScriptMessage, Name: "double", Mode: command.ScriptNote}}}, nil
+	return Proposal{Commands: []Command{{Kind: command.ScriptMessage, Name: "double", Mode: command.ScriptNote}}}, nil
 }
 func (p *p0DualProvider) OnDue(c DueContext) (Proposal, error) {
 	p.dueCalls++
 	if c.Reason == DueEvent && c.Event != nil {
 		p.seen = append(p.seen, *c.Event)
 	}
-	return Proposal{Commands: []command.Command{{Kind: command.ScriptMessage, Name: "single", Mode: command.ScriptNote}}}, nil
+	return Proposal{Commands: []Command{{Kind: command.ScriptMessage, Name: "single", Mode: command.ScriptNote}}}, nil
 }
 
 func TestP0DualSubscriberAndWakeDoesNotDuplicateCommands(t *testing.T) {
@@ -101,8 +101,8 @@ func TestP0DualSubscriberAndWakeDoesNotDuplicateCommands(t *testing.T) {
 	if err := r.Register(p); err != nil {
 		t.Fatal(err)
 	}
-	var accepted []command.Command
-	submit := func(_ string, cmds []command.Command) error {
+	var accepted []Command
+	submit := func(_ string, cmds []Command) error {
 		accepted = append(accepted, cmds...)
 		return nil
 	}

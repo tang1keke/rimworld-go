@@ -4,7 +4,7 @@
 package behavior
 
 import (
-	"rimworld-go/internal/domain/sim/event"
+	"rimworld-go/pkg/event"
 	"slices"
 )
 

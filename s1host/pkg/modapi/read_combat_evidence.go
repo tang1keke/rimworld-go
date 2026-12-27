@@ -2,7 +2,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 type CombatPairRequest = behavior.CombatPairRequest
 type CombatPairWitness = behavior.CombatPairWitness

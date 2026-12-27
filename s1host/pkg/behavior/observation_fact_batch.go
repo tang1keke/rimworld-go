@@ -3,8 +3,6 @@ package behavior
 import (
 	"fmt"
 	"slices"
-
-	"rimworld-go/internal/domain/sim/command"
 )
 
 // ObservationFactBatchEnabled is an explicit transport optimization for a
@@ -29,7 +27,7 @@ func (r *Registry) ObservationFactBatchEnabled(module string) bool {
 // DeliverObservationFactBatch consumes a same-drain prefix of non-durable
 // observation invalidations. Neither the semantic ordinal nor the deferred
 // queue is changed. No packet is retained by the registry.
-func (r *Registry) DeliverObservationFactBatch(module string, batch []Event, query func() ReadView, submit func(string, []command.Command) error) {
+func (r *Registry) DeliverObservationFactBatch(module string, batch []Event, query func() ReadView, submit func(string, []Command) error) {
 	if len(batch) == 0 {
 		return
 	}

@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // Generic recreation and situation facts projected from the native world
 // read model. The aliases preserve the single behavior/modapi value contract.

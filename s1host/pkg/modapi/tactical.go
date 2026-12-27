@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 type Tactical = behavior.Tactical
 type TacticalFighter = behavior.TacticalFighter

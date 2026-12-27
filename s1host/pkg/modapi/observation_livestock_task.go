@@ -1,6 +1,6 @@
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // ObservationLivestockTask contains the native task-specific facts of a
 // visible live animal. Identity, species, ownership, mark, diet, downed

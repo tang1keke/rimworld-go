@@ -41,17 +41,14 @@ import (
 	"slices"
 	"strings"
 
-	"rimworld-go/internal/application/game/behavior"
-	"rimworld-go/internal/application/game/savefmt"
-	"rimworld-go/internal/application/game/visit"
 	"rimworld-go/internal/domain/building/zone"
-	"rimworld-go/internal/domain/economy/recipe"
 	"rimworld-go/internal/domain/sim/command"
-	simEvent "rimworld-go/internal/domain/sim/event"
+	"rimworld-go/pkg/behavior"
+	simEvent "rimworld-go/pkg/event"
 )
 
 // The provider contract is shared with the native behavior host.
-const BuildWithoutDefaultBills = command.BuildWithoutDefaultBills
+const BuildWithoutDefaultBills = behavior.BuildWithoutDefaultBills
 
 type Provider = behavior.Provider
 type Manifest = behavior.Manifest
@@ -79,11 +76,11 @@ type CellPawn = behavior.CellPawn
 type ClosedCells = behavior.ClosedCells
 type CommandHandler = behavior.CommandHandler
 type CommandValidator = behavior.CommandValidator
-type LegacyReader = savefmt.LegacyReader
-type LegacySave = savefmt.LegacySave
-type LegacyState = savefmt.LegacyState
-type ProviderState = savefmt.ProviderState
-type LegacyCommand = savefmt.LegacyCommand
+type LegacyReader = behavior.LegacyReader
+type LegacySave = behavior.LegacySave
+type LegacyState = behavior.LegacyState
+type ProviderState = behavior.ProviderState
+type LegacyCommand = behavior.LegacyCommand
 type Failure = behavior.Failure
 type Pawn = behavior.Pawn
 type FoodEaterFact = behavior.FoodEaterFact
@@ -95,16 +92,16 @@ type Stockpile = behavior.Stockpile
 type StorageConfig = behavior.StorageConfig
 type StorageRemovalGuard = behavior.StorageRemovalGuard
 
-const DeleteZoneGuarded = command.DeleteZoneGuarded
-const AssignBedOwnerGuarded = command.AssignBedOwnerGuarded
-const AssignBedOwnerGuardedUncovered = command.AssignBedOwnerGuardedUncovered
+const DeleteZoneGuarded = behavior.DeleteZoneGuarded
+const AssignBedOwnerGuarded = behavior.AssignBedOwnerGuarded
+const AssignBedOwnerGuardedUncovered = behavior.AssignBedOwnerGuardedUncovered
 
 const (
-	ReturnRequireHomeReach = command.ReturnRequireHomeReach
-	ReturnKeepHomeArea     = command.ReturnKeepHomeArea
-	ReturnSafeAir          = command.ReturnSafeAir
-	ReturnAvoidThreats     = command.ReturnAvoidThreats
-	ReturnNearest          = command.ReturnNearest
+	ReturnRequireHomeReach = behavior.ReturnRequireHomeReach
+	ReturnKeepHomeArea     = behavior.ReturnKeepHomeArea
+	ReturnSafeAir          = behavior.ReturnSafeAir
+	ReturnAvoidThreats     = behavior.ReturnAvoidThreats
+	ReturnNearest          = behavior.ReturnNearest
 )
 
 func EncodeStorageRemovalGuard(g StorageRemovalGuard) (string, error) {
@@ -133,18 +130,22 @@ type CropSite = behavior.CropSite
 type Event = behavior.Event
 type Pot = behavior.Pot
 type Bill = behavior.Bill
-type IngredientGuard = recipe.IngredientGuard
+type IngredientGuard = behavior.IngredientGuard
 
-func DecodeIngredientGuard(s string) (IngredientGuard, bool) { return recipe.DecodeIngredientGuard(s) }
-
-type GuardedBillRemoval = recipe.GuardedBillRemoval
-
-func EncodeGuardedBillRemoval(w GuardedBillRemoval) string { return recipe.EncodeGuardedBillRemoval(w) }
-func DecodeGuardedBillRemoval(s string) (GuardedBillRemoval, bool) {
-	return recipe.DecodeGuardedBillRemoval(s)
+func DecodeIngredientGuard(s string) (IngredientGuard, bool) {
+	return behavior.DecodeIngredientGuard(s)
 }
 
-func EncodeIngredientGuard(g IngredientGuard) string { return recipe.EncodeIngredientGuard(g) }
+type GuardedBillRemoval = behavior.GuardedBillRemoval
+
+func EncodeGuardedBillRemoval(w GuardedBillRemoval) string {
+	return behavior.EncodeGuardedBillRemoval(w)
+}
+func DecodeGuardedBillRemoval(s string) (GuardedBillRemoval, bool) {
+	return behavior.DecodeGuardedBillRemoval(s)
+}
+
+func EncodeIngredientGuard(g IngredientGuard) string { return behavior.EncodeIngredientGuard(g) }
 
 type BillSettings = behavior.BillSettings
 type Recipe = behavior.Recipe
@@ -330,7 +331,7 @@ const (
 // for the capabilities it holds, and the owner of each command validates it
 // when it is applied, exactly as for a player's. There is no second
 // vocabulary. Set Map and MapSet to name the map a command acts on.
-type Command = command.Command
+type Command = behavior.Command
 type CommandKind = command.Kind
 type WorkType = command.WorkType
 type Order = command.Order
@@ -379,24 +380,24 @@ const (
 	SetAutoSlaughter       = command.SetAutoSlaughter
 	SetHaulMark            = command.SetHaulMark
 	SetZonePriority        = command.SetZonePriority
-	BehaviorStorage        = command.BehaviorStorage
+	BehaviorStorage        = behavior.BehaviorStorage
 	SetStockpileFilter     = command.SetStockpileFilter
 	DesignateStockpile     = command.DesignateStockpile // ConfigureHaul: paint a storage zone (Build 1 selects the stockpile layout, see command.go)
-	SetRaidStealCap        = command.SetRaidStealCap    // ManageIncidents: Target the raid group, Count items and Radius silver it may still take, Enabled false lifts
-	SetRaidDamageCap       = command.SetRaidDamageCap   // ManageIncidents: Target the raid group, Count permille of a building's HP per event and per window Radius, Enabled false lifts
-	DamageBuilding         = command.DamageBuilding     // ManageIncidents: Target the building id, Count the damage in hit points
-	PostChoiceLetter       = command.PostChoiceLetter   // ManageIncidents: Name the ChoiceLetter JSON (ChoiceLetterCommand), Index the request id
-	InjurePawn             = command.InjurePawn         // ManageIncidents: Pawn, Count damage as wound kind Mode (Enabled: on body part Index)
-	ReturnStashedPawn      = command.ReturnStashedPawn  // ManageIncidents: Pawn stashed off the map returns at the walkable cell nearest X, Y
-	SetBiologicalAge       = command.SetBiologicalAge
-	SetPawnTrait           = command.SetPawnTrait
-	RemovePawnConditions   = command.RemovePawnConditions
-	DesignateModBuild      = command.DesignateModBuild
-	SetFatalGuard          = command.SetFatalGuard       // ControlPawnFate: Pawn, Mode a GuardMode (GuardOff clears); a fatal blow then downs or stashes it instead
-	StashPawn              = command.StashPawn           // ControlPawnFate: Pawn leaves the map as a world pawn (ReturnStashedPawn brings it back)
-	HealPawn               = command.HealPawn            // ControlPawnFate: Pawn restored as the HealFlags in Mode say, also while stashed
-	TendPawn               = command.TendPawn            // ControlPawnFate: doctorless tend of Pawn's open wounds at quality Count permille (0: default)
-	AddMoodMemory          = command.AddMoodMemory       // ControlPawnFate: Pawn gains the mood memory labelled Name (e.g. "rescued")
+	SetRaidStealCap        = behavior.SetRaidStealCap   // ManageIncidents: Target the raid group, Count items and Radius silver it may still take, Enabled false lifts
+	SetRaidDamageCap       = behavior.SetRaidDamageCap  // ManageIncidents: Target the raid group, Count permille of a building's HP per event and per window Radius, Enabled false lifts
+	DamageBuilding         = behavior.DamageBuilding    // ManageIncidents: Target the building id, Count the damage in hit points
+	PostChoiceLetter       = behavior.PostChoiceLetter  // ManageIncidents: Name the ChoiceLetter JSON (ChoiceLetterCommand), Index the request id
+	InjurePawn             = behavior.InjurePawn        // ManageIncidents: Pawn, Count damage as wound kind Mode (Enabled: on body part Index)
+	ReturnStashedPawn      = behavior.ReturnStashedPawn // ManageIncidents: Pawn stashed off the map returns at the walkable cell nearest X, Y
+	SetBiologicalAge       = behavior.SetBiologicalAge
+	SetPawnTrait           = behavior.SetPawnTrait
+	RemovePawnConditions   = behavior.RemovePawnConditions
+	DesignateModBuild      = behavior.DesignateModBuild
+	SetFatalGuard          = behavior.SetFatalGuard // ControlPawnFate: Pawn, Mode a GuardMode (GuardOff clears); a fatal blow then downs or stashes it instead
+	StashPawn              = behavior.StashPawn     // ControlPawnFate: Pawn leaves the map as a world pawn (ReturnStashedPawn brings it back)
+	HealPawn               = behavior.HealPawn      // ControlPawnFate: Pawn restored as the HealFlags in Mode say, also while stashed
+	TendPawn               = behavior.TendPawn      // ControlPawnFate: doctorless tend of Pawn's open wounds at quality Count permille (0: default)
+	AddMoodMemory          = behavior.AddMoodMemory // ControlPawnFate: Pawn gains the mood memory labelled Name (e.g. "rescued")
 	DesignateGrowZone      = command.DesignateGrowZone   // ManageCrops: the rectangle X,Y..X2,Y2, Build the plant species
 	ExpandZone             = command.ExpandZone          // ConfigureHaul
 	RemoveZoneCells        = command.RemoveZoneCells     // ConfigureHaul
@@ -422,14 +423,14 @@ const (
 	HaulUrgently           = command.HaulUrgently
 	DraftPawn              = command.DraftPawn
 	MovePawn               = command.MovePawn
-	AttackPawn             = command.AttackPawn
-	RetreatRaidGroup       = command.RetreatRaidGroup
+	AttackPawn             = behavior.AttackPawn
+	RetreatRaidGroup       = behavior.RetreatRaidGroup
 	SetTurretHold          = command.SetTurretHold
 	SetMortarTarget        = command.SetMortarTarget
 	ClearMortarTarget      = command.ClearMortarTarget
-	BehaviorCrops          = command.BehaviorCrops
-	BehaviorInfrastructure = command.BehaviorInfrastructure
-	BehaviorAssignPatient  = command.BehaviorAssignPatient
+	BehaviorCrops          = behavior.BehaviorCrops
+	BehaviorInfrastructure = behavior.BehaviorInfrastructure
+	BehaviorAssignPatient  = behavior.BehaviorAssignPatient
 	SetWorkPriority        = command.SetWorkPriority
 	ClearOrders            = command.ClearOrders
 	SetThreatResponse      = command.SetThreatResponse
@@ -454,7 +455,7 @@ const (
 	SetPotPlant            = command.SetPotPlant
 	ScriptMessage          = command.ScriptMessage // PostMessages; Mode ScriptNote or ScriptLetter ("title\ntext")
 	ScriptSpawn            = command.ScriptSpawn   // SpawnItemsCap
-	ModCommand             = command.ModCommand    // answered by CommandHandler, never proposed
+	ModCommand             = behavior.ModCommand   // answered by CommandHandler, never proposed
 )
 
 // Orders: Prioritize's Order, the job a colonist is told to do (the fields
@@ -555,8 +556,8 @@ func InfrastructureCommand(m uint32, now uint64, d InfrastructureDecision) (Comm
 func CropsCommand(m uint32, d CropDecision) Command { return behavior.CropsCommand(m, d) }
 
 // VisitorPerson is one visitor's identity (all fields optional) for VisitorGroupCommand.
-type VisitorPerson = visit.Person
-type VisitorSkill = visit.Level
+type VisitorPerson = behavior.VisitorPerson
+type VisitorSkill = behavior.VisitorSkill
 
 // FireIncidentCommand and VisitorGroupCommand build FireIncident commands;
 // request is answered by the incident.result event's Subject.

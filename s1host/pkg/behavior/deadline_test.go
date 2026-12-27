@@ -31,7 +31,7 @@ func deadlineRegistry(t *testing.T, p *deadlineTestProvider) *Registry {
 	return r
 }
 
-func deadlineSubmit(string, []command.Command) error { return nil }
+func deadlineSubmit(string, []Command) error { return nil }
 
 func TestAbsoluteDeadlinesMapScopedAndQuietUntilExactTick(t *testing.T) {
 	var got []dueCall
@@ -137,7 +137,7 @@ func (p *deadlineTxProvider) OnDue(c DueContext) (Proposal, error) {
 		p.panicOnce = false
 		panic("injected failure")
 	}
-	return Proposal{Commands: []command.Command{{Kind: command.ScriptMessage, Name: "review"}}, Deadlines: []Deadline{{Cadence: "review", MapID: 1, At: c.Tick + 10}}}, nil
+	return Proposal{Commands: []Command{{Kind: command.ScriptMessage, Name: "review"}}, Deadlines: []Deadline{{Cadence: "review", MapID: 1, At: c.Tick + 10}}}, nil
 }
 func (p *deadlineTxProvider) CommitState()   {}
 func (p *deadlineTxProvider) RollbackState() { p.value = p.before }
@@ -154,7 +154,7 @@ func TestDeadlineCommandRefusalAndPanicRetryWithStateTx(t *testing.T) {
 			r.BindDeadlineModule("test")
 			query := func() ReadView { return &cadenceView{} }
 			r.RestoreDue("test", 10, query, deadlineSubmit)
-			refuse := func(string, []command.Command) error { return errors.New("refused") }
+			refuse := func(string, []Command) error { return errors.New("refused") }
 			if failure == "panic" {
 				refuse = deadlineSubmit
 			}
@@ -231,13 +231,13 @@ func TestDeadlineCoincidentNativeEventAndIntervalShareOneCommandGate(t *testing.
 			var reasons []DueReason
 			p.onDue = func(c DueContext) (Proposal, error) {
 				reasons = append(reasons, c.Reason)
-				return Proposal{Commands: []command.Command{{Kind: command.ScriptMessage, Name: "review"}}}, nil
+				return Proposal{Commands: []Command{{Kind: command.ScriptMessage, Name: "review"}}}, nil
 			}
 			r := deadlineRegistry(t, p)
 			r.applyDeadlines(p.manifest.ID, []Deadline{{Cadence: "review", MapID: 1, At: 2500}})
 			query := func() ReadView { return &cadenceView{} }
 			var accepted int
-			submit := func(string, []command.Command) error { accepted++; return nil }
+			submit := func(string, []Command) error { accepted++; return nil }
 			wake := func() { r.Deliver(Event{Kind: BuildingAdded, Tick: 2500, Map: 1, Subject: 90}, query, submit) }
 			interval := func() { r.Due(p.manifest.ID, "review", 2500, 1, 0, query(), submit) }
 			if first == "event" {
@@ -263,12 +263,12 @@ func TestDeadlineRejectedSameTickEventKeepsAbsoluteRetry(t *testing.T) {
 	var fired []DueReason
 	p.onDue = func(c DueContext) (Proposal, error) {
 		fired = append(fired, c.Reason)
-		return Proposal{Commands: []command.Command{{Kind: command.ScriptMessage, Name: "retry"}}}, nil
+		return Proposal{Commands: []Command{{Kind: command.ScriptMessage, Name: "retry"}}}, nil
 	}
 	r := deadlineRegistry(t, p)
 	r.applyDeadlines(p.manifest.ID, []Deadline{{Cadence: "review", MapID: 1, At: 2499}})
 	query := func() ReadView { return &cadenceView{} }
-	r.Deliver(Event{Kind: BuildingAdded, Tick: 2499, Map: 1}, query, func(string, []command.Command) error { return errors.New("refused") })
+	r.Deliver(Event{Kind: BuildingAdded, Tick: 2499, Map: 1}, query, func(string, []Command) error { return errors.New("refused") })
 	r.RunDeadlines("test", 2499, query, deadlineSubmit, nil)
 	if !r.HasDeadline("test", 2500) || !slices.Equal(fired, []DueReason{DueEvent}) {
 		t.Fatalf("same-tick refused wake lost retry: %+v", fired)

@@ -3,7 +3,7 @@
 
 package modapi
 
-import "rimworld-go/internal/application/game/behavior"
+import "rimworld-go/pkg/behavior"
 
 // Providers obtain these optional facets by asserting their ReadView to the
 // matching interface. The base ReadView remains small.

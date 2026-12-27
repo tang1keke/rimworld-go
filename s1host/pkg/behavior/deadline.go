@@ -7,8 +7,6 @@ import (
 	"container/heap"
 	"fmt"
 	"strings"
-
-	"rimworld-go/internal/domain/sim/command"
 )
 
 // Deadline changes a single absolute-tick reservation for a cadence and
@@ -183,7 +181,7 @@ func (r *Registry) applyDeadlines(id string, changes []Deadline) {
 // A rejected proposal retains its original reservation for the next eligible
 // tick, and a replacement armed during the call cannot recurse in this tick.
 // eligible checks live map/entity identity only when a deadline is due.
-func (r *Registry) RunDeadlines(module string, tick uint64, query func() ReadView, submit func(string, []command.Command) error,
+func (r *Registry) RunDeadlines(module string, tick uint64, query func() ReadView, submit func(string, []Command) error,
 	eligible func(ReadView, Cadence, uint32, uint64) bool) {
 	q := r.deadlines[module]
 	if q == nil || len(q.items) == 0 || q.items[0].at > tick {

@@ -54,10 +54,28 @@ func BuildFacingMatches(build, requested uint8, observed string) bool {
 	if actual == requested {
 		return true
 	}
-	if construction.AutoOriented(k) && construction.OrientPiece(k) && !construction.MultiTile(k) {
+	if autoOriented(k) && orientPiece(k) && !multiTile(k) {
 		return true
 	}
-	return !construction.DefOf(k).Rotatable && !construction.AutoOriented(k) && actual == uint8(construction.South)
+	return !construction.DefOf(k).Rotatable && !autoOriented(k) && actual == uint8(construction.South)
+}
+
+func autoOriented(k construction.Kind) bool {
+	return k.IsDoor() || k == construction.FenceGate || k.WallMounted() || k.WallHung()
+}
+
+func orientPiece(k construction.Kind) bool {
+	switch k {
+	case construction.Wall, construction.Door, construction.Autodoor, construction.Fence, construction.FenceGate,
+		construction.OrnateDoor, construction.AnimalFlap:
+		return true
+	}
+	return false
+}
+
+func multiTile(k construction.Kind) bool {
+	s := construction.DefOf(k).Size
+	return s[0] > 1 || s[1] > 1
 }
 
 // FacingName is the exact compass name of a valid command facing.

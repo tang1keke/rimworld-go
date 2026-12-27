@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"rimworld-go/internal/application/game/behavior"
+	"rimworld-go/pkg/behavior"
 )
 
 func TestObservationFamilyCatalog(t *testing.T) {

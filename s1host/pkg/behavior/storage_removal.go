@@ -111,10 +111,10 @@ func DecodeStorageRemovalGuard(s string) (StorageRemovalGuard, bool) {
 // GuardedStorageRemovalCommand uses the ordinary DeleteZone capability.
 // The explicit mode means a lost or malformed Name cannot become an
 // unguarded removal. Map, pawn and source identity are bound twice.
-func GuardedStorageRemovalCommand(g StorageRemovalGuard) (command.Command, error) {
+func GuardedStorageRemovalCommand(g StorageRemovalGuard) (Command, error) {
 	name, err := EncodeStorageRemovalGuard(g)
 	if err != nil {
-		return command.Command{}, err
+		return Command{}, err
 	}
-	return command.Command{Kind: command.DeleteZone, Mode: command.DeleteZoneGuarded, MapSet: true, Map: g.Map, Pawn: g.Hauler, Target: g.Source.ID, Name: name}, nil
+	return Command{Kind: command.DeleteZone, Mode: DeleteZoneGuarded, MapSet: true, Map: g.Map, Pawn: g.Hauler, Target: g.Source.ID, Name: name}, nil
 }
