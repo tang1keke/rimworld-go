@@ -98,6 +98,8 @@ type Config struct {
 	Content Content
 	// Scripts runs the enabled plugins' scripts (PLG-060); nil runs none.
 	Scripts scripting.Host
+
+	StartAtDayZero bool // s1
 }
 
 // Published read-model names remain stable for callers of game.

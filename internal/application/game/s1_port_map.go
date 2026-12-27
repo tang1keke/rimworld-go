@@ -6,6 +6,7 @@ package game
 import (
 	"rimworld-go/internal/application/game/pathstage"
 	"rimworld-go/internal/domain/sim/clock"
+	"rimworld-go/internal/domain/world/temperature"
 )
 
 // S1Map exposes map-scoped core state to the host layer.
@@ -22,7 +23,11 @@ func (m S1Map) Residents() []PawnView { return m.g.Snapshot() }
 // Calendar returns the authoritative colony calendar policy.
 func (m S1Map) Calendar() clock.CalendarPolicy { return m.g.clock.Calendar() }
 
-// SetPool configures the path stage worker pool on every open map.
+// Climate returns the current map's outdoor temperature curve.
+func (m S1Map) Climate() temperature.Climate { return m.g.climate }
+
+// SetPool configures the path stage worker pool on every open map; maps opened
+// later read map 0's pool in preplanPawnPaths and runRepaths.
 func (m S1Map) SetPool(p pathstage.Pool) {
 	for _, mp := range m.g.maps {
 		mp.regs.paths.SetPool(p)

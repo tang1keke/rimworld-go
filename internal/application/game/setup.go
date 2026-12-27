@@ -172,6 +172,7 @@ func newSetupGame(cfg Config, s *Setup) *Game {
 	}
 	g.climate = setupview.WithConditions(g.climate, g.ng.fx.Conditions).WithCalendar(g.clock.Calendar())
 	g.ng.startDay = setupview.SeasonStartDayPolicy(g.climate.PeakDay, uint8(s.Season), g.clock.Calendar())
+	g.ng.startDay = s1StartDay(g.ng.startDay, cfg.StartAtDayZero) // s1
 	g.clock = clock.NewAt(clock.Tick(g.ng.startDay*clock.TicksPerDay+clock.StartHour*clock.TicksPerHour), g.clock.Calendar())
 	g.lab.Prog = research.Progress{} // a new colony knows nothing yet
 	return g

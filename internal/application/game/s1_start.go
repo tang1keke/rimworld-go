@@ -7,13 +7,18 @@ import (
 	"fmt"
 	"slices"
 
-	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/schedule"
 	"rimworld-go/internal/domain/research"
-	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/world/planet"
 )
+
+func s1StartDay(day int, dayZero bool) int {
+	if dayZero {
+		return 0
+	}
+	return day
+}
 
 // S1ApplyInitialSchedule sets the colony default schedule and updates existing
 // colonists before the first tick.
@@ -25,51 +30,12 @@ func S1ApplyInitialSchedule(g *Game, grid schedule.Grid) {
 	g.viewGen++
 }
 
-// S1StartAtDayZero anchors a newly built setup colony's clock to day 0 morning
-// before the first tick, shifting build-time tick stamps by the same offset.
-func S1StartAtDayZero(g *Game) {
-	if !g.hasSetup() || g.ng.startDay == 0 {
-		return
-	}
-	oldTick := uint64(g.clock.Now())
-	newTick := uint64(clock.StartingMorning())
-	delta := oldTick - newTick
-	g.ng.startDay = 0
-	g.clock = clock.NewAt(clock.StartingMorning(), g.clock.Calendar())
-	for i := range g.ng.pods {
-		if g.ng.pods[i].Tick >= delta {
-			g.ng.pods[i].Tick -= delta
-		} else {
-			g.ng.pods[i].Tick = newTick
-		}
-	}
-	g.setPlan(g.ng.plan)
-	for _, id := range g.animalIDs {
-		a, ok := g.animals.Get(id)
-		if !ok {
-			continue
-		}
-		if a.Born != 0 {
-			a.Born = animal.BornAt(newTick, oldTick-a.Born)
-		}
-		if a.NextThink >= delta {
-			a.NextThink -= delta
-		} else {
-			a.NextThink = newTick
-		}
-		g.animals.Set(id, a)
-	}
-	if len(g.rooms) > 0 {
-		now := clock.StartingMorning()
-		g.thermo.Remap(nil, g.roomGrid, len(g.rooms), g.climate.Outdoor(now), g.climate.Indoor(now))
-	}
-	g.viewGen++
-}
-
 // S1NewColony builds a legacy colony with explicit founder names in roster order.
 func S1NewColony(cfg Config, startNames []string) (*Game, error) {
 	if len(startNames) == 0 {
-		return NewColony(cfg), nil
+		g := NewColony(cfg)
+		g.regs.paths.SetPool(cfg.Pool)
+		return g, nil
 	}
 	g := New(cfg)
 	g.generate(cfg.Seed, planet.LegacySite(cfg.Seed, g.biome))
@@ -82,6 +48,7 @@ func S1NewColony(cfg Config, startNames []string) (*Game, error) {
 	g.scheduleThreats()
 	g.lab.Prog = research.Progress{}
 	g.warmIndexes(false)
+	g.regs.paths.SetPool(cfg.Pool)
 	return g, nil
 }
 
