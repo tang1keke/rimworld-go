@@ -114,6 +114,14 @@ func DecodeGuardedBillRemoval(s string) (w GuardedBillRemoval, ok bool) {
 	return w, true
 }
 
+// ConfigMutation resolves an applied command to its map, owner and edit.
+type ConfigMutation struct {
+	Map     uint32
+	Owner   uint64
+	Edit    command.ConfigEdit
+	Command Command
+}
+
 // Configuration is a detached map configuration read with recent edit stamps.
 type Configuration struct {
 	Map       uint32
@@ -121,7 +129,7 @@ type Configuration struct {
 	Benches   []BenchConfig
 	Pens      []NativePenConfig
 	Troughs   []TroughConfig
-	Mutations []command.ConfigMutation
+	Mutations []ConfigMutation
 }
 
 // BenchBill is one bench bill row in Configuration, keeping the Guard field.
@@ -159,9 +167,15 @@ type BenchConfig struct {
 	InvalidGuardedRows []uint64 `json:",omitempty" cbor:",omitempty"`
 }
 
+// NativePenSpecies is one penned species' acceptance in PenSettings.
+type NativePenSpecies struct {
+	Key                 string
+	Allow, Male, Female bool
+}
+
 // PenSettings is a pen marker's configuration in PenView.
 type PenSettings struct {
-	Species []PenSpecies
+	Species []NativePenSpecies
 	AutoCut []string
 }
 

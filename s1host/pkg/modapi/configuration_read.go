@@ -18,4 +18,4 @@ type BenchConfig = behavior.BenchConfig
 type NativePenConfig = behavior.NativePenConfig
 type TroughConfig = behavior.TroughConfig
 type ConfigEdit = command.ConfigEdit
-type ConfigMutation = command.ConfigMutation
+type ConfigMutation = behavior.ConfigMutation
