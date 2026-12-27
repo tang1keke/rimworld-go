@@ -13,7 +13,8 @@ import (
 // accessor is one generated declaration of package game.
 type accessor struct {
 	name    string
-	file    string // game, mapstate or other
+	pkg     string
+	file    string // game, mapstate or other; "" in every package but game
 	pointer bool   // returns a pointer to the value instead of the value
 	text    func(q *qualifier) string
 	users   map[string]bool
@@ -24,12 +25,13 @@ func (a *accessor) use(by string) { a.users[by] = true }
 // qualifier spells new types inside package game and collects the imports.
 type qualifier struct {
 	p    *port
+	in   string // import path of the package the text is in
 	pkgs map[string]bool
 }
 
 func (q *qualifier) typ(t types.Type) string {
 	return typeString(t, func(n *types.TypeName) string {
-		if n.Pkg() == nil || n.Pkg() == q.p.newGame {
+		if n.Pkg() == nil || n.Pkg().Path() == q.in {
 			return n.Name()
 		}
 		q.pkgs[n.Pkg().Path()] = true
@@ -37,46 +39,51 @@ func (q *qualifier) typ(t types.Type) string {
 	})
 }
 
-func (p *port) accessor(id, name, file string, make func(a *accessor)) *accessor {
+func (p *port) accessor(id, pkg, name, file string, make func(a *accessor)) *accessor {
 	if a := p.acc[id]; a != nil {
 		return a
 	}
-	if p.taken[name] {
+	if p.taken[pkg+"."+name] {
 		name += "Port" // a hand-written declaration has the name
 	}
-	a := &accessor{name: name, file: file, users: map[string]bool{}}
+	if pkg != gamePath {
+		file = ""
+	}
+	a := &accessor{name: name, pkg: pkg, file: file, users: map[string]bool{}}
 	make(a)
 	p.acc[id] = a
 	return a
 }
 
-// portNames gives every unexported name of the new package game its accessor
-// name, whether it is used or not: a name must not change when another slice
-// starts to use a second accessor. Game goes first, then mapState, then a
-// package-level name; who comes later gets a longer one.
+// portNames gives every unexported name of the core its accessor name, whether
+// it is used or not: a name must not change when another slice starts to use a
+// second accessor. In package game a member of Game goes first, then one of
+// mapState, then a package-level name; who comes later gets a longer one.
 func (p *port) portNames() {
 	p.names = map[types.Object]string{}
-	seen := map[string]bool{"S1MapState": true, "S1CurrentMap": true, "S1SetMap": true}
-	base := map[int][]types.Object{}
+	seen := map[string]bool{gamePath + ".S1MapState": true, gamePath + ".S1CurrentMap": true, gamePath + ".S1SetMap": true}
+	var base [4][]types.Object
+	parts := func(o types.Object) []string {
+		return strings.Split(strings.TrimPrefix(p.new.key(o), pathOf(o)+"."), ".")
+	}
 	for _, k := range sortedKeys(p.new.byKey) {
 		o := p.new.byKey[k]
-		if pathOf(o) != gamePath || o.Exported() {
+		if !strings.HasPrefix(pathOf(o), "rimworld-go/internal/") || o.Exported() || p.new.key(o) != k {
 			continue
 		}
-		parts := strings.Split(strings.TrimPrefix(k, gamePath+"."), ".")
+		ps, rank := parts(o), 3
 		switch {
-		case parts[0] == "Game" && len(parts) == 2:
-			base[0] = append(base[0], o)
-		case parts[0] == "mapState" && len(parts) == 2:
-			base[1] = append(base[1], o)
-		case len(parts) == 1:
-			base[2] = append(base[2], o)
-		default:
-			base[3] = append(base[3], o)
+		case len(ps) == 1:
+			rank = 2
+		case pathOf(o) == gamePath && len(ps) == 2 && ps[0] == "Game":
+			rank = 0
+		case pathOf(o) == gamePath && len(ps) == 2 && ps[0] == "mapState":
+			rank = 1
 		}
+		base[rank] = append(base[rank], o)
 	}
-	for rank := range 4 {
-		for _, o := range base[rank] {
+	for rank, list := range base {
+		for _, o := range list {
 			name := "S1"
 			switch rank {
 			case 0, 2:
@@ -84,24 +91,26 @@ func (p *port) portNames() {
 			case 1:
 				name += "Map" + title(o.Name())
 			case 3:
-				for _, s := range strings.Split(strings.TrimPrefix(p.new.key(o), gamePath+"."), ".") {
+				for _, s := range parts(o) {
 					name += title(s)
 				}
 			}
-			for seen[name] {
+			for seen[pathOf(o)+"."+name] {
 				name += [...]string{"OfGame", "OfMap", "Name", "Member"}[rank]
 			}
-			seen[name] = true
+			seen[pathOf(o)+"."+name] = true
 			p.names[o] = name
 		}
 	}
-	p.names[p.newGame.Scope().Lookup("mapState")] = "S1MapState"
-	p.names[p.new.byKey[gamePath+".Game.mapState"]] = "S1CurrentMap"
+	if m := p.newGame.Scope().Lookup("mapState"); m != nil {
+		p.names[m] = "S1MapState"
+		p.names[p.new.byKey[gamePath+".Game.mapState"]] = "S1CurrentMap"
+	}
 }
 
 // ownerOf is the type a member belongs to and the file its accessor goes to.
 func (p *port) ownerOf(o types.Object) (typ, name, file string) {
-	k := strings.Split(strings.TrimPrefix(p.new.key(o), gamePath+"."), ".")
+	k := strings.Split(strings.TrimPrefix(p.new.key(o), pathOf(o)+"."), ".")
 	typ = strings.Join(k[:len(k)-1], ".")
 	switch typ {
 	case "Game":
@@ -112,12 +121,32 @@ func (p *port) ownerOf(o types.Object) (typ, name, file string) {
 	return typ, p.names[o], "other"
 }
 
+// accessorOf is the accessor of a new name, nil if there can be none.
+func (p *port) accessorOf(k string) *accessor {
+	switch o := p.new.byKey[k].(type) {
+	case nil:
+		return nil
+	case *types.Var:
+		if o.IsField() {
+			return p.fieldAccessor(o)
+		}
+		return p.nameAccessor(o)
+	case *types.Func:
+		if receiver(o) != nil {
+			return p.methodAccessor(o)
+		}
+		return p.nameAccessor(o)
+	default:
+		return p.nameAccessor(o)
+	}
+}
+
 // fieldAccessor returns the core's own field: the value itself where that is
 // a word or a reference, a pointer where it is a struct or an array.
 func (p *port) fieldAccessor(f *types.Var) *accessor {
 	id := p.new.key(f)
 	typ, name, file := p.ownerOf(f)
-	return p.accessor(id, name, file, func(a *accessor) {
+	return p.accessor(id, pathOf(f), name, file, func(a *accessor) {
 		a.pointer = big(f.Type())
 		a.text = func(q *qualifier) string {
 			star, amp := "", ""
@@ -139,7 +168,7 @@ func big(t types.Type) bool {
 
 func (p *port) methodAccessor(f *types.Func) *accessor {
 	_, name, file := p.ownerOf(f)
-	return p.accessor(p.new.key(f), name, file, func(a *accessor) {
+	return p.accessor(p.new.key(f), pathOf(f), name, file, func(a *accessor) {
 		a.text = func(q *qualifier) string {
 			sig := f.Type().(*types.Signature)
 			return q.wrap(a.name, sig, sig.Recv().Type(), f.Name())
@@ -183,11 +212,11 @@ func (p *port) nameAccessor(o types.Object) *accessor {
 		}
 		return p.typeAlias(o, name)
 	case *types.Const:
-		return p.accessor(id, name, "other", func(a *accessor) {
+		return p.accessor(id, pathOf(o), name, "other", func(a *accessor) {
 			a.text = func(*qualifier) string { return "const " + a.name + " = " + o.Name() }
 		})
 	case *types.Var:
-		return p.accessor(id, name, "other", func(a *accessor) {
+		return p.accessor(id, pathOf(o), name, "other", func(a *accessor) {
 			a.pointer = big(o.Type())
 			a.text = func(q *qualifier) string {
 				star, amp := "", ""
@@ -202,7 +231,7 @@ func (p *port) nameAccessor(o types.Object) *accessor {
 		if sig.TypeParams().Len() > 0 {
 			return nil
 		}
-		return p.accessor(id, name, "other", func(a *accessor) {
+		return p.accessor(id, pathOf(o), name, "other", func(a *accessor) {
 			a.text = func(q *qualifier) string { return q.wrap(a.name, sig, nil, o.Name()) }
 		})
 	}
@@ -210,7 +239,7 @@ func (p *port) nameAccessor(o types.Object) *accessor {
 }
 
 func (p *port) typeAlias(o *types.TypeName, name string) *accessor {
-	return p.accessor(p.new.key(o), name, "other", func(a *accessor) {
+	return p.accessor(p.new.key(o), pathOf(o), name, "other", func(a *accessor) {
 		a.text = func(*qualifier) string { return "type " + a.name + " = " + o.Name() }
 	})
 }
@@ -222,7 +251,7 @@ func (p *port) constructor(t *types.TypeName, fields []string) *accessor {
 	for _, f := range fields {
 		name += title(f)
 	}
-	return p.accessor(id, name, "other", func(a *accessor) {
+	return p.accessor(id, pathOf(t), name, "other", func(a *accessor) {
 		a.pointer = true
 		a.text = func(q *qualifier) string {
 			var ps, set []string
@@ -238,27 +267,34 @@ func (p *port) constructor(t *types.TypeName, fields []string) *accessor {
 
 // setMap is the one write a reader may do: which map is current.
 func (p *port) setMap() *accessor {
-	return p.accessor(gamePath+".Game.mapState=", "S1SetMap", "game", func(a *accessor) {
+	return p.accessor(gamePath+".Game.mapState=", gamePath, "S1SetMap", "game", func(a *accessor) {
 		a.text = func(*qualifier) string { return "func " + a.name + "(v *Game, m *mapState) { v.mapState = m }" }
 	})
 }
 
-// portFiles renders the accessors, one file per owner, sorted by name.
-func (p *port) portFiles() map[string]string {
-	byFile := map[string][]*accessor{}
+type portFile struct{ pkg, text string }
+
+// portFiles renders the accessors, in package game one file per owner,
+// sorted by name.
+func (p *port) portFiles() map[string]portFile {
+	byFile := map[[2]string][]*accessor{}
 	for _, k := range sortedKeys(p.acc) {
 		a := p.acc[k]
-		byFile[a.file] = append(byFile[a.file], a)
+		byFile[[2]string{a.pkg, a.file}] = append(byFile[[2]string{a.pkg, a.file}], a)
 	}
-	out := map[string]string{}
-	for f, list := range byFile {
+	out := map[string]portFile{}
+	for k, list := range byFile {
 		sort.Slice(list, func(i, j int) bool { return list[i].name < list[j].name })
-		q := &qualifier{p: p, pkgs: map[string]bool{}}
+		q := &qualifier{p: p, in: k[0], pkgs: map[string]bool{}}
 		var body strings.Builder
 		for _, a := range list {
 			body.WriteString(a.text(q) + "\n\n")
 		}
-		out["s1_port_"+f+"_gen.go"] = p.file("game", q.pkgs, body.String())
+		name := "s1_port_gen.go"
+		if k[1] != "" {
+			name = "s1_port_" + k[1] + "_gen.go"
+		}
+		out[dirOf(k[0])+"/"+name] = portFile{k[0], p.file(p.new.t.meta[k[0]].Name, q.pkgs, body.String())}
 	}
 	return out
 }

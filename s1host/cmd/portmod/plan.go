@@ -19,7 +19,8 @@ type decl struct {
 	key   string
 	obj   types.Object
 	site  *declSite
-	recv  string // "Game" or "mapState" for a method that becomes a function
+	dest  string // import path it goes to
+	recv  string // the type of a method that becomes a function
 	name  string // its name in the new package
 	group string // the slice it belongs to, "shared" for several
 	// text is the rewritten source; pkgs are the import paths it names.
@@ -42,6 +43,7 @@ const (
 	typeOther  = "type differs"
 	valueOther = "value differs"
 	meaning    = "meaning differs"
+	unjudged   = "body differs"
 	write      = "writes core state"
 	unsupport  = "not expressible"
 	compiler   = "compiler"
@@ -54,12 +56,12 @@ type port struct {
 	old, new *index
 	oldGame  *pkg
 	newGame  *types.Package
-	decls    map[types.Object]*decl     // moved from package game
+	decls    map[types.Object]*decl     // moved one by one
 	groups   map[string]map[*decl]bool  // slice -> its closure
 	moved    map[string]string          // old import path -> new, for packages that move whole
 	hand     map[string]map[string]bool // names a target package already declares by hand
 	acc      map[string]*accessor       // generated accessors by name
-	taken    map[string]bool            // names package game declares outside the generated files
+	taken    map[string]bool            // "<path>.<name>" the core declares outside the generated files
 	used     map[types.Object]*external // same-name objects of the new tree that moved code uses
 	hooks    []issue
 	whole    []*decl // declarations of the packages that move whole
@@ -68,6 +70,9 @@ type port struct {
 	aliases  map[string]string
 	assigned map[types.Object]bool   // package variables of the old game that something sets
 	names    map[types.Object]string // accessor name of every unexported new name
+	same     map[[2]types.Object]bool
+	needed   map[string]string // accessors that hand-written files call -> the file
+	drop     map[string]bool   // old names that -clean leaves out
 }
 
 // external is one same-name object on the boundary.
@@ -86,12 +91,35 @@ func newPort(c *table, old, new *index) *port {
 		decls: map[types.Object]*decl{}, groups: map[string]map[*decl]bool{}, moved: map[string]string{},
 		hand: map[string]map[string]bool{}, acc: map[string]*accessor{}, taken: map[string]bool{},
 		used: map[types.Object]*external{}, resolved: map[types.Object]resolution{}, live: map[types.Object]*live{}}
-	for _, n := range p.newGame.Scope().Names() {
-		p.taken[n] = true
+	p.same, p.needed = map[[2]types.Object]bool{}, map[string]string{}
+	for path, q := range new.t.pkgs {
+		if q.own {
+			for _, n := range q.types.Scope().Names() {
+				p.taken[path+"."+n] = true
+			}
+		}
 	}
 	p.portNames()
 	return p
 }
+
+// brings: o, whose file is the core's, is named by the table as ours. A
+// member goes with its type.
+func (p *port) brings(o types.Object) bool {
+	k := p.old.key(o)
+	if p.old.decl[o] == nil || p.c.Leave[k] != "" || p.new.byKey[p.mapKey(o)] != nil || p.c.Objects[k].Call != "" {
+		return false
+	}
+	if r := receiver(o); r != nil {
+		if n := namedOf(r); n != nil && p.brings(n) {
+			return true
+		}
+	}
+	return anyMatch(p.c.bring, strings.TrimPrefix(shortKey(k), "application/game/"))
+}
+
+// single: o moves on its own and not with a whole package.
+func (p *port) single(o types.Object) bool { return pathOf(o) == gamePath || p.brings(o) }
 
 // goesTo is the package o moves to with its own package, "" if it does not.
 func (p *port) goesTo(o types.Object) string {
@@ -176,11 +204,17 @@ func (p *port) resolve(o types.Object) (types.Object, *issue) {
 	case k == "":
 		return o, nil // a member of an unnamed type
 	case n == nil:
+		if p.c.Below != "" && strings.HasPrefix(mk, p.c.Below+".") || strings.HasPrefix(mk, p.c.Target+".") {
+			return o, nil // written by hand in the package code goes to
+		}
 		bad = &issue{Kind: missing, Old: shortKey(k), Detail: p.hint(o, mk)}
 	default:
 		ok, ot, ov := shape(o, p.oldName)
 		if r := receiver(o); r != nil && receiver(n) == nil {
 			ot = strings.Replace(strings.Replace(ot, "func(", "func("+typeString(r, p.oldName)+", ", 1), ", )", ")", 1)
+		}
+		for from, to := range p.c.Types {
+			ot = strings.ReplaceAll(ot, from, to)
 		}
 		nk, nt, nv := shape(n, newName)
 		switch {
@@ -194,6 +228,10 @@ func (p *port) resolve(o types.Object) (types.Object, *issue) {
 	}
 	if note := p.c.Objects[k].Note; note != "" && n != nil {
 		bad = &issue{Kind: meaning, Old: shortKey(k), Detail: note}
+	}
+	if f, ok := o.(*types.Func); ok && bad == nil && n != nil && p.c.Judged != nil && p.c.Judged[k] == "" &&
+		!types.IsInterface(orEmpty(receiver(f))) && !p.sameBody(o, n) {
+		bad = &issue{Kind: unjudged, Old: shortKey(k), Detail: "read both and judge"}
 	}
 	p.resolved[o] = resolution{n, bad}
 	return n, bad
@@ -277,7 +315,7 @@ func (p *port) plan() error {
 		for len(queue) > 0 {
 			o := queue[0]
 			queue = queue[1:]
-			if o.Pkg().Path() != gamePath {
+			if !p.single(o) {
 				path := o.Pkg().Path()
 				if !seenPkg[path] {
 					seenPkg[path] = true
@@ -296,9 +334,9 @@ func (p *port) plan() error {
 				continue
 			}
 			set[d] = true
-			queue = append(queue, p.follow(p.oldGame, d.site.node, p.live[o])...)
+			queue = append(queue, p.follow(d.site.p, d.site.node, p.live[o])...)
 			if d.wholeGroup() {
-				queue = append(queue, p.follow(p.oldGame, d.site.gen, nil)...)
+				queue = append(queue, p.follow(d.site.p, d.site.gen, nil)...)
 			}
 			if tn, ok := o.(*types.TypeName); ok && !tn.IsAlias() {
 				if n, ok := tn.Type().(*types.Named); ok {
@@ -393,12 +431,13 @@ func (p *port) add(o types.Object) *decl {
 		return d
 	}
 	s := p.old.decl[o]
-	d := &decl{key: p.old.key(o), obj: o, site: s, name: o.Name()}
-	if f, ok := o.(*types.Func); ok {
-		if r := f.Type().(*types.Signature).Recv(); r != nil {
-			if n := namedOf(r.Type()); n != nil && (n.Name() == "Game" || n.Name() == "mapState") {
-				d.recv = n.Name()
-			}
+	d := &decl{key: p.old.key(o), obj: o, site: s, name: o.Name(), dest: p.c.Target}
+	if pathOf(o) != gamePath {
+		d.dest = p.c.Below
+	}
+	if r := receiver(o); r != nil {
+		if n := namedOf(r); n != nil && !p.typeMoves(n) {
+			d.recv = n.Name()
 		}
 	}
 	p.decls[o] = d
@@ -416,6 +455,14 @@ func (p *port) add(o types.Object) *decl {
 		}
 	}
 	return d
+}
+
+// typeMoves: the type n leaves the core, and its methods stay methods.
+func (p *port) typeMoves(n *types.TypeName) bool {
+	if pathOf(n) == gamePath {
+		return p.decls[n] != nil || p.follows(n)
+	}
+	return p.brings(n)
 }
 
 // wholeGroup: a const block whose values depend on their place in it.
@@ -467,7 +514,7 @@ func (p *port) follow(q *pkg, n ast.Node, l *live) []types.Object {
 		}
 		o = origin(o)
 		if o.Pkg().Path() != gamePath {
-			if p.inFiles(o) {
+			if p.inFiles(o) || p.brings(o) {
 				out = append(out, o)
 			}
 			return true
@@ -492,8 +539,11 @@ func calleeIdent(c *ast.CallExpr) *ast.Ident {
 
 func (p *port) follows(o types.Object) bool {
 	k := p.old.key(o)
-	if p.c.Leave[k] != "" || p.c.Objects[k].To != "" || p.isHook(o) || p.new.byKey[p.mapKey(o)] != nil {
+	if p.c.Leave[k] != "" || p.c.Objects[k].To != "" || p.c.Objects[k].Call != "" || p.isHook(o) || p.new.byKey[p.mapKey(o)] != nil {
 		return false
+	}
+	if p.brings(o) {
+		return true
 	}
 	if f, ok := o.(*types.Func); ok {
 		if r := f.Type().(*types.Signature).Recv(); r != nil {
@@ -517,16 +567,29 @@ func (p *port) nameDecls() {
 	all := p.sorted()
 	byName := map[string][]*decl{}
 	for _, d := range all {
-		if f, ok := d.obj.(*types.Func); ok && d.recv == "" && f.Type().(*types.Signature).Recv() != nil {
+		if _, ok := d.obj.(*types.Func); ok && d.recv == "" && receiver(d.obj) != nil {
 			continue
 		}
-		byName[d.name] = append(byName[d.name], d)
+		if d.recv != "" && d.recv != "Game" && d.recv != "mapState" {
+			d.name = strings.ToLower(d.recv[:1]) + d.recv[1:] + title(d.name)
+		}
+		if _, ok := d.obj.(*types.Func); ok && d.dest == p.c.Below {
+			d.name = title(d.name)
+		}
+		byName[d.dest+"."+d.name] = append(byName[d.dest+"."+d.name], d)
 	}
 	for _, n := range sortedKeys(byName) {
 		if len(byName[n]) > 1 {
 			for _, d := range byName[n] {
-				if d.recv != "" {
-					d.name = map[string]string{"Game": "game", "mapState": "map"}[d.recv] + title(n)
+				switch {
+				case d.dest == p.c.Below:
+					if _, ok := d.obj.(*types.Func); ok {
+						d.name = title(path.Base(pathOf(d.obj))) + d.name
+					}
+				case d.recv == "Game":
+					d.name = "game" + title(d.name)
+				case d.recv == "mapState":
+					d.name = "map" + title(d.name)
 				}
 			}
 		}
@@ -573,8 +636,11 @@ func (p *port) sorted() []*decl {
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
+		if a.site.p != b.site.p {
+			return a.site.p.path < b.site.p.path
+		}
 		if a.site.file != b.site.file {
-			return p.oldGame.names[a.site.file] < p.oldGame.names[b.site.file]
+			return a.site.p.names[a.site.file] < b.site.p.names[b.site.file]
 		}
 		return a.site.node.Pos() < b.site.node.Pos()
 	})

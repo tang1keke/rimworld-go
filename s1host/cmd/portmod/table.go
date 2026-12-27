@@ -48,11 +48,23 @@ type table struct {
 	Packages map[string]packageRule `json:"packages"`
 	Objects  map[string]objectRule  `json:"objects"`
 	Leave    map[string]string      `json:"leave"` // old object -> why it never moves
+	// Bring are patterns of old objects, in any package, that move although
+	// their file is the core's: ours alone, and only read. Those of package
+	// game go to Target, the others to Below, which imports no package game.
+	Bring []string `json:"bring"`
+	Below string   `json:"below"`
+	// Types spells an old type the way the new tree does: "*<path>.Set" -> "map[[2]int]bool".
+	Types map[string]string `json:"types"`
+	// Judged says, per old function whose body differs, what was decided by
+	// reading both: "same", "core" or "host", and why. Without a verdict a
+	// use of it stays on the list.
+	Judged map[string]string `json:"judged"`
 	// Split names functions that are moved once per value of a parameter.
 	Split       map[string]string `json:"split"`       // old function -> parameter
 	SplitConsts string            `json:"splitConsts"` // "<package path>.<Prefix>" of the parameter's constants
 	Groups      []group           `json:"groups"`
 	host, hks   []*regexp.Regexp
+	bring       []*regexp.Regexp
 }
 
 func readTable(path string) (*table, error) {
@@ -86,6 +98,9 @@ func parseTable(b []byte) (*table, error) {
 	if c.hks, err = compile(c.Hooks); err != nil {
 		return nil, err
 	}
+	if c.bring, err = compile(c.Bring); err != nil {
+		return nil, err
+	}
 	for k, r := range c.Packages {
 		if r.files, err = compile(r.Files); err != nil {
 			return nil, err
@@ -100,27 +115,35 @@ func parseTable(b []byte) (*table, error) {
 		objects[fullKey(k)] = v
 	}
 	c.Objects = objects
-	leave := map[string]string{}
-	for k, v := range c.Leave {
-		leave[fullKey(k)] = v
-	}
-	c.Leave = leave
-	split := map[string]string{}
-	for k, v := range c.Split {
-		split[fullKey(k)] = v
-	}
-	c.Split = split
+	c.Leave, c.Split, c.Judged = fullKeys(c.Leave), fullKeys(c.Split), fullKeys(c.Judged)
 	if !isOwn(c.Target) {
 		return nil, fmt.Errorf("target %q is not a package of the game", c.Target)
 	}
 	return c, nil
 }
 
+// fullKey undoes shortKey.
 func fullKey(k string) string {
-	if strings.Contains(k, "/") {
+	switch {
+	case isOwn(k):
 		return k
+	case strings.HasPrefix(k, "application/") || strings.HasPrefix(k, "domain/") || strings.HasPrefix(k, "platform/") || strings.HasPrefix(k, "adapters/"):
+		return "rimworld-go/internal/" + k
+	case strings.Contains(k, "/"):
+		return gamePath + "/" + k
 	}
 	return gamePath + "." + k
+}
+
+func fullKeys(m map[string]string) map[string]string {
+	if m == nil {
+		return nil
+	}
+	out := make(map[string]string, len(m))
+	for k, v := range m {
+		out[fullKey(k)] = v
+	}
+	return out
 }
 
 func shortKey(k string) string {

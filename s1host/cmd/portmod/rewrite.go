@@ -37,6 +37,7 @@ type writer struct {
 	ended map[types.Object]bool
 	skip  map[ast.Node]bool // specs that are written by hand already
 	live  *live             // set for one variant of a split function
+	quiet bool              // only looking: a removed hook is not listed
 }
 
 func (p *port) writer(q *pkg, file int, user, home string) *writer {
@@ -168,6 +169,9 @@ func (w *writer) callee(c *ast.CallExpr) types.Object {
 }
 
 func (w *writer) dropped(at token.Pos, o types.Object) {
+	if w.quiet {
+		return
+	}
 	pos := w.p.old.t.fset.Position(at)
 	w.p.hooks = append(w.p.hooks, issue{Kind: "hook removed", Old: shortKey(w.p.old.key(o)), Detail: w.user,
 		Pos: fmt.Sprintf("%s:%d", shortFile(pos.Filename), pos.Line)})
@@ -292,9 +296,9 @@ func (w *writer) reaches(e ast.Expr) bool {
 	return false
 }
 
-// port: o is an unexported member or name of package game that stays there.
+// port: o is an unexported member or name of a core package that stays there.
 func (w *writer) port(o types.Object) bool {
-	return o.Pkg() != nil && o.Pkg().Path() == gamePath && !o.Exported() && !w.moves(o)
+	return isOwn(pathOf(o)) && !o.Exported() && !w.moves(o) && w.p.old.key(o) != ""
 }
 
 // moves: o's declaration moves (a member moves with its type).
@@ -305,7 +309,7 @@ func (w *writer) moves(o types.Object) bool {
 	if w.p.goesTo(o) != "" {
 		return true
 	}
-	return o.Pkg().Path() == gamePath && w.p.movesWith(o)
+	return isOwn(pathOf(o)) && w.p.movesWith(o)
 }
 
 func (p *port) movesWith(o types.Object) bool {
@@ -317,12 +321,13 @@ func (p *port) movesWith(o types.Object) bool {
 	if k == "" {
 		return o.Pkg() != nil && o.Parent() != o.Pkg().Scope() // local, or a member of an unnamed type
 	}
-	rest := strings.TrimPrefix(k, gamePath+".")
+	path := pathOf(o)
+	rest := strings.TrimPrefix(k, path+".")
 	t, _, member := strings.Cut(rest, ".")
 	if !member {
 		return false
 	}
-	tn := p.old.byKey[gamePath+"."+t]
+	tn := p.old.byKey[path+"."+t]
 	return tn != nil && p.decls[tn] != nil
 }
 
@@ -402,12 +407,29 @@ func (w *writer) findPlace(e ast.Expr) (text string, ptr bool) {
 		return "", false
 	}
 	f, ok := sel.Obj().(*types.Var)
-	if !ok || !w.port(f) {
+	if !ok || !isOwn(pathOf(f)) || w.moves(f) || w.p.old.key(f) == "" {
 		return "", false
 	}
+	if t := w.p.c.Objects[w.p.old.key(f)].Call; t != "" {
+		return w.fill(t, s.X, nil), false
+	}
 	n, bad := w.p.resolve(f)
+	if n != nil && n.Exported() {
+		if f.Exported() && n.Name() == f.Name() {
+			return "", false // plainField writes it
+		}
+		note := ""
+		if bad != nil {
+			note = w.list(s.Sel.Pos(), *bad)
+		}
+		w.use(f, n)
+		return w.operand(s.X) + "." + n.Name() + note, false
+	}
 	if bad != nil && bad.Kind != meaning {
 		return w.inner(s) + w.list(s.Sel.Pos(), *bad), false
+	}
+	if n == nil {
+		return "", false
 	}
 	note := ""
 	if bad != nil {
@@ -420,7 +442,7 @@ func (w *writer) findPlace(e ast.Expr) (text string, ptr bool) {
 	w.use(f, n)
 	a := w.p.fieldAccessor(n.(*types.Var))
 	a.use(w.user)
-	return w.game(a.name) + "(" + recv + ")" + note, a.pointer
+	return w.core(a) + "(" + recv + ")" + note, a.pointer
 }
 
 // inner is a selector left as it was, with its operand rewritten.
@@ -444,7 +466,7 @@ func (w *writer) walk(x ast.Expr, sel *types.Selection, n int) (string, types.Ty
 			}
 			a := w.p.fieldAccessor(nf.(*types.Var))
 			a.use(w.user)
-			at = w.game(a.name) + "(" + at + ")"
+			at = w.core(a) + "(" + at + ")"
 			ok = a.pointer || isPointer(f.Type())
 		case isPointer(f.Type()):
 			at, ok = strings.TrimPrefix(at, "&")+"."+f.Name(), true
@@ -458,6 +480,9 @@ func (w *writer) walk(x ast.Expr, sel *types.Selection, n int) (string, types.Ty
 
 func (w *writer) use(old, new types.Object) {
 	old = origin(old)
+	if old == new {
+		return
+	}
 	x := w.p.used[old]
 	if x == nil {
 		x = &external{old: old, new: new, users: map[string]bool{}}
@@ -470,6 +495,12 @@ func (w *writer) use(old, new types.Object) {
 func (w *writer) game(name string) string {
 	w.pkgs[gamePath] = true
 	return w.p.alias(gamePath) + "." + name
+}
+
+// core is the text of an accessor's name.
+func (w *writer) core(a *accessor) string {
+	w.pkgs[a.pkg] = true
+	return w.p.alias(a.pkg) + "." + a.name
 }
 
 func (w *writer) ident(id *ast.Ident) string {
@@ -535,7 +566,7 @@ func (w *writer) top(id *ast.Ident, o types.Object) string {
 		if _, ok := o.(*types.Func); ok {
 			name = d.name
 		}
-		return qualify(w.p.c.Target, name)
+		return qualify(d.dest, name)
 	}
 	path := pathOf(o)
 	if !isOwn(path) {
@@ -546,6 +577,9 @@ func (w *writer) top(id *ast.Ident, o types.Object) string {
 	}
 	if w.p.old.key(o) == gamePath+".mapState" {
 		return qualify(gamePath, w.mapState())
+	}
+	if mk := w.p.mapKey(o); strings.HasPrefix(mk, w.p.c.Target+".") {
+		return qualify(w.p.c.Target, mk[len(w.p.c.Target)+1:])
 	}
 	n, bad := w.p.resolve(o)
 	if n == nil {
@@ -566,15 +600,12 @@ func (w *writer) top(id *ast.Ident, o types.Object) string {
 	if n.Exported() {
 		return qualify(pathOf(n), n.Name()) + note
 	}
-	if pathOf(n) != gamePath {
-		return qualify(pathOf(n), n.Name()) + w.list(id.Pos(), w.closed(n))
-	}
 	a := w.p.nameAccessor(n)
 	if a == nil {
-		return qualify(gamePath, n.Name()) + w.list(id.Pos(), issue{Kind: unsupport, Old: shortKey(w.p.new.key(n)), Detail: "generic"})
+		return qualify(pathOf(n), n.Name()) + w.list(id.Pos(), issue{Kind: unsupport, Old: shortKey(w.p.new.key(n)), Detail: "generic"})
 	}
 	a.use(w.user)
-	s := qualify(gamePath, a.name) + note
+	s := qualify(a.pkg, a.name) + note
 	if v, ok := n.(*types.Var); ok && !v.IsField() {
 		if s += "()"; a.pointer {
 			s = "(*" + s + ")"
@@ -647,15 +678,7 @@ func (w *writer) plainField(e *ast.SelectorExpr, sel *types.Selection) string {
 	if bad != nil {
 		return s + w.list(e.Sel.Pos(), *bad)
 	}
-	if !n.Exported() {
-		return s + w.list(e.Sel.Pos(), w.closed(n))
-	}
 	return s
-}
-
-// closed: only package game gets accessors.
-func (w *writer) closed(n types.Object) issue {
-	return issue{Kind: unsupport, Old: shortKey(w.p.new.key(n)), Detail: "not exported and not in package game"}
 }
 
 // method resolves the method a selector names. With as set, fn is a function
@@ -671,9 +694,14 @@ func (w *writer) method(e *ast.SelectorExpr, sel *types.Selection, f *types.Func
 			note = w.list(e.Pos(), issue{Kind: unsupport, Old: shortKey(d.key), Detail: "receiver has no address"})
 		}
 		name := d.name
-		if w.p.c.Target != w.home {
-			w.pkgs[w.p.c.Target] = true
-			if name = w.p.alias(w.p.c.Target) + "." + name; !ast.IsExported(d.name) {
+		if _, byPointer := o.(*types.Func).Type().(*types.Signature).Recv().Type().(*types.Pointer); !byPointer {
+			if note = ""; ok {
+				at = strings.TrimPrefix("*"+at, "*&")
+			}
+		}
+		if d.dest != w.home {
+			w.pkgs[d.dest] = true
+			if name = w.p.alias(d.dest) + "." + name; !ast.IsExported(d.name) {
 				note = w.list(e.Pos(), issue{Kind: unsupport, Old: shortKey(d.key), Detail: "another package calls it and it is not exported"})
 			}
 		}
@@ -699,13 +727,10 @@ func (w *writer) method(e *ast.SelectorExpr, sel *types.Selection, f *types.Func
 		s := w.operand(e.X) + "." + n.Name()
 		return s, "", note, false
 	}
-	if pathOf(n) != gamePath {
-		return w.inner(e), "", note + w.list(e.Sel.Pos(), w.closed(n)), false
-	}
 	if types.IsInterface(sel.Recv()) {
 		a := w.p.methodAccessor(n.(*types.Func))
 		a.use(w.user)
-		return w.game(a.name), w.expr(e.X), note, true
+		return w.core(a), w.expr(e.X), note, true
 	}
 	at, t, ok := w.walk(e.X, sel, len(sel.Index())-1)
 	_, byPointer := f.Type().(*types.Signature).Recv().Type().(*types.Pointer)
@@ -718,7 +743,7 @@ func (w *writer) method(e *ast.SelectorExpr, sel *types.Selection, f *types.Func
 	}
 	a := w.p.methodAccessor(n.(*types.Func))
 	a.use(w.user)
-	return w.game(a.name), at, note, true
+	return w.core(a), at, note, true
 }
 
 func (w *writer) call(c *ast.CallExpr) string {
@@ -766,15 +791,33 @@ var inTemplate = regexp.MustCompile(`\$r|\$\d+|\{[^}]+\}`)
 
 // template writes a call the way the table says.
 func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string {
-	s := inTemplate.ReplaceAllStringFunc(r.Call, func(m string) string {
+	var recv ast.Expr
+	if e, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok {
+		recv = e.X
+	}
+	s := w.fill(r.Call, recv, c.Args)
+	if r.Note != "" {
+		s += w.list(c.Pos(), issue{Kind: meaning, Old: shortKey(w.p.old.key(o)), Detail: r.Note})
+	}
+	return s
+}
+
+// fill puts a receiver and arguments into a template.
+func (w *writer) fill(text string, recv ast.Expr, args []ast.Expr) string {
+	return inTemplate.ReplaceAllStringFunc(text, func(m string) string {
 		switch {
 		case m == "$r":
-			if e, ok := ast.Unparen(c.Fun).(*ast.SelectorExpr); ok {
-				return w.operand(e.X)
+			if recv != nil {
+				return w.operand(recv)
 			}
 		case m[0] == '$':
-			if i, _ := strconv.Atoi(m[1:]); i > 0 && i <= len(c.Args) {
-				return w.expr(c.Args[i-1])
+			if i, _ := strconv.Atoi(m[1:]); i > 0 && i <= len(args) {
+				return w.expr(args[i-1])
+			}
+		case strings.HasPrefix(m, "{@"):
+			if a := w.p.accessorOf(fullKey(m[2 : len(m)-1])); a != nil {
+				a.use(w.user)
+				return w.core(a)
 			}
 		case m[0] == '{':
 			w.pkgs[m[1:len(m)-1]] = true
@@ -782,10 +825,6 @@ func (w *writer) template(c *ast.CallExpr, o types.Object, r objectRule) string 
 		}
 		return m
 	})
-	if r.Note != "" {
-		s += w.list(c.Pos(), issue{Kind: meaning, Old: shortKey(w.p.old.key(o)), Detail: r.Note})
-	}
-	return s
 }
 
 // literal is a composite literal. One of an unexported core type goes through
@@ -828,7 +867,7 @@ func (w *writer) literal(c *ast.CompositeLit, address bool) string {
 	w.use(tn, n)
 	a := w.p.constructor(n.(*types.TypeName), fields)
 	a.use(w.user)
-	s := w.game(a.name) + "(" + strings.Join(values, ", ") + ")"
+	s := w.core(a) + "(" + strings.Join(values, ", ") + ")"
 	if address {
 		return s
 	}

@@ -562,3 +562,69 @@ func TestSetAsideLeavesTheTreeAsItWas(t *testing.T) {
 		t.Errorf("not restored: %v", err)
 	}
 }
+
+const ruleFile = "internal/domain/rule/rule.go"
+
+func TestBringMovesOursOutOfAnyPackage(t *testing.T) {
+	t.Parallel()
+	core := "package rule\n\ntype Book struct{ rows []int }\n\nfunc (b *Book) Len() int { return len(b.rows) }\n"
+	p, files := runFixture(t, tableFor(`"below": "rimworld-go/api/view", "bring": ["^domain/rule\\.Book\\.First$", "^Game\\.ours$"], `, "Game.BehaviorA"), map[string]string{
+		ruleFile:                             core + "\nfunc (b *Book) First() int { return b.rows[0] + b.Len() }\n",
+		"internal/application/game/other.go": "package game\n\nfunc (g *Game) ours() int { return 1 }\nfunc (g *Game) theirs() int { return 2 }\n",
+		reader:                               "package game\n\nimport \"rimworld-go/internal/domain/rule\"\n\nfunc (g *Game) BehaviorA(b *rule.Book) int { return b.First() + g.ours() + g.theirs() }\n",
+	}, map[string]string{ruleFile: core})
+	wantText(t, facet(files), "view.BookFirst(b) + ours(g) + g.theirs /* portmod: name missing")
+	wantText(t, files["s1host/api/view/one_gen.go"].text, "func BookFirst(b *rule.Book) int { return rule.S1BookRows(b)[0] + b.Len() }")
+	wantText(t, files["internal/domain/rule/s1_port_gen.go"].text, "func S1BookRows(v *Book) []int { return v.rows }")
+	if n := len(p.all()); n != 1 {
+		t.Fatalf("%d open points: %+v", n, p.all())
+	}
+}
+
+func TestAnotherBodyNeedsAVerdict(t *testing.T) {
+	t.Parallel()
+	old := map[string]string{reader: "package game\n\nfunc (g *Game) BehaviorA(x int) bool { return leftFound(g.free(x)) }\n"}
+	now := map[string]string{gameFile: strings.Replace(coreGame, "return x > 0", "return x >= 0", 1)}
+	p, _ := runFixture(t, tableFor(`"judged": {"Game.free": "same"}, `, "Game.BehaviorA"), old, now)
+	wantIssue(t, p, unjudged, "leftFound")
+	p, _ = runFixture(t, tableFor(`"judged": {"leftFound": "core: zero counts"}, `, "Game.BehaviorA"), old, now)
+	wantClean(t, p)
+}
+
+func TestTemplatesForFieldsAndAccessors(t *testing.T) {
+	t.Parallel()
+	p, files := runFixture(t, tableFor(`"objects": {"Game.gone": {"call": "false"}, "mapState.old": {"call": "{@mapState.at}($r, $1, 0)"}}, `, "Game.BehaviorA"), map[string]string{
+		gameFile: strings.Replace(coreGame, "limits [3]int", "limits [3]int\n\tgone bool", 1) + "\nfunc (m *mapState) old(x int) (int, bool) { return m.at(x, 0) }\n",
+		reader:   "package game\n\nfunc (g *Game) BehaviorA(x int) (int, bool) {\n\tif g.gone {\n\t\treturn 0, false\n\t}\n\treturn g.mapState.old(x)\n}\n",
+	}, nil)
+	wantClean(t, p)
+	wantText(t, facet(files), "if false {", "return game.S1MapAt(game.S1CurrentMap(g), x, 0)")
+}
+
+func TestCleanOnlyLeavesOutWhatIsOpenAndItsUsers(t *testing.T) {
+	t.Parallel()
+	c, err := parseTable([]byte(tableFor("", "Game.BehaviorA", "Game.BehaviorB")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := baseTree()
+	a[gameFile] = strings.Replace(coreGame, "limits [3]int", "limits [3]int\n\tgone bool", 1)
+	a[reader] = "package game\n\nfunc (g *Game) BehaviorA() bool { return g.behaviorOpen() }\nfunc (g *Game) behaviorOpen() bool { return g.gone }\nfunc (g *Game) BehaviorB() int { return g.free(1) }\n"
+	p := newPort(c, writeTree(t, a), writeTree(t, baseTree()))
+	if err := p.plan(); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	files, err := p.generate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.checkFiles(dir, files); err != nil {
+		t.Fatal(err)
+	}
+	if files, err = p.cleanOnly(dir); err != nil {
+		t.Fatal(err)
+	}
+	wantText(t, facet(files), "func BehaviorB(")
+	wantNone(t, facet(files), "BehaviorA", "behaviorOpen", "portmod: ")
+}

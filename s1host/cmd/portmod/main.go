@@ -24,8 +24,10 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"go/types"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -41,14 +43,15 @@ func main() {
 	tab := flag.String("table", "table.json", "rename table and slices")
 	report := flag.String("report", "", "where the report goes (default: standard output)")
 	doWrite := flag.Bool("write", false, "write the generated files into the new tree")
+	clean := flag.Bool("clean", false, "with -write: only declarations without an open point, and what they use")
 	flag.Parse()
-	if err := run(*oldDir, *newDir, *tab, *report, *doWrite, flag.Args()); err != nil {
+	if err := run(*oldDir, *newDir, *tab, *report, *doWrite, *clean, flag.Args()); err != nil {
 		fmt.Fprintln(os.Stderr, "portmod:", err)
 		os.Exit(1)
 	}
 }
 
-func run(oldDir, newDir, tab, report string, doWrite bool, slicesWanted []string) error {
+func run(oldDir, newDir, tab, report string, doWrite, clean bool, slicesWanted []string) error {
 	c, err := readTable(tab)
 	if err != nil {
 		return err
@@ -97,6 +100,11 @@ func run(oldDir, newDir, tab, report string, doWrite bool, slicesWanted []string
 	if !doWrite {
 		return nil
 	}
+	if clean {
+		if files, err = p.cleanOnly(newDir); err != nil {
+			return err
+		}
+	}
 	if err := oldGen.remove(); err != nil {
 		return err
 	}
@@ -112,6 +120,110 @@ func run(oldDir, newDir, tab, report string, doWrite bool, slicesWanted []string
 	return nil
 }
 
+// cleanOnly generates again without the declarations that have an open point
+// and those that use them, until what is left has none.
+func (p *port) cleanOnly(newDir string) (map[string]*written, error) {
+	p.drop = map[string]bool{}
+	for {
+		all := append(p.sorted(), p.whole...)
+		before := len(p.drop)
+		for grew := true; grew; {
+			grew = false
+			for _, d := range all {
+				if !p.drop[d.key] && !p.byHand(d) && (len(d.issues) > 0 || p.usesDropped(d)) {
+					for _, k := range d.keys() {
+						p.drop[k] = true
+					}
+					grew = true
+				}
+			}
+		}
+		if len(p.drop) == before && before > 0 {
+			break
+		}
+		p.acc, p.used, p.hooks, p.whole = map[string]*accessor{}, map[types.Object]*external{}, nil, nil
+		for _, d := range all {
+			d.issues, d.written, d.open = nil, 0, 0
+		}
+		files, err := p.generate()
+		if err != nil {
+			return nil, err
+		}
+		if err := p.checkFiles(newDir, files); err != nil {
+			return nil, err
+		}
+		open := false
+		for _, d := range append(p.sorted(), p.whole...) {
+			open = open || !p.drop[d.key] && len(d.issues) > 0
+		}
+		if !open {
+			for name, f := range files {
+				if f.empty {
+					delete(files, name)
+				}
+			}
+			return files, nil
+		}
+	}
+	return nil, fmt.Errorf("an open point stays that belongs to no declaration")
+}
+
+// keys are the old names d declares.
+func (d *decl) keys() []string {
+	out := []string{d.key}
+	g := d.site.gen
+	if n, ok := d.site.node.(*ast.GenDecl); ok {
+		g = n
+	} else if v, ok := d.site.node.(*ast.ValueSpec); ok && !d.wholeGroup() {
+		g = &ast.GenDecl{Specs: []ast.Spec{v}}
+	} else if !d.wholeGroup() {
+		return out
+	}
+	for _, s := range g.Specs {
+		for _, n := range specNames(s) {
+			out = append(out, d.site.p.path+"."+n)
+		}
+	}
+	return out
+}
+
+func (p *port) usesDropped(d *decl) bool {
+	dropped := func(o types.Object) bool {
+		k := p.old.key(o)
+		for path := pathOf(o); len(k) > len(path) && path != ""; {
+			if p.drop[k] {
+				return true
+			}
+			i := strings.LastIndex(k, ".")
+			if i <= len(path) {
+				return false
+			}
+			k = k[:i]
+		}
+		return false
+	}
+	l := p.live[d.obj]
+	node := d.site.node
+	if d.wholeGroup() {
+		node = d.site.gen
+	}
+	for _, o := range p.follow(d.site.p, node, l) {
+		if dropped(o) {
+			return true
+		}
+	}
+	found := false
+	l.inspect(node, func(n ast.Node) bool {
+		if id, ok := n.(*ast.Ident); ok {
+			if o := d.site.p.info.Uses[id]; o != nil && isOwn(pathOf(o)) && dropped(o) {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
+}
+
 // aside holds the files of an earlier run, hidden while the new tree loads,
 // so that the result does not depend on them.
 type aside struct{ files []string }
@@ -120,7 +232,7 @@ const hiddenSuffix = ".portmod-aside"
 
 func setAside(newDir string) (*aside, error) {
 	a := &aside{}
-	for _, root := range []string{"internal/application/game", "s1host/api"} {
+	for _, root := range []string{"internal", "s1host/api"} {
 		err := filepath.WalkDir(filepath.Join(newDir, root), func(path string, d os.DirEntry, err error) error {
 			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
 				return err
@@ -172,6 +284,9 @@ func dirOf(path string) string {
 // readHand finds what is already written by hand in the packages code goes to.
 func (p *port) readHand(newDir string) error {
 	targets := []string{p.c.Target}
+	if p.c.Below != "" {
+		targets = append(targets, p.c.Below)
+	}
 	for _, k := range sortedKeys(p.moved) {
 		targets = append(targets, p.moved[k])
 	}
@@ -187,6 +302,7 @@ func (p *port) readHand(newDir string) error {
 			if err != nil {
 				return err
 			}
+			p.needs(f, n)
 			for _, d := range f.Decls {
 				for _, k := range declNames(d) {
 					found[k] = true
@@ -195,6 +311,29 @@ func (p *port) readHand(newDir string) error {
 		}
 	}
 	return nil
+}
+
+// needs notes the accessors that a hand-written file calls.
+func (p *port) needs(f *ast.File, name string) {
+	paths := map[string]string{}
+	for _, s := range f.Imports {
+		k := strings.Trim(s.Path.Value, `"`)
+		if s.Name != nil {
+			paths[s.Name.Name] = k
+		} else {
+			paths[path.Base(k)] = k
+		}
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		e, ok := n.(*ast.SelectorExpr)
+		if !ok || !strings.HasPrefix(e.Sel.Name, "S1") {
+			return true
+		}
+		if id := firstIdent(e.X); id != nil && isOwn(paths[id.Name]) {
+			p.needed[paths[id.Name]+"."+e.Sel.Name] = filepath.Base(name)
+		}
+		return true
+	})
 }
 
 // handFiles are the package's files that no run has written.
@@ -265,7 +404,7 @@ func (d *decl) handName() string {
 }
 
 func (p *port) byHand(d *decl) bool {
-	return d.obj != nil && p.hand[p.c.Target][d.handName()]
+	return d.obj != nil && p.hand[d.dest][d.handName()]
 }
 
 // written is one generated file and the declaration behind each of its lines.
@@ -274,16 +413,17 @@ type written struct {
 	pkg     string
 	imports []string
 	owners  []*decl // by line, nil outside a declaration
+	empty   bool    // it declares nothing
 }
 
 // file puts the parts of a Go file together.
 func (p *port) file(pkgName string, pkgs map[string]bool, body string) string {
 	maps.DeleteFunc(pkgs, func(k string, _ bool) bool {
 		// A package the new tree does not have: every use of it is marked.
-		return p.new.t.meta[k] == nil && isOwn(k) && k != p.c.Target && !slices.Contains(slices.Collect(maps.Values(p.moved)), k)
+		return p.new.t.meta[k] == nil && isOwn(k) && k != p.c.Target && k != p.c.Below && !slices.Contains(slices.Collect(maps.Values(p.moved)), k)
 	})
 	var b strings.Builder
-	b.WriteString(header + "\n// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Arthur Rodrigues Xavier da Silva\n\npackage " + pkgName + "\n\n")
+	b.WriteString("// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Arthur Rodrigues Xavier da Silva\n\n" + header + "\npackage " + pkgName + "\n\n")
 	if len(pkgs) > 0 {
 		b.WriteString("import (\n")
 		for _, own := range []bool{false, true} {
@@ -309,13 +449,12 @@ func (p *port) file(pkgName string, pkgs map[string]bool, body string) string {
 // whole, and the accessors.
 func (p *port) generate() (map[string]*written, error) {
 	out := map[string]*written{}
-	targetName := p.c.Target[strings.LastIndex(p.c.Target, "/")+1:]
 	byGroup := map[string][]*decl{}
 	for _, d := range p.sorted() {
-		if p.byHand(d) {
+		if p.byHand(d) || p.drop[d.key] {
 			continue
 		}
-		w := p.writer(d.site.p, d.site.file, d.key, p.c.Target)
+		w := p.writer(d.site.p, d.site.file, d.key, d.dest)
 		w.live = p.live[d.obj]
 		d.text = w.declText(d)
 		d.pkgs, d.issues = w.pkgs, w.out
@@ -323,9 +462,10 @@ func (p *port) generate() (map[string]*written, error) {
 		if d.wholeGroup() {
 			d.lines = lineCount(p.old.t.fset, d.site.gen)
 		}
-		byGroup[d.group] = append(byGroup[d.group], d)
+		byGroup[d.dest+" "+d.group] = append(byGroup[d.dest+" "+d.group], d)
 	}
 	for _, g := range sortedKeys(byGroup) {
+		dest, name, _ := strings.Cut(g, " ")
 		pkgs := map[string]bool{}
 		var body strings.Builder
 		for _, d := range byGroup[g] {
@@ -334,23 +474,39 @@ func (p *port) generate() (map[string]*written, error) {
 			}
 			body.WriteString(d.text + "\n\n")
 		}
-		f, err := p.finish(p.c.Target, p.file(targetName, pkgs, body.String()), byGroup[g])
+		f, err := p.finish(dest, p.file(path.Base(dest), pkgs, body.String()), byGroup[g])
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", g, err)
 		}
-		out[dirOf(p.c.Target)+"/"+g+"_gen.go"] = f
+		out[dirOf(dest)+"/"+name+"_gen.go"] = f
 	}
-	for _, path := range sortedKeys(p.moved) {
-		if err := p.movePackage(path, out); err != nil {
+	for _, old := range sortedKeys(p.moved) {
+		if err := p.movePackage(old, out); err != nil {
 			return nil, err
 		}
 	}
-	for name, text := range p.portFiles() {
-		f, err := p.finish(gamePath, text, nil)
+	byName := map[string]types.Object{}
+	for o, n := range p.names {
+		byName[pathOf(o)+"."+n] = o
+	}
+	for _, k := range sortedKeys(p.needed) {
+		switch o := byName[k]; {
+		case k == gamePath+".S1SetMap":
+			p.setMap().use(p.needed[k])
+		case k == gamePath+".S1CurrentMap":
+			p.accessorOf(gamePath + ".Game.mapState").use(p.needed[k])
+		case o != nil:
+			if a := p.accessorOf(p.new.key(o)); a != nil {
+				a.use(p.needed[k])
+			}
+		}
+	}
+	for name, f := range p.portFiles() {
+		w, err := p.finish(f.pkg, f.text, nil)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
 		}
-		out["internal/application/game/"+name] = f
+		out[name] = w
 	}
 	return out, nil
 }
@@ -372,7 +528,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 			byHand := func(names []string) bool {
 				return len(names) > 0 && !slices.ContainsFunc(names, func(s string) bool { return !p.hand[p.moved[path]][s] })
 			}
-			if byHand(declNames(n)) {
+			if byHand(declNames(n)) || p.drop[declKey(q, n)] {
 				continue
 			}
 			w := p.writer(q, i, declKey(q, n), p.moved[path])
@@ -464,6 +620,7 @@ func (p *port) finish(path, text string, ds []*decl) (*written, error) {
 		}
 		i++
 	}
+	w.empty = i == 0 && len(ds) == 0 && !strings.Contains(path, "/internal/application") && len(f.Decls) <= 1
 	return w, nil
 }
 
@@ -494,6 +651,23 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 	affected := map[string]bool{gamePath: true}
 	for k := range byPkg {
 		affected[k] = true
+	}
+	// A package that changes changes what its importers see.
+	for grew := true; grew; {
+		grew = false
+		for k, q := range t.pkgs {
+			if !affected[k] && q.own && slices.ContainsFunc(q.types.Imports(), func(i *types.Package) bool { return affected[i.Path()] }) {
+				affected[k], grew = true, true
+			}
+		}
+	}
+	imports := map[string][]string{}
+	for k := range affected {
+		if q := t.pkgs[k]; q != nil {
+			for _, i := range q.types.Imports() {
+				imports[k] = append(imports[k], i.Path())
+			}
+		}
 	}
 	for k := range affected {
 		delete(t.pkgs, k)
@@ -531,11 +705,17 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 		if err != nil {
 			return err
 		}
+		var hand []string
+		for _, e := range q.errs {
+			if m := errorLine.FindStringSubmatch(e); m == nil || files[m[1]] == nil {
+				hand = append(hand, e)
+			}
+		}
+		if len(hand) > 0 {
+			return fmt.Errorf("%s no longer type-checks: %s", path, strings.Join(hand[:min(len(hand), 20)], "\n"))
+		}
 		for _, e := range q.errs {
 			m := errorLine.FindStringSubmatch(e)
-			if m == nil || files[m[1]] == nil {
-				return fmt.Errorf("%s no longer type-checks: %s", path, e)
-			}
 			line, _ := strconv.Atoi(m[2])
 			d := files[m[1]].owners[line]
 			marked := strings.Contains(strings.Split(files[m[1]].text, "\n")[line-1], "/* portmod: ")
@@ -558,6 +738,11 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 			return nil
 		}
 		done[path] = true
+		for _, i := range imports[path] {
+			if err := visit(i); err != nil {
+				return err
+			}
+		}
 		for _, f := range byPkg[path] {
 			for _, i := range files[f].imports {
 				if err := visit(i); err != nil {

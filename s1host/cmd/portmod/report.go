@@ -159,7 +159,20 @@ func (p *port) report() string {
 		case c.Direct:
 			pf("| `%s` | func | body | %d |", c.Key, c.Users)
 		case c.Below:
-			pf("| `%s` | func | below | %d |", c.Key, c.Users)
+			pf("| `%s` | func | below: %s | %d |", c.Key, cell(c.Detail), c.Users)
+		}
+	}
+
+	if len(p.c.Judged) > 0 {
+		pf("\n## Judged by reading\n\n| Function | Verdict | Used by |\n|---|---|---|")
+		for _, k := range sortedKeys(p.c.Judged) {
+			var in []string
+			if x := p.used[p.old.byKey[k]]; x != nil {
+				for _, u := range sortedKeys(x.users) {
+					in = append(in, "`"+shortKey(u)+"`")
+				}
+			}
+			pf("| `%s` | %s | %s |", shortKey(k), cell(p.c.Judged[k]), strings.Join(in, ", "))
 		}
 	}
 
