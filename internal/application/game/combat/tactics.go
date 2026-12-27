@@ -115,6 +115,7 @@ func (t *Tactics) TakeCover(id, target entity.EntityID, x, y int, d weapon.Def, 
 	}
 	s.CoverX, s.CoverY = cx, cy
 	t.drafts.put(id, s)
+	t.h.Interrupt(id, job.Interrupted) // it puts down a patient or a load before it steps aside
 	return t.h.StartJob(id, job.Record{Kind: job.Move, TX: cx, TY: cy})
 }
 
