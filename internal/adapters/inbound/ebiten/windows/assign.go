@@ -66,7 +66,7 @@ func AssignDefCareID(g medcare.Group) string { return "assign.defcare." + strcon
 var AssignPresets = []drug.Preset{drug.NoDrugs, drug.SocialDrinking, drug.Unrestricted, drug.MoodLift}
 
 func (w Assign) drugTip() string {
-	return w.sh.T("Drug policy\nNo drugs: never takes any, even when hooked.\nSocial drinking: a beer now and then when bored.\nUnrestricted: any recreational drug when bored.\nMood lift: a beer only while mood is below 50 and not already recovering.\nA colonist hooked on a drug seeks it when the craving starts, unless set to no drugs. Abstainers never take drugs for fun.")
+	return w.sh.T("Drug policy\nNo drugs: never takes any, even when hooked.\nSocial drinking: a beer now and then when bored.\nUnrestricted: any recreational drug when bored, hard drugs too.\nMood lift: a beer only while mood is below 50 and not already recovering.\nA colonist hooked on a drug seeks it when the craving starts, unless set to no drugs. Abstainers never take drugs for fun.")
 }
 
 // drugPolicyReader is the read model the tab needs (consumer-owned; the

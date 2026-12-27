@@ -307,14 +307,14 @@ func (h offMapPawns) Stashed() []entity.EntityID {
 	}
 	return ids
 }
-func (h offMapPawns) Owned(id entity.EntityID) bool {
+func (h offMapPawns) OwnerOf(id entity.EntityID) worldpawn.Owner {
 	g := h.g
 	i, ok := slices.BinarySearchFunc(g.worldSt.stashed, id, stashCmp)
 	if !ok || g.worldSt.stashed[i].Beast != nil {
-		return false
+		return worldpawn.Nobody
 	}
 	p := g.personOf(id)
-	return p == nil || p.Where != whereCaravan && p.Where != whereEscaped
+	return worldpawn.OwnerOfPerson(p != nil && p.Where == whereCaravan, p != nil && p.Where == whereEscaped)
 }
 func (h offMapPawns) Pod(id entity.EntityID) bool    { return h.g.worldSt.ax9.InTransportPod(id) }
 func (h offMapPawns) Asleep(id entity.EntityID) bool { return h.g.worldSt.ax9.Asleep(id) }

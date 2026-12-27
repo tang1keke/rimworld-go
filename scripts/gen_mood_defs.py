@@ -45,6 +45,7 @@ lines = [
 WIKI_FAMILY = {
     "Anesthetic": "MED-*", "Body modder": "MED-*", "Body purist": "MED-*", "Joywire": "MED-*",
     "Apparel": "GEAR-*",
+    "Flake": "ENG-003", "Go-juice": "ENG-003", "Psychite": "ENG-003", "Yayo": "ENG-003",
     "Food": "FOOD-*", "Human meat": "FOOD-*", "Insect meat": "FOOD-*", "Meals": "FOOD-*", "Saturation": "FOOD-*",
     "Temperature": "TEMP-*", "Toxic fallout": "TEMP-*",
     "Mood": "SIM-071", "Thoughts": "SIM-071", "Thoughts/Memory Misc": "SIM-071", "Wealth": "SIM-071",

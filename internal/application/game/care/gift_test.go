@@ -4,6 +4,7 @@
 package care
 
 import (
+	"slices"
 	"testing"
 
 	"rimworld-go/internal/domain/ai/job"
@@ -23,6 +24,7 @@ type fakeGifts struct {
 	held   entity.EntityID
 	isDose map[entity.EntityID]bool
 	noTake bool
+	refuse bool // the patient may not have it any more
 }
 
 func newFakeGifts(h *fakeHost) *fakeGifts {
@@ -48,6 +50,7 @@ func (f *fakeGifts) TakeOne(entity.EntityID, entity.EntityID) (entity.EntityID, 
 	return f.hold()
 }
 func (f *fakeGifts) Tolerance(entity.EntityID, item.Kind) int { return f.tol }
+func (f *fakeGifts) Takes(_, _ entity.EntityID) bool          { return !f.refuse }
 func (f *fakeGifts) IsDose(s entity.EntityID) bool            { return f.isDose[s] }
 func (f *fakeGifts) GiveDose(_, patient, stack entity.EntityID) {
 	f.held = 0
@@ -172,6 +175,15 @@ func TestGiftDo(t *testing.T) {
 	c.Feed.Do(visitor1, job.Record{Kind: job.FeedPatient, Target: 71, Carry: 71, Dest: bedded, State: job.Do})
 	if got := h.jobs[visitor1]; got.State != job.Complete || got.Carry != 71 || len(g.given) != 0 {
 		t.Fatalf("job %+v, given %v", got, g.given)
+	}
+	// It may not have the dose any more: the load is let go, the visit stays.
+	c, h, _, g = giftScene()
+	g.refuse = true
+	g.hold()
+	h.Place(visitor1, 9, 8)
+	c.Feed.Do(visitor1, job.Record{Kind: job.FeedPatient, Target: 71, Carry: 71, Dest: bedded, State: job.Do})
+	if got := h.jobs[visitor1]; got.Kind != job.VisitSick || got.Count != int(bedded) || got.Carry != 0 || len(g.given) != 0 || !slices.Contains(h.log, "interrupt") {
+		t.Fatalf("job %+v, given %v, log %q", got, g.given, h.log)
 	}
 	// Stack gone on arrival.
 	c, h, _, g = giftScene()

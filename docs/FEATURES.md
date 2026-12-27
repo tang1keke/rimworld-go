@@ -145,6 +145,7 @@ The full feature list, grouped by area. Back to the [README](../README.md). The 
   - Surgery with success chances, organ harvest and transplant, euthanasia and anesthetic.
   - A powered vitals monitor.
   - Painkillers, a disease-prevention tablet and overdose.
+  - Hard drugs (ash flake, silverdust, battle tonic) that lift mood, dull pain and boost a fighter, at the risk of overdose, addiction and a hard withdrawal. Only the Unrestricted drug policy hands them out for fun.
   - Chronic conditions of age (bad back, cataract, dementia, artery blockage and heart attacks, carcinoma).
   - Animals that bleed and get tended too.
   - Colonists in pain, wounded or sick rest in bed until they heal (a per-colonist "Rest when hurt" setting, on by default), and any bed can be marked Medical.

@@ -236,6 +236,16 @@ var defs = [numKinds]Def{
 	FatalOrganHarvest: {Label: "died from organ removal", Value: -6, Duration: 6 * day, Group: groupNone, StackLimit: 5, StackFactor: 750},
 	// original tuning
 	SkySong: {Label: "lifted by the sky song", Value: 6, Duration: 2 * day, Group: groupNone, StackLimit: 0, StackFactor: 0},
+	// wiki: Flake (ENG-003)
+	AshFlakeHigh: {Label: "floating on ash flake", Value: 35, Duration: 0, Group: groupNone, StackLimit: 0, StackFactor: 0},
+	// wiki: Yayo (ENG-003)
+	SilverdustHigh: {Label: "blazing on silverdust", Value: 35, Duration: 0, Group: groupNone, StackLimit: 0, StackFactor: 0},
+	// wiki: Go-juice (ENG-003)
+	BattleTonicHigh: {Label: "steeled by battle tonic", Value: 5, Duration: 0, Group: groupNone, StackLimit: 0, StackFactor: 0},
+	// wiki: Psychite (ENG-003)
+	RefinedLeafWithdrawal: {Label: "sick for refined leaf", Value: -35, Duration: 0, Group: groupNone, StackLimit: 0, StackFactor: 0},
+	// wiki: Go-juice (ENG-003)
+	BattleTonicWithdrawal: {Label: "sick for battle tonic", Value: -22, Duration: 0, Group: groupNone, StackLimit: 0, StackFactor: 0},
 }
 
 // keys are each thought's stable key, the lower snake case of its Kind.
@@ -355,4 +365,9 @@ var keys = [numKinds]string{
 	RecreationSatisfied:        "recreation_satisfied",
 	FatalOrganHarvest:          "fatal_organ_harvest",
 	SkySong:                    "sky_song",
+	AshFlakeHigh:               "ash_flake_high",
+	SilverdustHigh:             "silverdust_high",
+	BattleTonicHigh:            "battle_tonic_high",
+	RefinedLeafWithdrawal:      "refined_leaf_withdrawal",
+	BattleTonicWithdrawal:      "battle_tonic_withdrawal",
 }

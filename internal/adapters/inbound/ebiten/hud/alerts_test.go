@@ -4,11 +4,13 @@
 package hud
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"rimworld-go/internal/adapters/inbound/ebiten/gfx"
+	"rimworld-go/internal/adapters/inbound/ebiten/lang"
 	"rimworld-go/internal/adapters/inbound/ebiten/units"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/entity"
@@ -695,5 +697,19 @@ func TestColonistsNeedBedsAlert(t *testing.T) {
 	ada.HasBed, bo.HasBed = false, false
 	if a, _ := find(ada, bo); a.Label != "2 colonists need beds" {
 		t.Fatalf("label = %q", a.Label)
+	}
+}
+
+// TestOverdoseAlertNamesNoDrugs: the explanation names the policy that stops
+// every dose, by the name the policy has in each language.
+func TestOverdoseAlertNamesNoDrugs(t *testing.T) {
+	t.Parallel()
+	ko, err := lang.Load(filepath.Join("..", "..", "..", "..", "..", "assets", "lang"), "ko-KR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	en := alertExplanations["overdose"]
+	if !strings.Contains(en, "policy to No drugs") || !strings.Contains(ko.T(en), "'"+ko.T("no drugs")+"'") {
+		t.Fatalf("overdose explanation\n%s\n%s", en, ko.T(en))
 	}
 }

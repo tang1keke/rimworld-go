@@ -306,7 +306,7 @@ func TestStatesOnlyDoesNotAllocate(t *testing.T) {
 func TestBookKeys(t *testing.T) {
 	t.Parallel()
 	keys := cb.Keys()
-	if len(keys) != 115 {
+	if len(keys) != 120 {
 		t.Fatalf("%d keys", len(keys))
 	}
 	seen := map[string]bool{}
