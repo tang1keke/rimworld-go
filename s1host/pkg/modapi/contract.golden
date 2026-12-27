@@ -1,0 +1,4434 @@
+=== CONSTANTS ===
+const AnimalCarcassCreated = "animal.carcass_created"
+const AnimalThreatChanged = "animal.threat_changed"
+const ApparelPolicyAllow = 0
+const ApparelPolicyCreate = 2
+const ApparelPolicyDefault = 8
+const ApparelPolicyDelete = 4
+const ApparelPolicyHP = 5
+const ApparelPolicyQuality = 6
+const ApparelPolicyRename = 3
+const ApparelPolicyStuff = 1
+const ApparelPolicyTainted = 7
+const AssignBedOwnerGuarded = 1
+const AssignBedOwnerGuardedUncovered = 2
+const BandCritical = 2
+const BandEmpty = 3
+const BandHigh = 4
+const BandLow = 1
+const BandOK = 0
+const BillDoCount = 0
+const BillForever = 1
+const BillUntilHave = 2
+const BuildWithoutDefaultBills = 1
+const BuildingAdded = "building.added"
+const BuildingChanged = "building.changed"
+const BuildingDamaged = "building.damaged"
+const BuildingDestroyed = "building.destroyed"
+const BuildingRebuildCreated = "building.rebuild_created"
+const BuildingRemoved = "building.removed"
+const CaravanJourney = "caravan.journey"
+const CommandResult = "command.result"
+const ConfigureBills = "command.bill"
+const ConfigureHaul = "command.haul"
+const ControlJobs = "command.jobs"
+const ControlMedical = "command.medical"
+const ControlPawnFate = "command.pawnfate"
+const ControlTactics = "command.tactical"
+const CropDrop = "drop"
+const CropFinish = "finish"
+const CropFoodPlot = "food_plot"
+const CropHydroponicPlot = "hydroponic_plot"
+const CropPause = "pause"
+const CropPressure = "pressure"
+const CropRecord = "record"
+const CropResume = "resume"
+const CropSecondaryPlot = "secondary_plot"
+const CropSwitch = "switch"
+const DayTick = "time.day"
+const DeleteZoneGuarded = 1
+const DesignateDeconstructs = "command.deconstruct"
+const DesignateMines = "command.mine"
+const DesignationAdded = "designation.added"
+const DesignationCut = "cut"
+const DesignationDeconstruct = "deconstruct"
+const DesignationHarvest = "harvest"
+const DesignationHaul = "haul"
+const DesignationHunt = "hunt"
+const DesignationMine = "mine"
+const DesignationRemoved = "designation.removed"
+const DesignationTame = "tame"
+const DueDeadline = 4
+const DueEvent = 2
+const DueInterval = 1
+const DueRestored = 3
+const EditPawnBio = "command.edit_pawn_bio"
+const FireExtinguished = "fire.extinguished"
+const FireStarted = "fire.started"
+const FoodPolicyAllow = 0
+const FoodPolicyCreate = 1
+const FoodPolicyDelete = 3
+const FoodPolicyRename = 2
+const FrameAdded = "frame.added"
+const FrameChanged = "frame.changed"
+const FrameRemoved = "frame.removed"
+const GuardDown = 1
+const GuardOff = 0
+const GuardStash = 2
+const HealIllness = 4
+const HealMind = 16
+const HealNeeds = 8
+const HealParts = 2
+const HealRevive = 32
+const HealWounds = 1
+const HourTick = "time.hour"
+const IncidentFired = "incident.fired"
+const IncidentResult = "incident.result"
+const IntervalDay = 60000
+const IntervalHour = 2500
+const IntervalLong = 2000
+const IntervalNeeds = 150
+const IntervalRare = 250
+const IntervalTick = 1
+const ItemAdded = "item.added"
+const ItemBillDomainEmpty = 16
+const ItemCapacityWakeOnly = 32
+const ItemChanged = "item.changed"
+const ItemFuelInputsUnchanged = 2
+const ItemGraveInputsUnchanged = 8
+const ItemMutationCapacity = 8
+const ItemMutationDesignation = 4
+const ItemMutationGround = 16
+const ItemMutationMembership = 32
+const ItemMutationPosition = 1
+const ItemMutationStock = 64
+const ItemMutationStorage = 2
+const ItemMutationUrgent = 128
+const ItemRemoved = "item.removed"
+const ItemStockpileSlotsUnchanged = 1
+const ItemStolen = "item.stolen"
+const ItemStored = "item.stored"
+const ItemTroughInputsUnchanged = 4
+const KindPawnDownedByRaid = "pawn.downed_by_raid"
+const ManageAnimals = "command.animals"
+const ManageApparel = "command.apparel"
+const ManageAreas = "command.areas"
+const ManageBuilding = "command.building"
+const ManageCrops = "command.crops"
+const ManageExpeditions = "command.expeditions"
+const ManageFood = "command.food"
+const ManageGatherings = "command.gatherings"
+const ManageIncidents = "command.incident"
+const ManageInfrastructure = "command.infrastructure"
+const ManageMedical = "command.medical_care"
+const ManageMining = "command.mining_cancel"
+const ManagePots = "command.pots"
+const ManagePrisoners = "command.prisoners"
+const ManageResearch = "command.research"
+const ManageSchedules = "command.schedule"
+const ManageTrade = "command.trade"
+const ManageWorkPriorities = "command.work_priority"
+const MaxChangeBatchBytes = 67108864
+const NeedBandChanged = "need.band_changed"
+const NeedHunger = 0
+const NeedRecreation = 2
+const NeedRest = 1
+const ObservationChanged = "observation.changed"
+const ObservationEcologyPenSelector = 2
+const ObservationFacetAreas = 8
+const ObservationFacetBedDemand = 116
+const ObservationFacetBuildingDetails = 84
+const ObservationFacetBuildingSites = 20
+const ObservationFacetBuildings = 4
+const ObservationFacetBurialDestinations = 88
+const ObservationFacetCaravanRoute = 73
+const ObservationFacetClimate = 89
+const ObservationFacetCombatPairs = 118
+const ObservationFacetCommsPreview = 112
+const ObservationFacetConfiguration = 81
+const ObservationFacetConstruction = 5
+const ObservationFacetConstructionOptions = 115
+const ObservationFacetCurrentGroundFacts = 106
+const ObservationFacetCurrentPlacementFacts = 107
+const ObservationFacetEcology = 7
+const ObservationFacetEcologyAux = 83
+const ObservationFacetEnvironment = 11
+const ObservationFacetExitAccess = 109
+const ObservationFacetFireCells = 94
+const ObservationFacetFoodEaters = 64
+const ObservationFacetFoodForage = 18
+const ObservationFacetFoodOpportunity = 75
+const ObservationFacetFoodStock = 19
+const ObservationFacetGearFacts = 66
+const ObservationFacetGroundFacts = 85
+const ObservationFacetGuestCare = 117
+const ObservationFacetHomeReach = 90
+const ObservationFacetHuntTargetReadiness = 105
+const ObservationFacetItems = 3
+const ObservationFacetLightRooms = 110
+const ObservationFacetLightSamples = 111
+const ObservationFacetLivestock = 71
+const ObservationFacetMapStock = 82
+const ObservationFacetMapWork = 15
+const ObservationFacetMasks = 14
+const ObservationFacetMaterialFacts = 98
+const ObservationFacetMedicalFacts = 65
+const ObservationFacetMiningSites = 97
+const ObservationFacetPatientMeals = 86
+const ObservationFacetPawnAdapter = 76
+const ObservationFacetPawnClinical = 121
+const ObservationFacetPawnHaul = 72
+const ObservationFacetPawnOperational = 100
+const ObservationFacetPawnOpinions = 101
+const ObservationFacetPawnPaths = 102
+const ObservationFacetPawnSight = 120
+const ObservationFacetPawnSurvival = 16
+const ObservationFacetPawns = 2
+const ObservationFacetPlacementFacts = 91
+const ObservationFacetPowerPlanBudget = 104
+const ObservationFacetPrisonCapture = 113
+const ObservationFacetPrisonCurrent = 114
+const ObservationFacetProduction = 6
+const ObservationFacetProspectivePawnPaths = 108
+const ObservationFacetQuests = 12
+const ObservationFacetRecreationJobs = 93
+const ObservationFacetResearch = 17
+const ObservationFacetSafetyFire = 21
+const ObservationFacetSightFacts = 92
+const ObservationFacetStockFacts = 70
+const ObservationFacetStockSource = 74
+const ObservationFacetStorageDestinations = 87
+const ObservationFacetSummary = 1
+const ObservationFacetTactical = 9
+const ObservationFacetTacticalAccess = 96
+const ObservationFacetTacticalCells = 95
+const ObservationFacetTacticalReach = 80
+const ObservationFacetTimedPawnPaths = 119
+const ObservationFacetTradeOrderReadiness = 103
+const ObservationFacetTradeQuote = 68
+const ObservationFacetTradeState = 67
+const ObservationFacetVisiblePlants = 77
+const ObservationFacetVisitsWorld = 10
+const ObservationFacetWoodCut = 99
+const ObservationFacilityMaxRows = 4096
+const ObservationFacilityMaxSelectorBytes = 1048492
+const ObservationMaxPhysicalFieldElements = 262144
+const ObservationPlacementPlanMaxParts = 149199
+const ObservationQueryMaxBytes = 1048576
+const ObservationQueryMaxRows = 128
+const ObservationQueryMaxTrustedBytes = 8388608
+const ObservationQueryMaxTrustedRows = 4096
+const ObservationQueryReplyHeader = 56
+const OrderArrest = 22
+const OrderAttack = 12
+const OrderBuild = 1
+const OrderCapture = 21
+const OrderCarryToPrisonBed = 26
+const OrderChopWood = 31
+const OrderCut = 8
+const OrderDeconstruct = 6
+const OrderDeliverItem = 38
+const OrderDoBill = 37
+const OrderEat = 5
+const OrderEnterCasket = 33
+const OrderEquip = 13
+const OrderExtinguish = 16
+const OrderFeedPatient = 24
+const OrderFlick = 17
+const OrderFreePrisoner = 35
+const OrderHarvest = 3
+const OrderHaul = 7
+const OrderHaulMulti = 39
+const OrderHunt = 11
+const OrderMine = 9
+const OrderOfferHelp = 36
+const OrderOpen = 29
+const OrderRead = 32
+const OrderRefuel = 34
+const OrderRemoveFloor = 30
+const OrderRescue = 20
+const OrderSlaughter = 28
+const OrderSleep = 4
+const OrderSmooth = 15
+const OrderSow = 10
+const OrderStrip = 25
+const OrderSupply = 2
+const OrderTame = 14
+const OrderTendPatient = 23
+const OrderTrade = 18
+const OrderUninstall = 27
+const OrderUseComms = 19
+const PawnBodyHealthChanged = "pawn.body_health_changed"
+const PawnCapacityChanged = "pawn.capacity_changed"
+const PawnCaptured = "pawn.captured"
+const PawnDespawned = "pawn.despawned"
+const PawnDied = "pawn.died"
+const PawnDowned = "pawn.downed"
+const PawnFatalAverted = "pawn.fatal_averted"
+const PawnJobEnded = "job.ended"
+const PawnJobStarted = "job.started"
+const PawnKidnapped = "pawn.kidnapped"
+const PawnMentalThreatChanged = "pawn.mental_threat_changed"
+const PawnOrderProgress = "pawn.order_progress"
+const PawnOrderSupplyDelivered = "pawn.order_supply_delivered"
+const PawnPackChanged = "pawn.pack_changed"
+const PawnRecruited = "pawn.recruited"
+const PawnSpawned = "pawn.spawned"
+const PawnTreated = "pawn.treated"
+const PlaceFrames = "command.place_frame"
+const PlacementPlanPartBytes = 7
+const PlantAdded = "plant.added"
+const PlantChanged = "plant.changed"
+const PlantRemoved = "plant.removed"
+const PlayerCommand = "player.command"
+const PlayerEdit = "player.edit"
+const PostMessages = "command.message"
+const PrioritizeInterrupt = 1
+const PrioritizeMixedHaul = 3
+const PrioritizePackedHaul = 4
+const PrioritizeResumeWork = 2
+const ProposeCommands = "command.propose"
+const PumpDryable = 4
+const PumpMoving = 1
+const PumpOcean = 2
+const PumpRadius10 = 69
+const RaidGroupEnded = "raid.group_ended"
+const RaidGroupStarted = "raid.group_started"
+const RaidersArrived = "raiders.arrived"
+const RaidersFled = "raiders.fled"
+const RaidersLeft = "raiders.left"
+const ReadWorld = "world.read"
+const RenamePawns = "command.rename"
+const ResearchDone = "research.completed"
+const ReturnAvoidThreats = 8
+const ReturnKeepHomeArea = 2
+const ReturnNearest = 16
+const ReturnRequireHomeReach = 1
+const ReturnSafeAir = 4
+const ScopeEntity = 3
+const ScopeMap = 1
+const ScopePawn = 2
+const ScriptLetter = 1
+const ScriptNote = 0
+const SpawnItemsCap = "command.spawn"
+const StackCorpse = "corpse"
+const StackFood = "food"
+const StackMeat = "meat"
+const StackMedicine = "medicine"
+const StackWeapon = "weapon"
+const SubscribeEvents = "event.subscribe"
+const SwapMaterials = "command.swap_material"
+const ValidateModCommands = "command.validate_mod"
+const WorkBasic = 17
+const WorkBedRest = 16
+const WorkClean = 10
+const WorkConstruct = 2
+const WorkCook = 5
+const WorkCraft = 7
+const WorkDoctor = 8
+const WorkFirefight = 13
+const WorkGrow = 3
+const WorkHandle = 11
+const WorkHaul = 1
+const WorkHunt = 6
+const WorkMine = 4
+const WorkNone = 0
+const WorkPatient = 15
+const WorkPlantCut = 14
+const WorkResearch = 9
+const WorkSmith = 18
+const WorkTailor = 19
+const WorkWarden = 12
+const ZoneAdded = "zone.added"
+const ZoneChanged = "zone.changed"
+const ZoneRemoved = "zone.removed"
+
+=== COMMAND KINDS (<176) ===
+cmd AbandonMap = 145
+cmd AcceptLetter = 93
+cmd AcceptQuest = 166
+cmd AddBill = 15
+cmd AddOperation = 38
+cmd AnswerLetter = 173
+cmd Arrest = 46
+cmd AssignArea = 53
+cmd AssignBedOwner = 41
+cmd AttackSettlement = 143
+cmd CancelFrame = 32
+cmd Capture = 45
+cmd CaravanReform = 147
+cmd CaravanReturn = 50
+cmd CaravanTravel = 146
+cmd ClearForcedApparel = 164
+cmd ClearMortarTarget = 99
+cmd ClearOrders = 19
+cmd CloseComms = 92
+cmd CloseTrade = 87
+cmd CommsCallTrader = 88
+cmd CommsGift = 89
+cmd CommsRequestAid = 91
+cmd CommsRequestCaravan = 90
+cmd ConfigureBill = 94
+cmd CreateArea = 57
+cmd DeleteArea = 58
+cmd DeleteZone = 77
+cmd DesignateBed = 4
+cmd DesignateBuild = 8
+cmd DesignateCancel = 6
+cmd DesignateChopWood = 122
+cmd DesignateClaim = 124
+cmd DesignateClearNoRoofArea = 130
+cmd DesignateClearRoofArea = 129
+cmd DesignateCut = 12
+cmd DesignateDeconstruct = 9
+cmd DesignateDeleteZone = 127
+cmd DesignateForbid = 34
+cmd DesignateGrowZone = 14
+cmd DesignateHarvest = 5
+cmd DesignateHaul = 65
+cmd DesignateHome = 30
+cmd DesignateHunt = 18
+cmd DesignateMine = 13
+cmd DesignatePen = 24
+cmd DesignatePlan = 55
+cmd DesignateRemoveRoof = 27
+cmd DesignateRoof = 26
+cmd DesignateSlaughter = 123
+cmd DesignateSmooth = 35
+cmd DesignateSnowClear = 61
+cmd DesignateStockpile = 2
+cmd DesignateTame = 23
+cmd DesignateWall = 3
+cmd DismissLetter = 67
+cmd DismissQuest = 167
+cmd DraftPawn = 10
+cmd DropGear = 159
+cmd DropWeapon = 108
+cmd EditApparelPolicy = 163
+cmd EditFoodPolicy = 116
+cmd EmergencyTend = 83
+cmd EncounterAnswer = 148
+cmd EnterMap = 142
+cmd ExpandZone = 75
+cmd FormCaravan = 49
+cmd FulfilRequest = 169
+cmd GiftAnimal = 44
+cmd HaulUrgently = 107
+cmd InvertArea = 59
+cmd LinkStorage = 109
+cmd MarkUnload = 157
+cmd MoveBuilding = 29
+cmd MovePawn = 1
+cmd Negotiate = 170
+cmd PaintArea = 51
+cmd PasteStockpile = 103
+cmd PopSmokepop = 113
+cmd Prioritize = 11
+cmd ProposeTrade = 86
+cmd ReconnectPower = 152
+cmd ReleaseAnimal = 25
+cmd RemoveBill = 17
+cmd RemoveOperation = 39
+cmd RemoveZoneCells = 76
+cmd RenameArea = 52
+cmd RenameZone = 73
+cmd ReorderBill = 96
+cmd ReorderOperation = 84
+cmd RestoreQuest = 168
+cmd ScriptMessage = 174
+cmd ScriptSpawn = 175
+cmd SetAnimalFollow = 64
+cmd SetAnimalMaster = 42
+cmd SetApparelForced = 161
+cmd SetApparelPolicy = 162
+cmd SetAutoRefuel = 165
+cmd SetAutoSlaughter = 117
+cmd SetBedForPrisoners = 48
+cmd SetBedMedical = 68
+cmd SetBenchClean = 156
+cmd SetBill = 16
+cmd SetBillIngredient = 95
+cmd SetDefaultCare = 81
+cmd SetDoorHoldOpen = 97
+cmd SetDrugPolicy = 40
+cmd SetFireAtWill = 104
+cmd SetFoodPolicy = 115
+cmd SetForbidden = 33
+cmd SetHaulMark = 66
+cmd SetHoldPosition = 105
+cmd SetHomeAuto = 60
+cmd SetMedicalCare = 80
+cmd SetMortarTarget = 98
+cmd SetName = 153
+cmd SetPawnBedRest = 69
+cmd SetPenSettings = 62
+cmd SetPotPlant = 131
+cmd SetPowerWanted = 78
+cmd SetPrisonerMode = 47
+cmd SetResearch = 22
+cmd SetRewardPref = 171
+cmd SetScannerTarget = 139
+cmd SetSchedule = 21
+cmd SetSelfTend = 82
+cmd SetStockpileFilter = 101
+cmd SetStockpileSpecial = 102
+cmd SetStorageSource = 111
+cmd SetTankStock = 150
+cmd SetThermostat = 79
+cmd SetThreatResponse = 114
+cmd SetTraining = 43
+cmd SetTroughFilter = 31
+cmd SetTurretHold = 100
+cmd SetWorkEnabled = 7
+cmd SetWorkPriority = 20
+cmd SetZoneCrop = 74
+cmd SetZoneCut = 71
+cmd SetZoneHidden = 72
+cmd SetZonePriority = 85
+cmd SetZoneSow = 70
+cmd SettleHere = 144
+cmd Undesignate = 28
+cmd UnlinkStorage = 110
+
+=== COMMAND KINDS (>=176) ===
+cmd AddMoodMemory (>=176)
+cmd AttackPawn (>=176)
+cmd BehaviorAssignPatient (>=176)
+cmd BehaviorCrops (>=176)
+cmd BehaviorInfrastructure (>=176)
+cmd BehaviorStorage (>=176)
+cmd DamageBuilding (>=176)
+cmd DesignateModBuild (>=176)
+cmd DismissVisitorGroup (>=176)
+cmd FireIncident (>=176)
+cmd HealPawn (>=176)
+cmd InjurePawn (>=176)
+cmd ModCommand (>=176)
+cmd OfferJoin (>=176)
+cmd PostChoiceLetter (>=176)
+cmd RemovePawnConditions (>=176)
+cmd RenamePawn (>=176)
+cmd RetreatRaidGroup (>=176)
+cmd ReturnStashedPawn (>=176)
+cmd SetBiologicalAge (>=176)
+cmd SetFatalGuard (>=176)
+cmd SetPawnTrait (>=176)
+cmd SetRaidDamageCap (>=176)
+cmd SetRaidStealCap (>=176)
+cmd StashPawn (>=176)
+cmd TendPawn (>=176)
+
+=== TYPES ===
+type ActiveGathering struct {
+  Kind string
+  Phase string
+  Hosts []uint64
+  X int
+  Y int
+  PhaseAt uint64
+}
+type Animal struct {
+  <embed> modapi.AnimalHarvestFacts
+  ID uint64
+  Species string
+  Stage string
+  Pen string
+  X int
+  Y int
+  Female bool
+  Adult bool
+  Tame bool
+  TameMark bool
+  Designated bool
+  Hostile bool
+  Manhunter bool
+  Downed bool
+  Pregnant bool
+  Penned bool
+  Food int
+  Health int
+  Wildness int
+  MinHandling int
+  Master uint64
+  NeedsVet bool
+  Training []modapi.AnimalTraining
+  Diet string
+  Bond uint64
+  TameFoodAvailable bool
+  TameChancePermille int
+  HomeDistance int
+  Area int
+  AreaBound bool
+  Mode string
+  TargetID uint64
+  PenTarget uint64
+  HomeReachable bool
+  Fogged bool
+  Leaving bool
+  Dormant bool
+  Mech bool
+  Revenge int
+}
+type AnimalCap struct {
+  Species string
+  Males int
+  Females int
+  Young int
+  Detailed bool
+  Total int
+  YoungMales int
+  YoungFemales int
+  AllowPregnant bool
+  AllowBonded bool
+}
+type AnimalCaps struct {
+  Males int
+  Females int
+  Young int
+}
+type AnimalCarcassFacts struct{AnimalID uint64; KillerID uint64; CarcassID uint64; Species string; MeatKind string; X int; Y int; Quantity int; YieldPermille int; MeatPotential int; Tame bool; Edible bool}
+type AnimalHarvestFacts struct {
+  HarvestKnown bool `json:",omitempty" cbor:",omitempty"`
+  Edible bool `json:",omitempty" cbor:",omitempty"`
+  MeatKind string `json:",omitempty" cbor:",omitempty"`
+  MeatPotential int `json:",omitempty" cbor:",omitempty"`
+  CorpseYieldPermille int `json:",omitempty" cbor:",omitempty"`
+  Predator bool `json:",omitempty" cbor:",omitempty"`
+  Explosive bool `json:",omitempty" cbor:",omitempty"`
+}
+type AnimalReadView interface {
+  Animals func(uint32) []modapi.Animal
+  Pens func(uint32) []modapi.Pen
+}
+type AnimalTaming struct {
+  FoodAvailable bool
+  ChancePermille int
+}
+type AnimalTraining struct {
+  Skill int
+  Label string
+  Allowed bool
+  On bool
+  Learned bool
+}
+type ApparelPolicy struct {
+  ID uint32
+  Name string
+  Allowed []string
+  Stuffs []string
+  HPMin int
+  HPMax int
+  QualityMin uint8
+  QualityMax uint8
+  NoTainted bool
+  Default bool
+}
+type ApparelProfile struct {
+  Slot string
+  Cold int
+  Heat int
+  MaxHP int
+}
+type ArchitectOption struct {
+  Kind string
+  Category string
+  Stuffs []string
+  Research string
+  W int
+  H int
+}
+type Area struct {
+  ID uint16
+  Name string
+  Cells int
+  Mask []uint64
+}
+type BedDemandWitness struct {
+  Protected []uint64
+  Demand int
+  SafeSleepResidents []uint64 `json:",omitempty" cbor:",omitempty"`
+  ShelterDeficit int `json:",omitempty" cbor:",omitempty"`
+  SafeSleepDeficit int `json:",omitempty" cbor:",omitempty"`
+}
+type BenchConfig struct {
+  NoDefaultBills bool `json:",omitempty" cbor:",omitempty"`
+  ID internal/domain/sim/entity.EntityID
+  Kind internal/domain/building/construction.Kind
+  X int
+  Y int
+  WorkSpot [2]int
+  HasWorkSpot bool
+  Bills []struct{Guard modapi.IngredientGuard; Identity uint64; Revision uint64; Recipe internal/domain/economy/recipe.ID; Mode internal/domain/economy/recipe.Mode; Target int; Done int; Suspended bool; Waiting bool; Store internal/domain/economy/recipe.StoreMode; Zone uint64; Radius int; SkillMin uint8; SkillMax uint8; Worker internal/domain/sim/entity.EntityID; UnpauseAt int; Forbid []internal/domain/economy/item.Kind; SearchAt uint64; Stuff internal/domain/economy/item.Kind; Source uint64}
+  LastEdit modapi.ConfigEdit
+  InvalidGuardedRows []uint64 `json:",omitempty" cbor:",omitempty"`
+}
+type Bill struct {
+  Guard *modapi.IngredientGuard `json:",omitempty" cbor:",omitempty"`
+  Recipe string
+  Mode string
+  Target int
+  Done int
+  Suspended bool
+  Waiting bool
+  ResumeAt int
+  Status string
+  Settings modapi.BillSettings
+  IngredientAllowed map[string]bool
+  ActiveWorker uint64 `json:",omitempty" cbor:",omitempty"`
+}
+type BillSettings struct {
+  Store uint8
+  Zone uint64
+  Radius int
+  SkillMin uint8
+  SkillMax uint8
+  Worker uint64
+  UnpauseAt int
+  Stuff string
+}
+type BuildInfo struct {
+  Name string
+  Layer string
+  PowerRole string
+  RecipeBench string
+  DefaultStuff string
+  Sleeps bool
+  Table bool
+  Door bool
+  Bench bool
+  WallHung bool
+  BlocksMove bool
+  Toggle bool
+  Light bool
+  Sleepers int
+  Seats int
+  Draw int
+  Work int
+  WalkPct int
+  FuelWood int
+}
+type Building struct {
+  NoDefaultBills bool `json:",omitempty" cbor:",omitempty"`
+  DoorOpen bool
+  HP int
+  MaxHP int
+  RepairWork int
+  RepairReady bool
+  DeconstructWork int
+  Analyzer uint64
+  ID uint64
+  Build string
+  Stuff string
+  Facing string
+  X int
+  Y int
+  Deconstruct bool
+  Ruin bool
+  Hostile bool
+  Bench bool
+  Burner bool
+  Burning bool
+  Electric bool
+  Powered bool
+  Bed bool
+  Medical bool
+  BedSpotKnown bool `json:",omitempty" cbor:",omitempty"`
+  BedSpot *modapi.Cell `json:",omitempty" cbor:",omitempty"`
+  Ancient bool
+  Claimant uint64
+  Claimant2 uint64
+  Occupant string
+  GraveFilled bool
+  Uninstall bool
+  Cells []modapi.Cell
+  Forbidden bool
+  ForPrisoners bool
+  Claimed bool
+  Sleepers int
+  TroughFill int
+  TroughCap int
+  TroughFilter string
+  Thermostat int
+  HasThermostat bool
+  DoorHeld bool
+  NeedsFuel bool
+  NoAutoRefuel bool
+  FuelPct int
+  Bills []modapi.Bill
+}
+type BuildingDestroyedFacts struct {
+  Build string
+  Stuff string
+  Facing string
+  X int
+  Y int
+  Cells []modapi.Cell
+  Hostile bool
+  Ancient bool
+  Ruin bool
+  Foundation bool
+}
+type BuildingPower struct {
+  Role string
+  Net uint64
+  On bool
+  Want bool
+  Output int
+  Draw int
+  Use int
+  Charge int64
+  CapacityWh int64
+  LinkNext uint64
+  Toggle bool
+  Thermostat int
+  HasThermostat bool
+}
+type BuildingReadView interface {
+  Building func(uint32, uint64) (modapi.Building, bool)
+  BuildingIDs func(uint32) []uint64
+}
+type ButcheryCorpse struct {
+  ID uint64
+  X int
+  Y int
+  Kind string
+  Found bool
+}
+type ButcheryRead struct {
+  ActiveBill bool
+  AvailableCooks []uint64
+  CorpseStorage bool
+  MeatStorage bool
+  Corpses []modapi.ButcheryCorpse
+}
+type Cadence struct {
+  Name string
+  Scope modapi.CadenceScope
+  Kind string
+  Interval uint64
+  EventOnly bool
+  DeadlineOnly bool
+  Offset uint64
+  Stagger bool
+  WakeOn []modapi.EventKind
+}
+type CadenceScope uint8
+type Calendar struct {
+  Year int
+  Quadrum int
+  Day int
+  Hour int
+  QuadrumDays int
+  QuadrumsPerYear int
+  TicksPerHour int
+  TicksPerDay int
+  TicksPerQuadrum int
+  TicksPerYear int
+}
+type Capability string
+type Caravan struct {
+  Origin *modapi.JourneyOrigin `json:"Origin,omitempty" cbor:"Origin,omitempty"`
+  ID uint64
+  Members []uint64
+  Animals []uint64
+  Home int
+  Out []int
+  Back bool
+  Exiting []uint64
+  Formed uint64
+  NextTalk uint64
+  MapID uint32
+  NextEncounter uint64
+  AskLetterID uint64
+  AskFaction int
+  AskKind string
+  AskQuantity int
+  AskUntil uint64
+  Tile int
+  Destination int
+  Path []int
+  Progress int
+  State string
+  FoodDays int32
+  Slowest int32
+  Load int32
+  Mount int32
+  Speed int32
+  Cargo []modapi.CaravanCargo
+  ReturnETA int
+  ReturnReason string
+}
+type CaravanCargo struct {
+  Kind string
+  Count int
+  Value int
+  Nutrition int
+}
+type CaravanJourneyFacts struct{Origin modapi.JourneyOrigin; Caravan uint64; Previous uint64; Stage string; Tile int; RestoredMembers []uint64; RestoredAnimals []uint64; FailedMembers []uint64; FailedAnimals []uint64; LeftBehind []uint64; Delivered []modapi.CargoDelivery; LostCargo []modapi.CargoLoss}
+type CareEconomyProbe interface {
+  GearFacts func(uint32) (modapi.GearFacts, bool)
+  LivestockFacts func(uint32) (modapi.LivestockFacts, bool)
+  MedicalFacts func(uint32) (modapi.MedicalFacts, bool)
+  ProductionFacts func(uint32) (modapi.ProductionFacts, bool)
+}
+type CargoDelivery struct {
+  Stack uint64
+  Kind string
+  Count int
+}
+type CargoLoss struct {
+  Kind string
+  Count int
+}
+type Cell struct {
+  X int
+  Y int
+}
+type CellCreature struct {
+  ID uint64
+  Attacks uint64
+  X int32
+  Y int32
+  Animal bool
+  Hostile bool
+  Fleeing bool
+}
+type CellFacts struct {
+  Map uint32
+  Width int
+  Height int
+  Opaque []uint64
+  Sight uint64
+  Creatures []modapi.CellCreature
+  Pawns []modapi.CellPawn
+}
+type CellPawn struct {
+  ID uint64
+  Colonist bool
+  Drafted bool
+  Response uint8
+}
+type CellRule struct {
+  Open func() func(modapi.CellFacts) modapi.ClosedCells
+  Jobs []string
+  Forced bool
+}
+type ChangeBatch struct {
+  Epoch uint64 `cbor:"epoch"`
+  MapID uint32 `cbor:"mapID"`
+  From uint64 `cbor:"from"`
+  To uint64 `cbor:"to"`
+  More bool `cbor:"more"`
+  Rows []modapi.ChangeRow `cbor:"rows"`
+  Unknown []modapi.FamilyMask `cbor:"unknown"`
+  WorkUsed uint32 `cbor:"-"`
+  FullOnlyFamilies modapi.FamilyMask `cbor:"-"`
+  WriterFamilies modapi.FamilyMask `cbor:"writer,omitempty"`
+}
+type ChangeFacts struct {
+  Kind string
+  X int
+  Y int
+  Band uint8
+  From uint8
+  Standing int
+  PlantSiteUnchanged bool `json:",omitempty" cbor:",omitempty"`
+  ItemUnchanged modapi.ItemUnchangedFacts `json:",omitempty" cbor:",omitempty"`
+  ItemMutation *modapi.ItemMutation `json:",omitempty" cbor:",omitempty"`
+  PreviousTarget uint64 `json:",omitempty"`
+  Target uint64 `json:",omitempty"`
+  Idle bool
+}
+type ChangeRow struct {
+  Facet modapi.FacetID `cbor:"facet"`
+  ID uint64 `cbor:"id"`
+  Families modapi.FamilyMask `cbor:"families"`
+  Tombstone bool `cbor:"tombstone"`
+  Fields []byte `cbor:"fields"`
+  Values *modapi.ObservationFields `cbor:"-"`
+}
+type Choice struct {
+  Key string
+  Label string
+}
+type ChoiceLetter struct {
+  Kind string `json:"kind"`
+  Title string `json:"title"`
+  TextKey string `json:"text_key"`
+  TextArgs []string `json:"text_args"`
+  Options []modapi.ChoiceOption `json:"options"`
+  ExpiresIn uint64 `json:"expires_in"`
+  ExpiresAt uint64 `json:"expires_at,omitempty"`
+  DefaultKey string `json:"default_key,omitempty"`
+  Source string `json:"source,omitempty"`
+}
+type ChoiceOption struct {
+  Key string `json:"key"`
+  LabelKey string `json:"label_key"`
+  LabelArgs []string `json:"label_args"`
+}
+type ChronicConditionDef struct {
+  Key string
+  OnsetAge int
+}
+type ClimateRead struct {
+  Season string
+  OutdoorTempTenths int
+}
+type ClosedCells struct {
+  Sets [][]uint64
+  Pawns []int
+  Beds []int
+  Others int
+}
+type ColonyAreaRead interface {
+  AreaSlots func(uint32) int
+  Areas func(uint32) []modapi.Area
+  HomeAnchor func(uint32) (modapi.HomeAnchor, bool)
+  HomeMask func(uint32) []uint8
+  Stockpiles func(uint32) []modapi.Stockpile
+}
+type ColonyClimateRead interface {
+  Climate func(uint32) (modapi.ClimateRead, bool)
+}
+type ColonyConstructionRead interface {
+  Frames func(uint32) []modapi.Frame
+  PowerNets func(uint32) []modapi.PowerNet
+  Refills func(uint32) []modapi.RefillDemand
+  Rooms func(uint32) []modapi.Room
+}
+type ColonyProductionRead interface {
+  Locked func(uint32) []string
+  MapWork func(uint32) (modapi.MapWork, bool)
+  Recipes func(uint32) []modapi.Recipe
+  Research func(uint32) []modapi.Research
+}
+type ColonyReadView interface {
+  ApparelPolicies func() []modapi.ApparelPolicy
+  Calendar func() modapi.Calendar
+  Colonists func() int
+  Seed func() uint64
+  Wealth func() int
+}
+type CombatApproach struct {
+  Known bool
+  Found bool
+  Path []modapi.Cell
+  Timing *modapi.RouteTiming
+}
+type CombatAttackFact struct {
+  Known bool
+  Ready bool
+  InRange bool
+  InSight bool
+  Melee bool
+  RangedAvailable bool
+  Range int
+  MinRange int
+  RawDamage int
+  Penetration int
+  Warmup int
+  Cooldown int
+  Burst int
+  BurstTicks int
+  ProjectileSpeed int
+  Form string
+  BlastKind string
+  BlastRadiusMilli int
+  ScatterCells int
+  FiniteUses bool
+  SingleUse bool
+  UsesLeft int
+  AimPermille int
+  CoverPermille int
+  DodgePermille int
+  HitKnown bool
+  HitMinPermille int
+  HitMaxPermille int
+  HitPermille int
+  Tools []modapi.CombatToolFact
+  DamageKnown bool
+  ArmorKnown bool
+  DamageMin int
+  DamageMax int
+  AfterArmorMin int
+  AfterArmorMax int
+  FirstKnown bool
+  AfterDraft bool
+  FirstMinTicks int
+  FirstMaxTicks int
+  BurstMin int
+  BurstMax int
+  DirectFlightTicks int
+  CycleKnown bool
+  CycleMin int
+  CycleMax int
+}
+type CombatDirectedFlight struct {
+  PublicKnown bool
+  Count int
+  RawDamageUpper int
+  LatestTicks int
+}
+type CombatEvidenceProbe interface {
+  CombatPairs func(uint32, []modapi.CombatPairRequest) ([]modapi.CombatPairWitness, bool)
+  TimedPawnPaths func(uint32, []modapi.PawnPathRequest, int) ([]modapi.PawnPathWitness, bool)
+}
+type CombatPairRequest struct {
+  Pawn uint64
+  Target uint64
+  Approach bool
+}
+type CombatPairWitness struct {
+  ApproachRequested bool
+  Pawn uint64
+  Target uint64
+  Known bool
+  Actor modapi.CombatParticipant
+  Other modapi.CombatParticipant
+  Outgoing modapi.CombatAttackFact
+  Incoming modapi.CombatAttackFact
+  OutgoingFlight modapi.CombatDirectedFlight
+  IncomingFlight modapi.CombatDirectedFlight
+  Support *modapi.CombatApproach
+  Contact *modapi.CombatApproach
+  SupportAttack *modapi.CombatAttackFact
+  ContactAttack *modapi.CombatAttackFact
+}
+type CombatParticipant struct {
+  ID uint64
+  Cell modapi.Cell
+  Kind string
+  Species string
+  HP int
+  MaxHP int
+  Standing bool
+  Downed bool
+  Drafted bool
+  CanViolence bool
+  Hostile bool
+  ReadyAfterDraft bool
+  Target uint64
+  TargetKnown bool
+  BleedKnown bool
+  HasBody bool
+  BleedHours int
+  BleedDeathTicks uint64
+  MovingKnown bool
+  StraightTicks int
+  DiagonalTicks int
+  FastestStepTicks int `json:",omitempty" cbor:",omitempty"`
+  NextMoveAt uint64
+  StaggerUntil uint64
+  AttackJob bool
+  WorkLeft int
+  BurstLeft int
+  AnimalCooldown int
+  Revenge int
+  Pack bool
+  Legendary bool
+  Predator bool
+  Explosive bool
+  Mech bool
+  Dormant bool
+  StunUntil uint64
+}
+type CombatSite struct {
+  Move [64]uint64
+  Sight [64]uint64
+}
+type CombatToolFact struct {
+  Name string
+  Form string
+  DamageMin int
+  DamageMax int
+  Penetration int
+  Cooldown int
+  Weight int
+}
+type Command struct {
+  Kind modapi.CommandKind
+  Pawn uint64
+  X int
+  Y int
+  X2 int
+  Y2 int
+  Work modapi.WorkType
+  Enabled bool
+  Build uint8
+  Facing uint8
+  Order modapi.Order
+  Layer uint8
+  Stuff uint8
+  Recipe uint8
+  Index int
+  Mode uint8
+  Count int
+  Queue bool
+  Target uint64
+  Name string
+  Store uint8
+  Zone uint64
+  Radius int
+  SkillMin uint8
+  SkillMax uint8
+  Worker uint64
+  UnpauseAt int
+  Map uint32
+  MapSet bool
+  Provider string
+  Request uint64
+  Module string
+  ModKind uint16
+  Payload string
+}
+type CommandHandler interface {
+  HandleCommand func(modapi.ReadView, []byte, uint16, []byte) (modapi.Proposal, error)
+}
+type CommandKind uint8
+type CommandReceiptFacts struct {
+  Request uint64
+  Kind modapi.CommandKind
+  Applied bool
+  Reason string
+  Created uint64
+}
+type CommandValidator interface {
+  ValidateCommand func(modapi.ReadView, []byte, uint16, []byte) error
+}
+type CommsPreviewWitness struct {
+  Pawn uint64
+  Target uint64
+  Known bool
+  Preview *modapi.CommsView
+}
+type CommsView struct {
+  Operator internal/domain/sim/entity.EntityID
+  OperatorName string
+  Console internal/domain/sim/entity.EntityID
+  Factions []struct{ID int; Name string; Type string; FactionType internal/domain/faction.Type; Goodwill int; Relation string; Gift struct{Allowed bool; Cost int; Reason string}; Caravan struct{Allowed bool; Cost int; Reason string}; Aid struct{Allowed bool; Cost int; Reason string}}
+  Orbital modapi.OrbitalView
+  BeaconSilver int
+}
+type ConfigEdit struct {
+  Revision uint64
+  Tick uint64
+  Row uint64
+  Kind modapi.CommandKind
+  Index int
+}
+type ConfigMutation struct {
+  Map uint32
+  Owner uint64
+  Edit modapi.ConfigEdit
+  Command modapi.Command
+}
+type Configuration struct {
+  Map uint32
+  Tick uint64
+  Benches []modapi.BenchConfig
+  Pens []modapi.NativePenConfig
+  Troughs []modapi.TroughConfig
+  Mutations []modapi.ConfigMutation
+}
+type ConfigurationRead interface {
+  Configuration func(uint32) (modapi.Configuration, bool)
+}
+type ConstructionMaterial struct {
+  Build string
+  Stuff string
+  Research string
+  Cost int
+  Components int
+  Work int
+  Extra []modapi.MaterialCost
+  Buildable bool
+  ResearchDone bool
+}
+type ConstructionOptionsWitness struct {
+  Build string
+  Known bool
+  Materials []modapi.ConstructionMaterial
+  Architect *modapi.ArchitectOption
+}
+type CropDecision struct {
+  At uint64
+  Operation modapi.CropOperation
+  Zone uint16
+  X int
+  Y int
+  X2 int
+  Y2 int
+  Species uint8
+  Purpose string
+  Planted bool
+  Shortage bool
+}
+type CropOperation string
+type CropSite struct {
+  X1 int
+  Y1 int
+  X2 int
+  Y2 int
+}
+type CurrentGuestCareProbe interface {
+  GuestCare func(uint32, []modapi.TradeOrderPair) ([]modapi.GuestCareWitness, bool)
+}
+type CurrentSocialProbe interface {
+  CommsPreviews func(uint32, []modapi.TradeOrderPair) ([]modapi.CommsPreviewWitness, bool)
+  PrisonCapturePlans func(uint32, []modapi.TradeOrderPair) ([]modapi.PrisonCaptureWitness, bool)
+  PrisonCurrent func(uint32) (modapi.PrisonCurrentFacts, bool)
+}
+type Deadline struct {
+  Cadence string
+  MapID uint32
+  EntityID uint64
+  At uint64
+  Cancel bool
+}
+type DeepDeposit struct {
+  X int
+  Y int
+  Left int
+  Ore string
+}
+type DesignationKind string
+type DietPolicy struct {
+  ID int
+  Name string
+  Allow []string
+}
+type DietReadView interface {
+  Diets func(uint32) []modapi.DietPolicy
+}
+type DrugEffect struct {
+  Kind string
+  Label string
+  Pct int
+}
+type DueContext struct {
+  Tick uint64
+  Cadence string
+  MapID uint32
+  EntityID uint64
+  Reason modapi.DueReason
+  ScheduledAt uint64
+  Event *modapi.Event
+  View modapi.ReadView
+  State []byte
+}
+type DueHandler interface {
+  OnDue func(modapi.DueContext) (modapi.Proposal, error)
+}
+type DueReason uint8
+type ElectricNet struct {
+  Capacity int
+  Demand int
+}
+type EntityBatchReadView interface {
+  Buildings func(uint32, []uint64) []modapi.Building
+  Items func(uint32, []uint64) []modapi.Item
+  Pawns func(uint32, []uint64) []modapi.Pawn
+}
+type EntityReadView interface {
+  Building func(uint32, uint64) (modapi.Building, bool)
+  FrameState func(uint32, uint64) (modapi.FrameState, bool)
+  HasPawn func(uint32, uint64) bool
+  Item func(uint32, uint64) (modapi.Item, bool)
+  Pawn func(uint32, uint64) (modapi.Pawn, bool)
+  PawnBrief func(uint32, uint64) (modapi.PawnBrief, bool)
+  Plant func(uint32, uint64) (modapi.Plant, bool)
+}
+type EnvironmentReadView interface {
+  FireCells func(uint32) ([]modapi.Cell, bool)
+  HostileCells func(uint32) ([]modapi.Cell, bool)
+  OutdoorTemp func(uint32) (int, bool)
+  Situation func(uint32) (modapi.SituationFacts, bool)
+  Snow func(uint32) ([]uint8, bool)
+  SnowClear func(uint32) ([]uint8, bool)
+}
+type Event struct {
+  TickBatch bool `json:"TickBatch,omitempty" cbor:"TickBatch,omitempty"`
+  Sequence uint64
+  Kind modapi.EventKind
+  Tick uint64
+  Name string
+  Category string
+  Fired bool
+  Letter uint64
+  Pawns []uint64
+  Map uint32
+  Subject uint64
+  Destroyed *modapi.BuildingDestroyedFacts
+  Relationship *struct{First uint64; Second uint64; Relation string; Before int; After int}
+  Item *modapi.ItemTransactionFacts
+  Goodwill *struct{FactionID string; Before int; After int; Delta int; Reason string}
+  Edit *modapi.PlayerEditFacts
+  PlayerCommand *modapi.PlayerCommandFacts
+  Receipt *modapi.CommandReceiptFacts
+  Carcass *modapi.AnimalCarcassFacts `json:"Carcass,omitempty" cbor:"Carcass,omitempty"`
+  Journey *modapi.CaravanJourneyFacts `json:"Journey,omitempty" cbor:"Journey,omitempty"`
+  OrderProgress *modapi.OrderProgressFacts `json:"OrderProgress,omitempty" cbor:"OrderProgress,omitempty"`
+  Treatment *modapi.PawnTreatmentFacts `json:"Treatment,omitempty" cbor:"Treatment,omitempty"`
+  Stolen *modapi.EventItemStolen
+  Damaged *modapi.EventBuildingDamaged
+  Damage *struct{Source uint64; Target uint64; TargetKind string; Amount int; HealthLeft int; Killed bool; Cause string}
+  Fate *modapi.PawnFateFacts
+  Change *modapi.ChangeFacts
+  ObservationChanges []modapi.ObservationChange `json:",omitempty" cbor:",omitempty"`
+}
+type EventBuildingDamaged struct {
+  Map uint32
+  Group int
+  Building uint64
+  Dealt int
+  HP int
+}
+type EventItemStolen struct {
+  Map uint32
+  Group int
+  Pawn uint64
+  Kind string
+  Qty int
+  Value int
+}
+type EventKind string
+type EventSubscriber interface {
+  OnEvents func(modapi.ReadView, []byte, []modapi.Event) (modapi.Proposal, error)
+}
+type ExitAccessProbe interface {
+  ExitAccess func(uint32, modapi.ExitAccessSelection) ([]modapi.ExitAccessWitness, bool)
+}
+type ExitAccessSelection struct {
+  BlockIDs []uint64
+  Requests []modapi.PawnPathRequest
+}
+type ExitAccessWitness struct {
+  Pawn uint64
+  Destination modapi.Cell
+  BlockIDs []uint64
+  Known bool
+  InArea bool
+  Reachable bool
+  PathFound bool
+  Path []modapi.Cell
+  ObstructionKnown bool
+  ObstructionFound bool
+  Route modapi.ExitRoute
+  Obstacles []modapi.ExitObstacleWitness
+}
+type ExitBlock struct {
+  ID uint64
+  X int
+  Y int
+  Work int
+}
+type ExitBuilderWitness struct {
+  Pawn uint64
+  Spot modapi.Cell
+  End modapi.Cell
+}
+type ExitObstacleWitness struct {
+  Block modapi.ExitBlock
+  Marked bool
+  Builders []modapi.ExitBuilderWitness
+}
+type ExitRoute struct {
+  Blocks []uint64
+  Cost int
+}
+type ExpeditionLetter struct {
+  ID uint64
+  Tick uint64
+  Until uint64
+  Kind string
+  Request uint64
+  Source string
+  DefaultKey string
+  Provider string
+  JoinPawnID uint64
+  WandererSeed uint64
+  Demand bool
+  QuestID uint32
+  ChoiceKeys []string
+  Title string
+  TextKey string
+  TextArgs []string
+}
+type Expeditions struct {
+  Caravans []modapi.Caravan
+  Settlements []modapi.Settlement
+  SiteMaps []modapi.SiteMap
+  MapRequests []modapi.MapRequest
+  Quests []modapi.Quest
+  Letters []modapi.ExpeditionLetter
+}
+type FacetFamilies struct {
+  Facet modapi.FacetID `cbor:"facet"`
+  Families modapi.FamilyMask `cbor:"families"`
+  Selector []byte `cbor:"selector,omitempty"`
+}
+type FacetID uint32
+type Failure struct {
+  ID string
+  Tick uint64
+  Cause string
+}
+type FamilyMask uint64
+type FireFact struct {
+  X int
+  Y int
+  Size int
+}
+type FoodCareProbe interface {
+  Butchery func(uint32) (modapi.ButcheryRead, bool)
+  CaptureJob func(uint32, uint64) (modapi.JobResumeToken, bool)
+  PatientMeal func(uint32, uint64, uint64) (modapi.MealWitness, bool)
+  ResidentHasFood func(uint32, uint64) (bool, bool)
+  StorageZoneAllowed func(uint32, string, int, int) (bool, string)
+}
+type FoodEaterFact struct {
+  ID uint64
+  Hunger int
+  Colonist bool
+  Prisoner bool
+  MapPresent bool
+  MapID uint32
+  Stashed bool
+  StashMap uint32
+  Holder uint64
+  PersonRecordPresent bool
+  PersonWhereKnown bool
+  PersonWhere string
+}
+type FoodEaterReadView interface {
+  FoodEaters func(uint32) ([]modapi.FoodEaterFact, bool)
+}
+type FoodReserve struct {
+  Nutrition int
+  Eaters int
+  DaysTenths int
+  FreeKindNutrition map[string]int
+}
+type Footprint struct {
+  Cells []modapi.Cell
+  Spot modapi.Cell
+  HasSpot bool
+}
+type ForageCandidate struct {
+  ID uint64
+  X int
+  Y int
+  Species string
+  FoodKind string
+  NutritionPerUnit int
+  Harvestable bool
+  Designated bool
+  Visible bool
+  Reachable bool
+  HomeReachable bool
+  ReachablePawns []uint64
+}
+type Frame struct {
+  NoDefaultBills bool `json:",omitempty" cbor:",omitempty"`
+  LayerKnown bool `json:",omitempty" cbor:",omitempty"`
+  Layer uint8 `json:",omitempty" cbor:",omitempty"`
+  ID uint64
+  Build string
+  Stuff string
+  X int
+  Y int
+  Need int
+  Delivered int
+  WorkLeft int
+  Incoming int
+  ComponentsNeeded int
+  ComponentsDelivered int
+  ComponentsIncoming int
+  Cells []modapi.Cell
+  Facing string
+  Rebuild bool
+  Swaps uint64
+  Replaces uint64
+}
+type FrameMaterialSlot struct {
+  Key uint64
+  Kind string
+  Role string
+  Need int
+  Delivered int
+  Incoming int
+}
+type FrameMaterialState struct {
+  Frame uint64
+  Slots []modapi.FrameMaterialSlot
+}
+type FrameState struct {
+  ID uint64
+  Build string
+  Stuff string
+  Facing string
+  X int
+  Y int
+  Need int
+  Delivered int
+  WorkLeft int
+  ComponentsNeeded int
+  ComponentsDelivered int
+  Rebuild bool
+  Swaps uint64
+  Replaces uint64
+}
+type GatheringAdmission struct {
+  CanStart bool
+  Running bool
+  Threat bool
+  Guests []uint64
+  MinGuests int
+  MeanMood int
+  MinMood int
+  Venue bool
+  VenueKind string
+  VenueX int
+  VenueY int
+}
+type GatheringFacts struct {
+  Admission modapi.GatheringAdmission
+  Active *modapi.ActiveGathering
+}
+type GearFacts struct {
+  Pawns []modapi.GearPawn
+  Stacks []modapi.GearStack
+}
+type GearPackItem struct {
+  <embed> modapi.PawnPackItem
+  Category string
+}
+type GearPawn struct {
+  ID uint64
+  ApparelPolicy uint64
+  OrderDue bool
+  WeaponForced bool
+  Drafted bool
+  Wielded string
+  Pack []modapi.GearPackItem
+}
+type GearStack struct {
+  <embed> modapi.NativeStack
+  Category string
+  GroundFirst bool
+  CanEquip bool
+}
+type GeneratorOutput struct {
+  Peak int
+  Stable int
+}
+type Ground struct {
+  Terrain string
+  Fogged bool
+  Roofed bool
+  Walkable bool
+  Rock bool
+  Water bool
+  InHome bool
+  RoofSupported bool
+  RoofPlanBuild bool
+  RoofPlanRemove bool
+  RoofNoAuto bool
+  Smoothable bool
+  Room int
+  Zone string
+  ZoneID uint64
+  TerrainWalkable bool
+  Fertility int
+  SeasonGrowable bool
+  Growable bool
+}
+type GroundFact struct {
+  Cell modapi.Cell
+  Ground modapi.Ground
+  Temperature int
+  FirstLoose uint64
+  Plant uint64
+  PlantBlocksPlacement *bool `json:",omitempty" cbor:",omitempty"`
+  GrowRefusal string
+  StockpileRefusal string
+  DumpRefusal string
+  PenRefusal string
+  WorkPawns []uint64 `json:",omitempty" cbor:",omitempty"`
+  TileReserved *bool `json:",omitempty" cbor:",omitempty"`
+}
+type GroundFactsProbe interface {
+  GroundFacts func(uint32, []modapi.Cell) ([]modapi.GroundFact, bool)
+}
+type GrowZone struct {
+  ID uint16
+  Name string
+  Species string
+  AllowSow bool
+  AllowCut bool
+  Cells []modapi.Cell
+  Planted int
+  Harvestable int
+}
+type GuardedBillRemoval struct {
+  Row uint64
+  Revision uint64
+  Guard modapi.IngredientGuard
+  InvalidInput bool `json:",omitempty"`
+}
+type GuestCareWitness struct {
+  Pawn uint64
+  Target uint64
+  Known bool
+  Found bool
+  X int
+  Y int
+  Free int
+  FoodTargetKnown bool `json:",omitempty"`
+  FirstLoose uint64 `json:",omitempty"`
+}
+type HaulCell struct {
+  X int
+  Y int
+  Zone uint64
+  Priority int
+  StackLimit int
+  Slots int
+  OccupiedStacks int
+  OccupiedCount int
+  Room int
+  AvailableRoom int
+  Reserved bool
+  ReservedOwner uint64
+  InAllowedArea bool
+  Walkable bool
+  HomeReachable bool
+  Reachable bool
+}
+type HaulRead struct {
+  PackCapacityGrams int
+  PackUsedGrams int
+  PackRoomGrams int
+  Stacks []modapi.HaulStack
+}
+type HaulStack struct {
+  ID uint64
+  Kind string
+  X int
+  Y int
+  Quantity int
+  StackLimit int
+  RawPenaltyFree bool
+  Deliverable bool
+  MassGrams int
+  IsFood bool
+  IsMedicine bool
+  IsCorpse bool
+  IsAnimalCorpse bool
+  FreeCount int
+  CarriedCount int
+  ReservedCount int
+  AvailableToPawn int
+  ReservedForPawn int
+  ReservedForOthers int
+  Carrier uint64
+  Forbidden bool
+  Unclaimed bool
+  HaulMarked bool
+  LeftFound bool
+  Stored bool
+  InAllowedArea bool
+  Reachable bool
+  HomeReachable bool
+  Fogged bool
+  Storage modapi.HaulStorage
+}
+type HaulStorage struct {
+  FilterAccepted bool
+  TotalRoom int
+  UnreservedRoom int
+  ReachableRoom int
+  MatchingRoomCells int
+  ReservedRoomCells int
+  DestinationFound bool
+  DestinationX int
+  DestinationY int
+  DestinationZone uint64
+  DestinationPriority int
+  DestinationRoom int
+  DestinationInAllowedArea bool
+  DestinationReachable bool
+  AnyDestinationFound bool
+  AnyDestinationX int
+  AnyDestinationY int
+  Cells []modapi.HaulCell
+}
+type HomeAnchor struct {
+  X int
+  Y int
+  Center modapi.Cell
+}
+type HuntTargetPair struct {
+  Pawn uint64
+  Animal uint64
+}
+type HuntTargetReadinessProbe interface {
+  HuntTargetReadiness func(uint32, []modapi.HuntTargetPair) ([]modapi.HuntTargetWitness, bool)
+}
+type HuntTargetWitness struct {
+  Pawn uint64
+  Animal uint64
+  ReservedBy uint64
+  Known bool
+  Marked bool
+  Wild bool
+  WorkEnabled bool
+  WeaponEligible bool
+  Idle bool
+  Postponed bool
+  AreaAllowed bool
+  RouteKnown bool
+  RouteFound bool
+  Ready bool
+  From modapi.Cell
+  TargetCell modapi.Cell
+  End modapi.Cell
+  Path []modapi.Cell
+  TargetFacts *modapi.ObservationHuntAnimal
+}
+type InfrastructureDecision struct {
+  Facility string
+  Parts []modapi.ProjectPart
+  KeepMaterials []modapi.MaterialReserve
+  RequireStablePower bool
+  RequireSameRoofedRoom bool
+  RequireGrowLight bool
+  AvoidAdjacentGrowZones bool
+  SearchRadius int
+}
+type IngredientGuard struct {
+  Stack uint64
+  Kind string
+  HP int
+  MaxHP int
+  Quality string
+  Stuff string
+  Tainted bool
+  Rotten bool
+  Unclaimed bool
+  CorpsePawn uint64
+  CorpseOrigin string
+}
+type InventoryRow struct {
+  Kind string
+  Count int
+  Nutrition int
+}
+type Item struct {
+  <embed> modapi.ItemStorageFacts
+  ID uint64
+  Kind string
+  Count int
+  X int
+  Y int
+  Forbidden bool
+  Unclaimed bool
+  HaulMarked bool
+  FreeCount int
+  ReservedCount int
+  StorageZone uint64
+  StoragePiece uint8
+  StorageSlot uint8
+  Carried bool
+  Rotten bool
+  Urgent bool
+  Stored bool
+  Carrier uint64
+  DiedAt uint64
+  IsAnimalCorpse bool
+  FreshDays float64
+  Food bool
+  Nutrition int
+  Reserved bool
+  Condition *modapi.ItemCondition
+  WeaponStats *modapi.TacticalWeaponStats
+  RotElapsed int
+  RotShelf int
+  RotPermille int
+}
+type ItemCondition struct {
+  HP int
+  MaxHP int
+  Quality string
+  Stuff string
+  Tainted bool
+  Ratty bool
+  Tattered bool
+}
+type ItemMutation struct {
+  Fields modapi.ItemMutationFields
+  BeforeCell uint64 `json:",omitempty" cbor:",omitempty"`
+  AfterCell uint64 `json:",omitempty" cbor:",omitempty"`
+  PhysicalOnly bool `json:",omitempty" cbor:",omitempty"`
+}
+type ItemMutationFields uint8
+type ItemReadView interface {
+  Item func(uint32, uint64) (modapi.Item, bool)
+  ItemIDs func(uint32) []uint64
+}
+type ItemStorageFacts struct {
+  DefaultStorageKnown bool `json:",omitempty" cbor:",omitempty"`
+  DefaultStockpileAccepted bool `json:",omitempty" cbor:",omitempty"`
+  DefaultDumpAccepted bool `json:",omitempty" cbor:",omitempty"`
+  CorpsePawn uint64 `json:",omitempty" cbor:",omitempty"`
+  CorpseOriginKnown bool `json:",omitempty" cbor:",omitempty"`
+  CorpseColonist bool `json:",omitempty" cbor:",omitempty"`
+}
+type ItemTransactionFacts struct {
+  ItemID uint64
+  ActorID uint64
+  Kind string
+  Source string
+  Count int
+  HarvestPlantID uint64 `json:",omitempty" cbor:",omitempty"`
+  HarvestFreeNutrition int `json:",omitempty" cbor:",omitempty"`
+}
+type ItemUnchangedFacts uint8
+type JobDeliveryShare struct {
+  Frame uint64
+  Quantity int
+}
+type JobResumeToken struct {
+  Pawn uint64
+  Map uint32
+  CapturedAt uint64
+  Job string
+  Deliveries []modapi.JobDeliveryShare
+}
+type JourneyOrigin struct {
+  ID uint64
+  Map uint32
+  Tile int
+}
+type LegacyCommand struct {
+  Kind uint16
+  Payload []byte
+}
+type LegacyReader func(modapi.LegacySave) (modapi.LegacyState, error)
+type LegacySave struct {
+  Version int
+  Stream []byte
+}
+type LegacyState struct {
+  State []byte
+  Commands []modapi.LegacyCommand
+  Providers []modapi.ProviderState
+}
+type Letter struct {
+  Title string
+  Kind string
+  Format string
+  Args []string
+  Choices []modapi.Choice
+  Until uint64
+}
+type LetterCode struct {
+  Code string
+  Render func(modapi.LetterRequest) (modapi.Letter, error)
+}
+type LetterRequest struct {
+  Subject string
+  Text string
+  Options []string
+  OfferedAt uint64
+  ExpiresAt uint64
+  VisitEnd uint64
+  DeadlineTicks uint64
+}
+type LightGeometryProbe interface {
+  LightRooms func(uint32, []int) ([]modapi.LightRoomWitness, bool)
+  LightSamples func(uint32, modapi.LightSampleSelection) ([]modapi.LightSampleWitness, bool)
+}
+type LightOutput struct {
+  On bool
+  Radius int
+  Strength float64
+}
+type LightRoomCell struct {
+  Cell modapi.Cell
+  Roofed bool
+  Walkable bool
+  InHome bool
+}
+type LightRoomWitness struct {
+  Room int
+  Known bool
+  Cells []modapi.LightRoomCell
+}
+type LightSampleRequest struct {
+  Fixture uint64
+  Build string
+  Origin modapi.Cell
+}
+type LightSampleSelection struct {
+  Cells []modapi.Cell
+  Requests []modapi.LightSampleRequest
+}
+type LightSampleWitness struct {
+  Request modapi.LightSampleRequest
+  Origin modapi.Cell
+  Known bool
+  Output modapi.LightOutput
+  Cells []modapi.Cell
+  Sight []bool
+}
+type LivestockAnimal struct {
+  ID uint64
+  RopeHandler uint64
+  PenTarget uint64
+  Master uint64
+  Bond uint64
+  Species string
+  Diet string
+  Mode string
+  MinHandling int
+  TameNutrition int
+  Food int
+  TameChancePermille int
+  Tame bool
+  TameMarked bool
+  Designated bool
+  Leaving bool
+  Downed bool
+  Pregnant bool
+  Leading bool
+  Penned bool
+  Pet bool
+  CanTame bool
+  TameFeedAvailable bool
+  TrainGuard bool
+  GuardOn bool
+  GuardLearned bool
+  TrainDue bool
+  ProductKnown bool `json:",omitempty" cbor:",omitempty"`
+  ProductReady bool `json:",omitempty" cbor:",omitempty"`
+  ProductKind string `json:",omitempty" cbor:",omitempty"`
+}
+type LivestockFacts struct {
+  Animals []modapi.LivestockAnimal
+  Feed []modapi.LivestockFeed
+  Caps []modapi.AnimalCap
+  BestHandlerSkill int
+}
+type LivestockFeed struct {
+  Kind string
+  Free int
+  Nutrition int
+  Plants bool
+  Meat bool
+  Mixed bool
+  StrictMeat bool
+  Trees bool
+  PolicyDenied []uint64 `json:",omitempty" cbor:",omitempty"`
+}
+type Manifest struct {
+  ID string
+  Capabilities []modapi.Capability
+  EveryTicks uint64
+  StateVersion uint32
+  Events []modapi.EventKind
+  Cadences []modapi.Cadence
+}
+type Map struct {
+  ID uint32
+  Biome string
+  Width int
+  Height int
+  Pawns []modapi.Pawn
+  Residents int
+  Areas []modapi.Area
+  AreaSlots int
+  Buildings []modapi.Building
+  Frames []modapi.Frame
+  Items []modapi.Item
+  Stockpiles []modapi.Stockpile
+  Rocks []modapi.Rock
+  Rooms []modapi.Room
+  Research []modapi.Research
+  Recipes []modapi.Recipe
+  Diets []modapi.DietPolicy
+  Snow []uint8
+  SnowClear []uint8
+  Home []uint8
+  HomeAuto bool
+  Animals []modapi.Animal
+  Pens []modapi.Pen
+  Raiders []modapi.RaiderFact
+  VisitGroups []modapi.VisitGroup
+  Pots []modapi.Pot
+  CropSites []modapi.CropSite
+  Plants []modapi.Plant
+  GrowZones []modapi.GrowZone
+  Work modapi.MapWork
+  DailyMeanTempTenths int
+  OutdoorTemp int
+  Refills []modapi.RefillDemand
+  Inventory []modapi.InventoryRow
+  Recreation modapi.RecreationFacts
+  Situation modapi.SituationFacts
+  Tactical modapi.Tactical
+  PowerNets []modapi.PowerNet
+  Locked []string
+  HomeFire bool
+  Powered bool
+  HomeX int
+  HomeY int
+  HomeCenter modapi.Cell
+  FireCells []modapi.Cell
+  HostileCells []modapi.Cell
+  ColonistRegions []int32
+}
+type MapInfo struct {
+  ID uint32
+  Tile int
+  Kind string
+  Biome string
+  Width int
+  Height int
+  Residents int
+  Threat bool
+}
+type MapRequest struct {
+  Op string
+  Map uint32
+  Kind string
+  Tile int
+  Caravan uint64
+  Lump string
+  Quantity int
+  Centre bool
+  Trouble string
+  Faction int
+  Resume string
+  Spot bool
+  X int
+  Y int
+  Quest uint32
+}
+type MapWork struct {
+  Map uint32
+  Tick uint64
+  Fires int
+  CareNeeded bool
+  VetCareNeeded bool
+  PrisonerNeedsDoctor bool
+  PrisonerNeedsWarden bool
+  BillWork []string
+  BillWaiting int
+  BillBenchReady bool
+  FrameMaterialMissing int
+  Threats int
+  Frames bool
+  FramesReady bool
+  FrameSupply bool
+  LooseStorage bool
+  PlantCutMarked bool
+  GrowZones int
+  CleanQueue int
+  FoodNutrition int
+  BedsNeeded int
+  ThreatActive bool
+  Pending []modapi.WorkDemand
+}
+type MaterialCost struct {
+  Kind string
+  Count int
+}
+type MaterialFacts struct {
+  Map uint32
+  Tick uint64
+  SourceKnown bool
+  FreeStock []modapi.MiningMaterialStock
+  FrameDemand []modapi.MiningMaterialDemand
+  Frames []modapi.FrameMaterialState
+}
+type MaterialReserve struct {
+  Kind string
+  Count int
+}
+type MealWitness struct {
+  Feeder uint64
+  Patient uint64
+  Source uint64
+  X int
+  Y int
+  Paste bool
+  Reachable bool
+  PatientAccessible bool
+}
+type MedicalBed struct {
+  ID uint64
+  Monitor uint64
+  X int
+  Y int
+  Sleepers int
+  Medical bool
+  Forbidden bool
+  Ancient bool
+  Hostile bool
+  Ruin bool
+  Deconstruct bool
+  Prisoners bool
+  Claimed bool
+  Eligible bool
+}
+type MedicalFacts struct {
+  Beds []modapi.MedicalBed
+  Patients []modapi.MedicalPatient
+  Medicines []modapi.NativeStack
+}
+type MedicalOperation struct {
+  Kind int
+  Part int
+  Item string
+  Condition string
+  Growing bool
+  Queued bool
+  QueueReason string
+  WorkReason string
+}
+type MedicalPatient struct {
+  ID uint64
+  FoodPolicy int
+  FoodAssigned bool
+  NeedsTending bool
+  NeedsBedRest bool
+  Helpless bool
+  MonitorActive bool
+  Operations []modapi.MedicalOperation
+}
+type Migrator interface {
+  Migrate func(uint32, []byte) ([]byte, error)
+}
+type MiningCellProjection struct {
+  Ore uint8
+  RoofFlags uint8
+  Roofed bool
+  Supported bool
+  Built bool
+  Planned bool
+  Natural bool
+  Thick bool
+  Claimed bool
+  ClaimOwner uint64
+  Designated bool
+}
+type MiningMaterialDemand struct {
+  Material string
+  Count int
+  Primary int
+  Components int
+  Extra int
+}
+type MiningMaterialStock struct {
+  Material string
+  Free int
+}
+type MiningOreYield struct {
+  Ore string
+  Item string
+  BaseCount int
+  ScaledCount int
+}
+type MiningPawnAccess struct {
+  Pawn uint64
+  Allowed []uint8
+  Reachable []uint8
+  YieldPermil int
+  OreYields []modapi.MiningPawnOreYield
+}
+type MiningPawnOreYield struct {
+  Ore string
+  Count int
+}
+type MiningProjection struct {
+  Width int
+  Height int
+  HomeX int
+  HomeY int
+  HomeDistances []int
+  HomeReachable []uint8
+  Cells []modapi.MiningCellProjection
+  OreYields []modapi.MiningOreYield
+  PawnAccess []modapi.MiningPawnAccess
+  FreeStock []modapi.MiningMaterialStock
+  FrameDemand []modapi.MiningMaterialDemand
+}
+type MiningSiteFact struct {
+  <embed> modapi.Rock
+  RockWall bool
+  RoofFlags uint8
+  ClaimOwner uint64
+  HomeDistance int
+  WorkTicks int
+  ChunkKind string
+  ChunkCount int
+  ChunkChanceDenominator int
+}
+type MiningSitesPage struct {
+  Map uint32
+  Tick uint64
+  SourceKnown bool
+  AuxiliaryIncluded bool
+  HomeX int
+  HomeY int
+  Rows []modapi.MiningSiteFact
+  OreYields []modapi.MiningOreYield
+  Workers []modapi.MiningWorkerYield
+}
+type MiningWorkerYield struct {
+  Pawn uint64
+  YieldPermil int
+  OreYields []modapi.MiningPawnOreYield
+}
+type Module struct {
+  ID string
+  Name string
+  Release string
+  Game []string
+  Requires []string
+  After []string
+  Before []string
+  Conflicts []string
+  Version uint32
+  StateLimitBytes uint32
+  Providers []modapi.Provider
+  Definitions [][]byte
+  Letters []modapi.LetterCode
+  Policies []modapi.PolicyReader
+  Cells *modapi.CellRule
+  Migrate modapi.StateMigrator
+  Legacy modapi.LegacyReader
+}
+type ModuleIdentity struct {
+  ID string
+  Version uint32
+}
+type NativeMapWork struct {
+  HomeFires int
+  CleanQueue int
+  WardenDue int
+  FeedDue int
+  PrisonerDoctorDue int
+  LooseCount int
+  FramesReady bool
+  FrameSupply bool
+  FrameMaterialMissing int
+}
+type NativePenConfig struct {
+  <embed> struct{ID internal/domain/sim/entity.EntityID; X int; Y int; Name string; Enclosed bool; Bits []uint64; Settings struct{Species []struct{Key string; Allow bool; Male bool; Female bool}; AutoCut []string}; Animals int; Troughs []internal/domain/sim/entity.EntityID; GrazePerDay int; DemandPerDay int; TroughStock int}
+  LastEdit modapi.ConfigEdit
+  Occupants []internal/domain/sim/entity.EntityID
+}
+type NativeStack struct {
+  ID uint64
+  Carrier uint64
+  Kind string
+  Stuff string
+  X int
+  Y int
+  Quantity int
+  Free int
+  Reserved int
+  StorageHaulHeld int `json:",omitempty" cbor:",omitempty"`
+  Forbidden bool
+  Unclaimed bool
+  HaulMarked bool
+  Rotten bool
+  Fogged bool
+  StorageZone uint64
+  StoragePiece uint8
+  StorageSlot uint8
+  Stored bool
+}
+type NeedBand uint8
+type NeedKind uint8
+type ObservationBudgetedChangesReadView interface {
+  ChangesSinceBudgeted func(modapi.ObservationQueryRequest, uint32, uint32, bool) modapi.ChangeBatch
+}
+type ObservationChange struct {
+  Facet uint32
+  ID uint64
+  Families uint64
+}
+type ObservationChangesReadView interface {
+  ChangesSince func(uint32, uint64, uint64, []modapi.FacetFamilies, uint32) modapi.ChangeBatch
+}
+type ObservationFamily struct {
+  Mask modapi.FamilyMask
+  Name string
+  Fields []string
+}
+type ObservationFields struct {
+}
+type ObservationHuntAnimal struct {
+  ID uint64
+  X int
+  Y int
+  Species string
+  Fogged bool `cbor:",omitempty"`
+  Tame bool `cbor:",omitempty"`
+  TameMark bool `cbor:",omitempty"`
+  Designated bool `cbor:",omitempty"`
+  Penned bool `cbor:",omitempty"`
+  Bonded bool `cbor:",omitempty"`
+  Hostile bool `cbor:",omitempty"`
+  Manhunter bool `cbor:",omitempty"`
+  Downed bool `cbor:",omitempty"`
+  Mech bool `cbor:",omitempty"`
+  Dormant bool `cbor:",omitempty"`
+  Leaving bool `cbor:",omitempty"`
+  Revenge int `cbor:",omitempty"`
+  TargetID uint64 `cbor:",omitempty"`
+  HarvestKnown bool `cbor:",omitempty"`
+  Edible bool `cbor:",omitempty"`
+  Predator bool `cbor:",omitempty"`
+  Explosive bool `cbor:",omitempty"`
+  MeatKind string `cbor:",omitempty"`
+  MeatPotential int `cbor:",omitempty"`
+}
+type ObservationLivestockTask struct {
+  PenTarget uint64
+  Master uint64
+  Bond uint64
+  Mode string
+  ProductKind string
+  MinHandling int
+  TameNutrition int
+  Food int
+  TameChancePermille int
+  BestHandlerSkill int
+  Leaving bool
+  Penned bool
+  Pet bool
+  CanTame bool
+  TameFeedAvailable bool
+  TrainGuard bool
+  GuardOn bool
+  GuardLearned bool
+  TrainDue bool
+  ProductKnown bool
+  ProductReady bool
+}
+type ObservationQueryProgress struct {
+  MapID uint32
+  Epoch uint64
+  From uint64
+  To uint64
+  More bool
+  WorkUsed uint32
+  ReplyBytes uint32
+  FullOnlyFamilies modapi.FamilyMask
+}
+type ObservationQueryRequest struct {
+  MapID uint32
+  Epoch uint64
+  Cursor uint64
+  Reads []modapi.FacetFamilies
+  Budget uint32
+}
+type ObservationTypedChangesReadView interface {
+  <embed> modapi.ObservationChangesReadView
+  ChangesSinceTyped func(uint32, uint64, uint64, []modapi.FacetFamilies, uint32) modapi.ChangeBatch
+}
+type OrbitalDeliveryView struct {
+  Provider string
+  Request uint64
+  RequestTick uint64
+  Buyer uint64
+  ShipUntil uint64
+  Due uint64
+  X int
+  Y int
+  Landed bool
+  Cargo []modapi.TradeCountView
+  Delivered []modapi.TradeDeliveryStack
+  Offer string
+  Silver int
+  Sold []modapi.TradeCountView
+}
+type OrbitalView struct {
+  Present bool
+  Ship string
+  Kind string
+  HoursLeft int
+  CallOK bool
+  CallReason string
+  CaravanVisiting bool
+  CaravanFaction string
+  CaravanHoursLeft int
+}
+type Order uint8
+type OrderProgressFacts struct{Provider string; Request uint64; Pawn uint64; CommandTarget uint64; Target uint64; Dest uint64; Job string; Source string; Stage string; Reason string; CommandKind uint8; CommandOrder uint8; CommandX int; CommandY int; TX int; TY int; DestX int; DestY int; X int; Y int; PositionKnown bool; DeliveredFrame uint64 `json:",omitempty" cbor:",omitempty"`; DeliveredStack uint64 `json:",omitempty" cbor:",omitempty"`; DeliveredKind string `json:",omitempty" cbor:",omitempty"`; DeliveredCount int `json:",omitempty" cbor:",omitempty"`; DeliveredBefore int `json:",omitempty" cbor:",omitempty"`; DeliveredAfter int `json:",omitempty" cbor:",omitempty"`; ConsumedStack uint64 `json:",omitempty" cbor:",omitempty"`; ConsumedCount int `json:",omitempty" cbor:",omitempty"`; ConsumedNutrition int `json:",omitempty" cbor:",omitempty"`}
+type Pawn struct {
+  ID uint64
+  Name string
+  X int
+  Y int
+  Alive bool
+  Colonist bool
+  Drafted bool
+  HasBed bool
+  Prisoner bool
+  Slave bool
+  SuppressionLow bool
+  PrisonMode uint8
+  NextVisit uint64
+  NoTorsoClothing bool
+  NoLegClothing bool
+  Area int
+  Job string
+  Native modapi.ResidentWork
+  CanConstruct bool
+  CanMine bool
+  CanHaul bool
+  CanCraft bool
+  CookReady bool
+  CraftReady bool
+  Apparel []string
+  ApparelForced []bool
+  ApparelPolicy uint32
+  Medical modapi.PawnMedical
+  DoctorReady bool
+  Idle bool
+  MedicineSkill int
+  Recreation int
+  Mood int
+  Schedule []string
+  WeaponForced bool
+  Worn []modapi.WornApparel
+  State struct{Hunger int; Rest int; HungerBand uint8; Seeking bool; Hungry bool; Tired bool; Exhausted bool; Starving bool; Resting bool; QueuedOrders int}
+}
+type PawnBrief struct {
+  Alive bool
+  Colonist bool
+  Drafted bool
+  Breaking bool
+  X int
+  Y int
+  Job string
+  JobActive bool
+  Status string
+  NeedsTending bool
+}
+type PawnCareFacts struct {
+  CareLevel uint8
+  CareLabel string
+  SelfTendAllowed bool
+  RestWhenHurt bool
+  Resting bool
+  BedRest bool
+  NeedsBedRest bool
+  NeedsTending bool
+  Tended bool
+  TendedUntil uint64
+  OnMedicalBed bool
+  CarriedBy uint64
+  Carrying uint64
+  HeldBed uint64
+  SleptAtBedID uint64
+  RestRetryAt uint64
+  Helpless bool
+  FeedRetryAt uint64
+  PatientReservationOwner uint64
+  PatientReserved bool
+  PatientAssignmentKnown bool `json:",omitempty" cbor:",omitempty"`
+  PatientAssignmentEligible bool `json:",omitempty" cbor:",omitempty"`
+}
+type PawnCell struct {
+  X int
+  Y int
+}
+type PawnClinicalFacts struct {
+  ID uint64
+  Map uint64
+  Tick uint64
+  X int
+  Y int
+  Alive bool
+  Colonist bool
+  Visitor bool
+  HomeVisibleKnown bool
+  HomeVisible bool
+  Drafted bool
+  Asleep bool
+  Breaking bool
+  OrderDue bool
+  Break string
+  QueuedOrderCount int
+  Needs modapi.PawnNeedsFacts
+  Health modapi.PawnHealthFacts
+  Care modapi.PawnCareFacts
+  Job modapi.PawnClinicalJob
+  DoctorWork modapi.PawnWorkFact
+  DoctorWorkKnown bool
+  HaulWork modapi.PawnWorkFact
+  HaulWorkKnown bool
+  ReservationCount int
+  ReservationCountKnown bool
+  MedicineSkill modapi.PawnSkillFact
+  MedicineSkillKnown bool
+  ScheduleCurrent string
+}
+type PawnClinicalIdentity struct {
+  ID uint64
+  X int
+  Y int
+  Alive bool
+  Colonist bool
+  Drafted bool
+  Prisoner bool
+}
+type PawnClinicalJob struct {
+  Kind string
+  State string
+  Source string
+  Active bool
+  Forced bool
+  Idle bool
+  Target uint64
+  Destination uint64
+  TargetX int
+  TargetY int
+  DestinationX int
+  DestinationY int
+}
+type PawnClinicalReadView interface {
+  PawnClinical func(uint32, []uint64) ([]modapi.PawnClinicalRow, bool)
+}
+type PawnClinicalRow struct {
+  Pawn modapi.PawnClinicalIdentity
+  FactsPresent bool
+  Facts modapi.PawnClinicalFacts
+}
+type PawnDietFacts struct {
+  PolicyID int
+  PolicyName string
+  AllowedFoods []string
+  Allows map[string]bool
+  DesperateAllows map[string]bool
+}
+type PawnDownedByRaid struct {
+  Metadata struct{Tick uint64; Sequence uint64; Map uint32}
+  PawnID uint64
+  RaiderID uint64
+  X int
+  Y int
+}
+type PawnDrugFacts struct {
+  Policy uint8
+  PolicyLabel string
+  Effects []modapi.DrugEffect
+}
+type PawnEntityReservation struct {
+  Owner uint64
+  Held bool
+  Total int
+  Free int
+  FreeForPawn int
+}
+type PawnFacts struct {
+  ID uint64
+  Map uint64
+  Name string
+  X int
+  Y int
+  Tick uint64
+  CanTalk bool
+  Asleep bool
+  Colonist bool
+  Visitor bool
+  Alive bool
+  HomeVisibleKnown bool `json:",omitempty" cbor:",omitempty"`
+  HomeVisible bool `json:",omitempty" cbor:",omitempty"`
+  Drafted bool
+  Breaking bool
+  Break string
+  QueuedOrderCount int
+  OrderDue bool
+  FatalGuardKnown bool
+  FatalGuardMode uint8
+  BioKnown bool `json:",omitempty" cbor:",omitempty"`
+  AgeDays int `json:",omitempty" cbor:",omitempty"`
+  BiologicalAgeRate int32 `json:",omitempty" cbor:",omitempty"`
+  TraitKeys []string `json:",omitempty" cbor:",omitempty"`
+  Wielded string
+  Needs modapi.PawnNeedsFacts
+  Job modapi.PawnJobFacts
+  Work []modapi.PawnWorkFact
+  Skills []modapi.PawnSkillFact
+  Thoughts []struct{Kind uint8; Label string; Value int; RemainingTicks uint64}
+  BreakThresholds struct{Minor int; Major int; Extreme int}
+  Schedule modapi.PawnScheduleFacts
+  Health modapi.PawnHealthFacts
+  Care modapi.PawnCareFacts
+  Diet modapi.PawnDietFacts
+  Pack modapi.PawnPackFacts
+  Social struct{Partner uint64; Opinion int; Relation string; Interactions []modapi.PawnInteraction; Last modapi.PawnInteraction; HasLast bool; LastStage string; Opinions []modapi.PawnOpinion}
+  SpeechNeedBands []string
+  Drugs modapi.PawnDrugFacts
+  Reservations []modapi.PawnReservationFact
+}
+type PawnFateFacts struct {
+  Pawn uint64
+  Killer uint64
+  Map uint32
+  X int
+  Y int
+  Cause string
+  Mode uint8
+  Faction int
+  OnMap bool
+  Stashed bool
+  VitalLost bool
+}
+type PawnHealthFacts struct {
+  Status string
+  Cause string
+  HitPoints int
+  Injury int
+  HasBody bool
+  Standing bool
+  ConsciousnessPermille int32
+  MovingPermille int32
+  ManipulationPermille int32
+  PainPermille int32
+  MalnutritionPermille int32
+  Bleeding bool
+  BleedPerDayPermille int32
+  BleedDeathHours int
+  InfectionPercent int
+  InfectionLosing bool
+  UntendedHours int
+  Wounded bool
+  Hypothermia int
+  Heatstroke int
+  AirTemperature int
+  ComfortMin int
+  ComfortMax int
+  Missing []modapi.PawnMissingPart
+  MissingUncovered int
+  Replaceable []int
+  ReplaceableKnown bool `json:",omitempty" cbor:",omitempty"`
+}
+type PawnInteraction struct {
+  Tick uint64
+  With uint64
+  Kind string
+  Initiator bool
+  KindID uint8
+  TopicID uint8
+  Topic string
+  Weighty bool
+}
+type PawnJobFacts struct {
+  Kind string
+  State string
+  Failure string
+  KindID uint8
+  Source string
+  Active bool
+  Forced bool
+  Idle bool
+  Eating bool
+  BillBench uint64
+  BillRecipe string
+  HaulKind string
+  Target uint64
+  Carry uint64
+  Destination uint64
+  TargetX int
+  TargetY int
+  DestinationX int
+  DestinationY int
+  WorkLeft int
+  Count int
+  BillIndex int
+  Path []modapi.PawnCell
+  PathIndex int
+  Route []uint64
+  RouteIndex int
+  SpareX int
+  SpareY int
+  HasSpare bool
+  Pickups []uint64
+  PickupIndex int
+  TargetReservation modapi.PawnEntityReservation
+  DestinationReservation modapi.PawnEntityReservation
+  TargetTileReservation modapi.PawnTileReservation
+  DestinationTileReservation modapi.PawnTileReservation
+  SpareTileReservation modapi.PawnTileReservation
+}
+type PawnListerReadView interface {
+  ColonistsByNeed func(uint32, modapi.NeedKind, modapi.NeedBand) iter.Seq[uint64]
+  Downed func(uint32) iter.Seq[uint64]
+  NeedsTending func(uint32) iter.Seq[uint64]
+  RaiderRoster func(uint32, bool) iter.Seq[uint64]
+  ThreatAnimals func(uint32) iter.Seq[uint64]
+}
+type PawnMedical struct {
+  Status string
+  Health int
+  Infection int
+  UntendedHours int
+  Wounded bool
+  InfectionLosing bool
+  Bleeding bool
+  BleedDeathHours int
+  CareLevel uint8
+  Disease string
+  NeedsTending bool
+  NeedsBedRest bool
+  Injury int
+  BleedPerDay int
+  TendedUntil uint64
+  Operations int
+  Surgeries []modapi.Surgery
+  Helpless bool
+  Meals int
+  FoodPolicy int
+  FoodAssigned bool
+  Prisoner bool
+}
+type PawnMissingPart struct {
+  Part int
+  Label string
+}
+type PawnNeedsFacts struct {
+  Hunger int
+  Rest int
+  HungerBand uint8
+  Seeking bool
+  Hungry bool
+  NeedsComfort bool
+  Tired bool
+  Exhausted bool
+  Starving bool
+  PasteReady bool
+  Recreation int
+  Mood int
+  Comfort int
+  Beauty int
+  Outdoors int
+}
+type PawnOperationalFacts struct {
+  ID uint64
+  Map uint64
+  Name string
+  X int
+  Y int
+  Tick uint64
+  CanTalk bool
+  Asleep bool
+  Colonist bool
+  Visitor bool
+  Alive bool
+  HomeVisibleKnown bool `json:",omitempty" cbor:",omitempty"`
+  HomeVisible bool `json:",omitempty" cbor:",omitempty"`
+  Drafted bool
+  Breaking bool
+  Break string
+  QueuedOrderCount int
+  OrderDue bool
+  FatalGuardKnown bool
+  FatalGuardMode uint8
+  BioKnown bool `json:",omitempty" cbor:",omitempty"`
+  AgeDays int `json:",omitempty" cbor:",omitempty"`
+  BiologicalAgeRate int32 `json:",omitempty" cbor:",omitempty"`
+  TraitKeys []string `json:",omitempty" cbor:",omitempty"`
+  Wielded string
+  Needs modapi.PawnNeedsFacts
+  Job modapi.PawnJobFacts
+  Work []modapi.PawnWorkFact
+  Skills []modapi.PawnSkillFact
+  Thoughts []struct{Kind uint8; Label string; Value int; RemainingTicks uint64}
+  BreakThresholds struct{Minor int; Major int; Extreme int}
+  Schedule modapi.PawnScheduleFacts
+  Health modapi.PawnHealthFacts
+  Care modapi.PawnCareFacts
+  Diet modapi.PawnDietFacts
+  Pack modapi.PawnPackFacts
+  SpeechNeedBands []string
+  Drugs modapi.PawnDrugFacts
+  Reservations []modapi.PawnReservationFact
+}
+type PawnOperationalRead interface {
+  PawnOperationalFacts func(uint32, uint64) (modapi.PawnOperationalFacts, bool)
+}
+type PawnOpinion struct {
+  Other uint64
+  Opinion int
+  Relations []string
+  Pair string
+  Friend bool
+  Rival bool
+  OtherFriend bool
+  OtherRival bool
+  OtherOpinion int
+}
+type PawnOpinionPair struct {
+  Pawn uint64
+  Other uint64
+}
+type PawnOpinionWitness struct {
+  Pawn uint64
+  Opinion modapi.PawnOpinion
+}
+type PawnOpinionsProbe interface {
+  PawnOpinions func(uint32, []modapi.PawnOpinionPair) ([]modapi.PawnOpinionWitness, bool)
+}
+type PawnPackFacts struct {
+  Items []modapi.PawnPackItem
+  MassGrams int
+  CapacityGrams int
+  RoomGrams int
+}
+type PawnPackItem struct {
+  ID uint32
+  Kind string
+  Quantity int
+  Unload bool
+  MassGrams int
+  NutritionPerItem int
+  FreshTicks int
+  Rotten bool
+  Dried bool
+  PoisonPermille int
+  IsMeal bool
+}
+type PawnPathGuardClearance struct {
+  Threat uint64
+  Foes []uint64
+  Here int
+  Path int
+  End int
+  Good bool
+  ExactFlightRoute bool `json:",omitempty" cbor:",omitempty"`
+}
+type PawnPathRequest struct {
+  Pawn uint64
+  Destination modapi.Cell
+}
+type PawnPathWitness struct {
+  Pawn uint64
+  From modapi.Cell
+  Destination modapi.Cell
+  Known bool
+  Found bool
+  DestinationRoomKnown bool `json:",omitempty" cbor:",omitempty"`
+  DestinationRoom int `json:",omitempty" cbor:",omitempty"`
+  DestinationRoomWalkable bool `json:",omitempty" cbor:",omitempty"`
+  Path []modapi.Cell
+  Timing *modapi.RouteTiming `json:",omitempty" cbor:",omitempty"`
+  GuardClearance *modapi.PawnPathGuardClearance
+  AfterUndraftGuardClearance *modapi.PawnPathGuardClearance `json:",omitempty" cbor:",omitempty"`
+  ProspectiveReach int `json:",omitempty" cbor:",omitempty"`
+  ProspectiveClearance *modapi.PawnPathGuardClearance `json:",omitempty" cbor:",omitempty"`
+}
+type PawnPathsProbe interface {
+  PawnPaths func(uint32, []modapi.PawnPathRequest) ([]modapi.PawnPathWitness, bool)
+}
+type PawnReadView interface {
+  Pawn func(uint32, uint64) (modapi.Pawn, bool)
+  PawnIDs func(uint32) []uint64
+}
+type PawnReservationFact struct {
+  Owner uint64
+  Target uint64
+  Tile bool
+  X int
+  Y int
+  Count int
+}
+type PawnScheduleFacts struct {
+  Hour int
+  Current string
+  Hours [24]string
+}
+type PawnSightWitness struct {
+  Pawn uint64
+  Target uint64
+  Known bool
+  Visible bool
+  From modapi.Cell
+  To modapi.Cell
+}
+type PawnSkillFact struct {
+  Skill string
+  Level int
+  Passion int
+}
+type PawnSurvivalReadView interface {
+  PawnSurvival func(uint32, []uint64) ([]modapi.PawnSurvivalRow, bool)
+}
+type PawnSurvivalRow struct {
+  Pawn struct{ID uint64; Name string; X int; Y int; Alive bool; Colonist bool; Prisoner bool; Drafted bool; HasBed bool; HomeVisibleKnown bool `json:",omitempty" cbor:",omitempty"`; HomeVisible bool `json:",omitempty" cbor:",omitempty"`; NoTorsoClothing bool; NoLegClothing bool; Recreation int; Mood int; State struct{Hunger int; Rest int; HungerBand uint8; Seeking bool; Hungry bool; Tired bool; Exhausted bool; Starving bool; Resting bool; QueuedOrders int}}
+  FactsPresent bool
+  Facts struct{Needs struct{Hunger int; Rest int; Recreation int; Mood int}; Asleep bool; Breaking bool; QueuedOrderCount int; Job struct{Kind string; Active bool; Forced bool}; Health struct{Status string; Cause string `json:",omitempty" cbor:",omitempty"`; Bleeding bool; InfectionLosing bool; BleedDeathHours int; Hypothermia int; Heatstroke int; AirTemperature int; ComfortMin int; ComfortMax int}; Care struct{NeedsTending bool; PatientReservationOwner uint64; PatientReserved bool; PatientAssignmentKnown bool `json:",omitempty" cbor:",omitempty"`; PatientAssignmentEligible bool `json:",omitempty" cbor:",omitempty"`; OnMedicalBed bool `json:",omitempty" cbor:",omitempty"`; CarriedBy uint64 `json:",omitempty" cbor:",omitempty"`; Helpless bool `json:",omitempty" cbor:",omitempty"`}; Thoughts []struct{Kind uint8; Label string; Value int; RemainingTicks uint64}; BreakThresholds struct{Minor int; Major int; Extreme int}}
+}
+type PawnTileReservation struct {
+  X int
+  Y int
+  Owner uint64
+  Held bool
+}
+type PawnTreatmentFacts struct{Patient uint64; Doctor uint64; MedicalBed uint64; X int; Y int; BedX int; BedY int}
+type PawnWorkFact struct {
+  Work modapi.WorkType
+  Type uint8
+  Order int
+  Priority uint8
+  Configured bool
+  Enabled bool
+  Incapable bool
+}
+type Pen struct {
+  Marker uint64
+  X int
+  Y int
+  Name string
+  Enclosed bool
+  Cells []modapi.Cell
+  Troughs []uint64
+  Animals int
+  GrazePerDay int
+  DemandPerDay int
+  TroughStock int
+  TroughContents modapi.TroughContents
+  Settings modapi.PenConfig
+}
+type PenConfig struct {
+  Species []modapi.PenSpecies
+  AutoCut []string
+}
+type PenSpecies struct {
+  Key string
+  Allow bool
+  Male bool
+  Female bool
+}
+type PlacementAccess struct {
+  Known bool
+  Preserves bool
+  Builders []uint64
+  WorkSpotKnown bool `json:",omitempty" cbor:",omitempty"`
+  WorkSpotPawns []uint64 `json:",omitempty" cbor:",omitempty"`
+  OccupancyOnly bool `json:",omitempty" cbor:",omitempty"`
+  Hazards *modapi.PlacementHazards `json:",omitempty" cbor:",omitempty"`
+  RecipeReadyKnown bool `json:",omitempty" cbor:",omitempty"`
+  RecipeReadyPawns []uint64 `json:",omitempty" cbor:",omitempty"`
+}
+type PlacementAccessOptions struct {
+  PreserveFootprintPerimeter bool `json:",omitempty" cbor:",omitempty"`
+  ObserveHazards bool `json:",omitempty" cbor:",omitempty"`
+  RecipeKey string `json:",omitempty" cbor:",omitempty"`
+  IngredientsInHomeReach bool `json:",omitempty" cbor:",omitempty"`
+}
+type PlacementAccessPart struct {
+  Build string
+  Stuff string
+  Facing string
+  Cell modapi.Cell
+}
+type PlacementHazards struct {
+  FootprintWalkable bool
+  FootprintCover bool
+  FootprintFire bool
+  FootprintReserved bool
+  GuardClear bool
+}
+type PlacementRelation struct {
+  SwapID uint64
+  ReplaceID uint64
+}
+type PlacementRelationProbe interface {
+  PlacementRelation func(uint32, string, string, string, int, int) (modapi.PlacementRelation, bool)
+}
+type PlannedPart struct {
+  Build string
+  Facing string
+  X int
+  Y int
+}
+type Plant struct {
+  ID uint64
+  Species string
+  X int
+  Y int
+  Harvestable bool
+  Designated bool
+  Cut bool
+  ZoneID uint16
+  Sown bool
+  BlightKnown bool `json:",omitempty" cbor:",omitempty"`
+  Blighted bool `json:",omitempty" cbor:",omitempty"`
+}
+type PlantInfo struct {
+  ID uint8
+  Name string
+  Crop bool
+  ZoneSowable bool
+  FoodYield bool
+  YieldKind string
+  YieldCount int
+  NutritionPerUnit int
+  Wood int
+  MinSkill int
+  ResearchKey string
+}
+type PlantReadView interface {
+  GrowZones func(uint32) []modapi.GrowZone
+  Plants func(uint32) []modapi.Plant
+  Pots func(uint32) []modapi.Pot
+}
+type PlayerCommandFacts struct {
+  Kind modapi.CommandKind
+  Map uint32
+  Targets []uint64
+  Command modapi.Command
+}
+type PlayerEditFacts struct {
+  Schedule bool
+  Map uint32
+  Pawn uint64
+  Index int
+  Work modapi.WorkType
+  Value int
+  Command modapi.Command
+}
+type PolicyReader struct {
+  Key string
+  Read func() ([]byte, error)
+}
+type Pot struct {
+  ID uint64
+  X int
+  Y int
+  Plant string
+  Season string
+  Air int
+  Light int
+}
+type PowerBudget struct {
+  Load int
+  Capacity int
+  NightLoad int
+  StableOutput int
+  BatteryCapWh int
+}
+type PowerFit struct {
+  Connected bool
+  Capacity int
+  Demand int
+  OperatingDemand int `json:",omitempty" cbor:",omitempty"`
+}
+type PowerNet struct {
+  ID uint64
+  Generation int
+  Demand int
+  Stored int64
+  CapacityWh int64
+  Brownout bool
+}
+type PowerPlanReadinessProbe interface {
+  PowerPlanBudget func(uint32, []modapi.PowerPlanRequest) ([]modapi.PowerPlanWitness, bool)
+}
+type PowerPlanRequest struct {
+  ConsumerID uint64
+  ConsumerPart uint8 `json:",omitempty" cbor:",omitempty"`
+  Anchor modapi.Cell
+  Parts []modapi.PlannedPart
+}
+type PowerPlanWitness struct {
+  ConsumerID uint64
+  ConsumerPart uint8 `json:",omitempty" cbor:",omitempty"`
+  Anchor modapi.Cell
+  Parts []modapi.PlannedPart
+  Known bool
+  Connected bool
+  Budget modapi.PowerBudget
+}
+type PrisonCaptureWitness struct {
+  Pawn uint64
+  Target uint64
+  Known bool
+  PlanReason string
+  ForcedReason string
+  BedFound bool
+  Bed uint64
+}
+type PrisonCurrentFacts struct {
+  MedicineReserve int
+  Demand modapi.PrisonDemand
+}
+type PrisonDemand struct {
+  Held int
+  Capturing int
+  Beds int
+  BedShortage int
+  WardenDue int
+  DoctorDue int
+  SlaveSuppressDue int
+  Duties []modapi.PrisonDuty
+}
+type PrisonDuty struct {
+  Pawn uint64
+  Warden string
+  Doctor bool
+  DueAt uint64
+}
+type Probe interface {
+  <embed> interface{<embed> interface{<embed> interface{ElectricNet func(uint32, string, string, int, int) (modapi.ElectricNet, bool); GeneratorOutput func(uint32, uint64, string, string, int, int) (modapi.GeneratorOutput, bool); PlannedPower func(uint32, uint64, []modapi.PlannedPart, int, int) (modapi.PowerBudget, bool)}; CombatSite func(uint32, int, int) (modapi.CombatSite, bool); DeepOre func(uint32) []modapi.DeepDeposit; HasPlanet func(uint32) bool; PumpCells func(uint32) []uint8; PumpRadius func(uint32, uint64) int}; <embed> interface{CaptureBlock func(uint32, uint64, uint64) string; ColonyFoodReserve func(uint32) int; MedicineReserve func(uint32) int; PrisonBedForTarget func(uint32, uint64) (uint64, bool); PrisonDemand func(uint32) modapi.PrisonDemand; WarmSpot func(uint32, uint64) (int, int, bool)}; BurialDestination func(uint32, uint64, uint64) (uint64, int, int, bool); ExitRoute func(uint32, uint64, int, int, []modapi.ExitBlock) (modapi.ExitRoute, bool); GraveTakes func(uint32, uint64, uint64) bool; ZoneRefusal func(uint32, string, int, int) string}
+  <embed> interface{<embed> interface{CanPlace func(uint32, string, string, string, int, int) (bool, string); Footprint func(string, string, int, int) modapi.Footprint; Ground func(uint32, int, int) (modapi.Ground, bool); Path func(uint32, uint64, int, int) ([]modapi.Cell, bool); SeatCells func(string, string, int, int) []modapi.Cell; SightLine func(uint32, int, int, int, int) bool}; <embed> interface{RoomGrid func(uint32) []int32; TerrainGrid func(uint32) []bool; WalkGrid func(uint32) []bool}}
+  <embed> interface{Architect func() []modapi.ArchitectOption; BuildInfo func(string) modapi.BuildInfo; FreeMaterial func(uint32, string) int; ItemValue func(string) int; Material func(string, string) (modapi.ConstructionMaterial, bool); Materials func(string) []modapi.ConstructionMaterial; Replaces func(string, string) bool; StorageAllows func(uint32, uint64, string) bool}
+  <embed> interface{BedDemand func(uint32, []uint64) int; FoodReserve func(uint32) (modapi.FoodReserve, bool); ForageCandidates func(uint32) ([]modapi.ForageCandidate, bool); Gatherings func(uint32) (modapi.GatheringFacts, bool); HaulFacts func(uint32, uint64) (modapi.HaulRead, bool); PawnFacts func(uint32, uint64) (modapi.PawnFacts, bool); PendingFoodCuts func(uint32) int; TacticalProbe func(uint32) (modapi.TacticalProbe, bool)}
+  <embed> interface{BuildingPower func(uint32, uint64) (modapi.BuildingPower, bool); DailyMeanForecast func(uint32, int) []int; LightStats func(string) modapi.LightOutput; PowerFit func(uint32, string, string, int, int) modapi.PowerFit; PowerGenerating func(uint32) bool; ReachableFromHome func(uint32) []modapi.Cell; Shining func(uint32, uint64) modapi.LightOutput; Temperature func(uint32, int, int) int}
+  <embed> interface{CargoRecoverySource func(uint32, uint64) (struct{Map uint32; PackageID uint64; Holder uint64; SourceRoot string; Kind string; Quantity int}, bool); MapStock func(uint32) (modapi.HaulRead, bool); StorageForKind func(uint32, uint64, string) (modapi.HaulStorage, bool); StorageForStack func(uint32, uint64, uint64) (modapi.HaulStorage, bool)}
+  <embed> interface{CommsPreview func(uint64, uint64) (modapi.CommsView, bool); TradeComms func() modapi.TradeCommsReadModel; TradePreview func(uint64, uint64) (modapi.TradeView, bool); TradeQuote func(uint64, uint64, string, bool) (struct{OK bool; Reject string; SilverCenti int; Silver int; Goodwill int; Buy []modapi.TradeCountView; Sell []modapi.TradeCountView}, bool)}
+  <embed> interface{Mining func(uint32, []uint64) (modapi.MiningProjection, bool); MiningProjectDemand func(uint32, int, int, []modapi.ProjectPart) ([]modapi.MiningMaterialDemand, error); RouteEstimate func(uint64, int) modapi.RouteEstimate}
+}
+type ProductionFacts struct {
+  Stacks []modapi.NativeStack
+}
+type ProjectPart struct {
+  Kind string
+  Stuff string
+  Facing string
+  X int
+  Y int
+}
+type Proposal struct {
+  Commands []modapi.Command
+  State []byte
+  Deadlines []modapi.Deadline
+  DeferFrom uint64
+}
+type ProspectivePawnPathsProbe interface {
+  ProspectivePawnPaths func(uint32, []modapi.PawnPathRequest, int) ([]modapi.PawnPathWitness, bool)
+}
+type Provider interface {
+  Manifest func() modapi.Manifest
+}
+type ProviderState struct {
+  ID string
+  Version uint32
+  Data []byte
+}
+type Quest struct {
+  ID uint32
+  Kind string
+  State string
+  Reason string
+  Giver int
+  Target int
+  Stars uint8
+  Points int
+  OfferedAt uint64
+  AcceptedAt uint64
+  EndedAt uint64
+  AcceptBy uint64
+  Deadline uint64
+  Dismissed bool
+  Chosen int
+  Paid bool
+  OfferLetterID uint64
+  Parts []modapi.QuestPart
+  Rewards []modapi.QuestReward
+}
+type QuestLine struct {
+  Kind string
+  Quantity int
+  Value int
+  Building uint8
+}
+type QuestPart struct {
+  Kind string
+  Tile int
+  Map uint32
+  Layout uint8
+  Pawn uint64
+  Seed uint64
+  Lines []modapi.QuestLine
+  Threat uint8
+  Points int
+  At uint64
+  Count int
+  Done bool
+}
+type QuestReward struct {
+  Lines []modapi.QuestLine
+  Goodwill int
+  PawnSeed uint64
+  SiteLoot bool
+  Value int
+}
+type RaidFacts struct {
+  Threats []modapi.TacticalThreat
+  Groups []modapi.TacticalRaidGroup
+}
+type RaidReadView interface {
+  Raids func(uint32) (modapi.RaidFacts, bool)
+}
+type RaiderFact struct {
+  ID uint64
+  X int
+  Y int
+  OnMap bool
+  Raider bool
+  Alive bool
+  Dead bool
+  Downed bool
+  Standing bool
+  Capturable bool
+  BeingCaptured bool
+  Visitor bool
+  Prisoner bool
+  PrisonMode uint8
+  NextVisit uint64
+  Hungry bool
+  FoodRetry uint64
+  LyingInPrisonBed bool
+  SleptInBed bool
+  NeedsTending bool
+  Conscious bool
+  SafePrisonBed bool
+}
+type RaiderIndexReadView interface {
+  RaiderIDs func(uint32) ([]uint64, bool)
+  StandingRaiderIDs func(uint32) ([]uint64, bool)
+}
+type ReadView interface {
+  Item func(uint32, uint64) (modapi.Item, bool)
+  ItemIDs func(uint32) []uint64
+  Map func(uint32) (modapi.MapInfo, bool)
+  MapIDs func() []uint32
+  Probe func() modapi.Probe
+  Tick func() uint64
+  VisitGroups func(uint32) []modapi.VisitGroup
+}
+type Recipe struct {
+  ID uint8
+  Name string
+  Output string
+  Benches []string
+  Locked bool
+  Stock int
+  MinSkill int
+  OutputFood bool
+  Inputs []modapi.RecipeInput
+  OutQty int
+  OutputNutrition int
+  Work modapi.WorkType
+  Learn string
+  WorkTicks int
+  Product modapi.RecipeProduct
+  Fits []int
+  ExtraKind string
+  ExtraQty int
+  ExtraBurnedOn []string
+}
+type RecipeInput struct {
+  Qty int
+  Max int
+  StuffMask uint8
+  Kinds []modapi.RecipeKind
+}
+type RecipeKind struct {
+  Kind string
+  Label string
+  Nutrition int
+  MassGrams int
+}
+type RecipeProduct struct {
+  Apparel *modapi.ApparelProfile
+  Weapon *modapi.WeaponProfile
+}
+type RecreationFacts struct {
+  Hour float64
+  WeatherIntensity float64
+  WindX float64
+  WindY float64
+  SnowDepth float64
+  Wetness float64
+  DayOfYear int
+  Season string
+  Weather string
+  OutdoorTemp int
+  IndoorTemp int
+  Rooms []modapi.RoomFacts
+}
+type RecreationJobFact struct {
+  Pawn uint64
+  Resident bool
+  Standing bool
+  ActiveJob string
+  ActiveJoy string
+  ActiveFacility uint64
+  ActivePerforming bool
+  ActiveFacilityUsable bool
+  FacilityRetryAt uint64
+  Facilities []modapi.RecreationOpportunity
+  WanderAvailable bool
+}
+type RecreationJobRead interface {
+  RecreationJobs func(uint32, []uint64) ([]modapi.RecreationJobFact, bool)
+}
+type RecreationOpportunity struct {
+  ID uint64
+  Kind string
+  Joy string
+  Job string
+  X int
+  Y int
+  NeedsPower bool
+  Powered bool
+}
+type RefillDemand struct {
+  Building uint64
+  Kind string
+  Have int
+  Capacity int
+  Below int
+  Wanted bool
+  Claimed bool
+  Fuels []modapi.RefillFuel
+}
+type RefillFuel struct {
+  Kind string
+  TicksPer int
+  Room int
+}
+type Research struct {
+  ID uint8
+  BenchTier uint8
+  Name string
+  Done bool
+  Available bool
+  Selected bool
+  Unlocks []string
+}
+type ResearchBench struct {
+  ID uint64
+  Kind string
+  Cell modapi.Cell
+  WorkSpot modapi.Cell
+  HasWorkSpot bool
+  WorkSpotWalkable bool
+  Deconstruct bool
+  RequiresPower bool
+  Powered bool
+  Analyzer uint64
+  AnalyzerPowered bool
+  CompatibleTiers uint8
+  UsableTiers uint8
+  ReservationOwner uint64
+  WorkSpotOwner uint64
+}
+type ResearchBenchRead interface {
+  ResearchBenches func(uint32) ([]modapi.ResearchBench, bool)
+}
+type ResidentWork struct {
+  Work []modapi.PawnWorkFact
+  Skills []modapi.PawnSkillFact
+  Job string
+  JobState string
+  JobActive bool
+  Asleep bool
+  Standing bool
+  Breaking bool
+  OrderDue bool
+  Hungry bool
+  Helpless bool
+  FeedDue bool
+}
+type ResourceReadProbe interface {
+  MaterialFacts func(uint32) (modapi.MaterialFacts, bool)
+  MiningSites func(uint32, []modapi.Cell, uint32, uint32) (modapi.MiningSitesPage, uint32, bool)
+  WoodCutPage func(uint32, uint32, uint32) ([]modapi.WoodCutFact, uint32, bool)
+}
+type Rock struct {
+  X int
+  Y int
+  Stone string
+  Ore string
+  MineMarked bool
+  Smoothed bool
+  Visible bool
+}
+type RockReadView interface {
+  Rocks func(uint32) ([]modapi.Rock, bool)
+}
+type Room struct {
+  ID int
+  Cells int
+  Role string
+  Roofed float64
+  Temp int
+  Beauty int
+  Impressiveness int
+}
+type RoomFacts struct {
+  ID int
+  Cells int
+  Role string
+  Label string
+  SpaceLabel string
+  BeautyLabel string
+  WealthLabel string
+  Cleanliness string
+  RoofKind string
+  Score int
+  Space int
+  Beauty int
+  Wealth int
+  CleanStat int
+  Impressiveness int
+  Temp int
+  Filth int
+  FilthPenalty int
+  ExposedWalls int
+  DoubleWalls int
+  HeatRate int
+  Lit bool
+  Roofed float64
+}
+type RouteEstimate struct {
+  Tiles int
+  OneWayTicks int
+  Reachable bool
+}
+type RouteTiming struct {
+  Known bool
+  ArrivalTicks uint64
+  ReadyTicks uint64
+  ClearOfCurrentBlockers bool
+  DoorFree bool
+  End modapi.Cell
+  StepArrivalTicks []uint64 `json:",omitempty" cbor:",omitempty"`
+}
+type Settlement struct {
+  Tile int
+  Name string
+  Faction string
+  Relation string
+  Visitable bool
+  Besieged bool
+}
+type SiteMap struct {
+  Journey *modapi.JourneyOrigin `json:"Journey,omitempty" cbor:"Journey,omitempty"`
+  JourneyCarrier uint64 `json:"JourneyCarrier,omitempty" cbor:"JourneyCarrier,omitempty"`
+  JourneyMixed bool `json:"JourneyMixed,omitempty" cbor:"JourneyMixed,omitempty"`
+  ID uint32
+  Kind string
+  Tile int
+  Faction int
+  Opened uint64
+  Expires uint64
+  PackBy uint64
+  ResumeDest int
+  Defeated bool
+  Lump string
+  Cells []int
+  Raided bool
+  Clear uint64
+  Hostile bool
+  Empty uint8
+  Done uint8
+  Routed uint8
+  Land [2]int
+  HasLand bool
+  Quest uint32
+  Foe int
+  Reinforce uint64
+  Reinforced bool
+  Inventory []modapi.InventoryRow
+}
+type SituationFacts struct {
+  Fires []modapi.FireFact
+}
+type StackCategory string
+type StackListerReadView interface {
+  Designations func(uint32, modapi.DesignationKind) iter.Seq[uint64]
+  Stacks func(uint32, modapi.StackCategory) iter.Seq[uint64]
+}
+type StateHolder interface {
+  RestoreState func([]byte) error
+  SnapshotState func() ([]byte, error)
+}
+type StateMigrator func(uint32, []byte) ([]byte, error)
+type StateTx interface {
+  CommitState func()
+  RollbackState func()
+}
+type Stockpile struct {
+  Config *modapi.StorageConfig `json:"Config,omitempty" cbor:"Config,omitempty"`
+  ID uint64
+  Kind string
+  Priority int
+  Cells [][2]int
+  Name string
+  Allowed []string
+  Stored int
+  Capacity int
+}
+type StorageConfig struct {
+  Special modapi.StorageFilterSettings
+  DefaultSettings bool
+  CustomFilter bool
+  Group uint64
+  Building uint64
+  Profile string
+  BillReferenced bool
+}
+type StorageFilterSettings struct {
+  NoRotten bool
+  NoTainted bool
+  HPMin uint8
+  HPMax uint8
+  QualityMin uint8
+  QualityMax uint8
+  NoFresh bool
+  NoClean bool
+  NoSmeltable bool
+  NoNonSmeltable bool
+  NoBurnable bool
+  NoNonBurnable bool
+  NoColonist bool
+  NoStranger bool
+}
+type StorageRemovalGuard struct {
+  Map uint32
+  Hauler uint64
+  Source modapi.Stockpile
+  Alternate modapi.Stockpile
+}
+type StorageSpecial struct {
+  Index int
+  Allowed bool
+  Low int
+  High int
+}
+type StorageZoneSpec struct {
+  Kind string
+  X int
+  Y int
+  X2 int
+  Y2 int
+  Filter []string
+  Priority int
+  Special []modapi.StorageSpecial
+}
+type StoredState struct {
+  ID string
+  Version uint32
+  Data []byte
+  Deferred []modapi.Event
+}
+type StructureListerReadView interface {
+  Beds func(uint32, bool) iter.Seq[uint64]
+  BuildingsOf func(uint32, ...string) iter.Seq[uint64]
+  FrameIDs func(uint32) iter.Seq[uint64]
+  PenAnimals func(uint32, uint64) iter.Seq[uint64]
+  PenIDs func(uint32) iter.Seq[uint64]
+  Zones func(uint32, string) iter.Seq[uint64]
+}
+type StructureReadView interface {
+  Structure func(uint32) (modapi.StructureVersions, bool)
+}
+type StructureVersions struct {
+  Buildings uint64
+  Frames uint64
+  Plants uint64
+  Zones uint64
+  Items uint64
+  Terrain uint64
+  Mines uint64
+  Fires uint64
+  Fog uint64
+}
+type Surgery struct {
+  Operation int
+  Part int
+  Condition string
+  Growing bool
+  Blocked string
+}
+type Tactical struct {
+  Map uint32
+  HomeX int
+  HomeY int
+  Wealth int
+  Fighters []modapi.TacticalFighter
+  Threats []modapi.TacticalThreat
+  RaidGroups []modapi.TacticalRaidGroup
+  Weapons []modapi.TacticalWeapon
+}
+type TacticalAccessPage struct {
+  Map uint32
+  Tick uint64
+  SourceKnown bool
+  AuxiliaryIncluded bool
+  WorkIncluded bool
+  Width int
+  Height int
+  RaidPoints int
+  Masks [][]byte
+  Pawns []modapi.TacticalAccessPawn
+  Reservations []modapi.TacticalReservation
+  Power []modapi.TacticalPowerState
+}
+type TacticalAccessPawn struct {
+  Pawn uint64
+  X int
+  Y int
+  Area uint32
+  Reachable uint32
+  WorkAllowed uint32
+  WorkSpotReachable uint32
+}
+type TacticalAttackProfile struct {
+  Known bool
+  Ready bool
+  Ranged bool
+  Range int
+  MinRange int
+  ReadyAfterDraft bool `json:",omitempty" cbor:",omitempty"`
+}
+type TacticalCell struct {
+  X int
+  Y int
+  Fire int
+  Roof uint8
+  CoverKind uint8
+  Walkable bool
+  Fogged bool
+  Roofed bool
+  RoomWalkKnown bool `json:",omitempty" cbor:",omitempty"`
+  RoomWalkable bool `json:",omitempty" cbor:",omitempty"`
+}
+type TacticalCellPlanes struct {
+  Flags []byte
+  Roof []byte
+  CoverKind []byte
+  Fire []int
+  RoomWalk []byte `json:",omitempty" cbor:",omitempty"`
+}
+type TacticalCellsPage struct {
+  Map uint32
+  Tick uint64
+  SourceKnown bool
+  Width int
+  Height int
+  Cells modapi.TacticalCellPlanes
+}
+type TacticalFighter struct {
+  ID uint64
+  Name string
+  X int
+  Y int
+  Status string
+  Job string
+  Action string
+  Acting string
+  MentalBreak string
+  Weapon string
+  WeaponStuff string
+  Spare string
+  ThreatResponse string
+  WeaponQuality uint8
+  WeaponStats modapi.TacticalWeaponStats
+  AttackProfile modapi.TacticalAttackProfile `json:",omitempty" cbor:",omitempty"`
+  FlightPreview *modapi.TacticalFlightPreview `json:",omitempty" cbor:",omitempty"`
+  AfterUndraftFlight *modapi.TacticalFlightPreview `json:",omitempty" cbor:",omitempty"`
+  Health int
+  Grenades int
+  Smokepops int
+  ActTarget uint64
+  Alive bool
+  Drafted bool
+  HoldPosition bool
+  FireAtWill bool
+  Fleeing bool
+  Lying bool
+  CanViolence bool
+  FightsBack bool
+  WorkHaul bool
+  WorkConstruct bool
+  WorkGrow bool
+  WorkMine bool
+  WorkCook bool
+  WorkHunt bool
+  WorkCraft bool
+  WorkDoctor bool
+  WorkResearch bool
+  WorkClean bool
+  WorkFirefight bool
+}
+type TacticalFlightPreview struct {
+  Threat uint64
+  NativeHandles bool
+  Running bool
+  RouteFound bool
+  Good bool
+  Destination modapi.Cell
+  HereClearance int
+  PathClearance int
+  EndClearance int
+  PathLength int
+}
+type TacticalPawnCell struct {
+  Pawn uint64
+  X int
+  Y int
+  Cover int
+  InArea bool
+  Reachable bool
+  LineOfSight bool
+}
+type TacticalPawnProbe struct {
+  Pawn uint64
+  X int
+  Y int
+  Area []bool
+  Reachable []bool
+  Sight []bool
+  Cover []uint16
+}
+type TacticalPowerState struct {
+  Building uint64
+  Powered bool
+}
+type TacticalProbe struct {
+  Map uint32
+  Tick uint64
+  Width int
+  Height int
+  RaidPoints int
+  Cells []modapi.TacticalCell
+  Pawns []modapi.TacticalPawnProbe
+  Reservations []modapi.TacticalReservation
+  Power []modapi.TacticalPowerState
+}
+type TacticalPursuitFact struct {
+  ID uint64
+  TargetID uint64
+  X int
+  Y int
+  Health int
+  Mode string
+  Fogged bool
+  Downed bool
+  TargetTame bool
+}
+type TacticalRaidGroup struct {
+  ID int
+  Plan string
+  Arrival string
+  Size int
+  Faction int
+  FleeLoss int
+  CampX int
+  CampY int
+  Started uint64
+  Until uint64
+  Supply uint64
+  Alarm uint64
+  FoeAt uint64
+  Foe uint64
+  MortarCount int
+  PodCount int
+  Camped bool
+  Stormed bool
+  Over bool
+  Fled bool
+}
+type TacticalReachPage struct {
+  Map uint32
+  Tick uint64
+  Width int
+  Height int
+  RaidPoints int
+  SourceKnown bool
+  AuxiliaryIncluded bool
+  Cells modapi.TacticalCellPlanes
+  Pawns []modapi.TacticalReachPawn
+  Reservations []modapi.TacticalReservation
+  Power []modapi.TacticalPowerState
+}
+type TacticalReachPawn struct {
+  Pawn uint64
+  X int
+  Y int
+  Area []byte
+  Reachable []byte
+}
+type TacticalReadView interface {
+  Raiders func(uint32) ([]modapi.RaiderFact, bool)
+  Tactical func(uint32) (modapi.Tactical, bool)
+}
+type TacticalReservation struct {
+  Owner uint64
+  Target uint64
+  X int
+  Y int
+  Count int
+  Tile bool
+}
+type TacticalSplitReadProbe interface {
+  TacticalAccessPage func(uint32, uint32, uint32) (modapi.TacticalAccessPage, uint32, bool)
+  TacticalCells func(uint32) (modapi.TacticalCellsPage, bool)
+}
+type TacticalThreat struct {
+  ID uint64
+  Target uint64
+  Name string
+  Species string
+  Kind string
+  Mode string
+  Weapon string
+  RaidPlan string
+  Job string
+  Action string
+  LootKind string
+  X int
+  Y int
+  Health int
+  Group int
+  LootQty int
+  Hostile bool
+  Manhunter bool
+  Mech bool
+  LocalMentalBreak string `json:",omitempty" cbor:",omitempty"`
+  OrderedAttackable bool `json:",omitempty" cbor:",omitempty"`
+  Downed bool
+  Lying bool
+  Fleeing bool
+  Advancing bool
+}
+type TacticalWeapon struct {
+  ID uint64
+  Kind string
+  Quality string
+  Stuff string
+  Count int
+  X int
+  Y int
+  HP int
+  MaxHP int
+  Forbidden bool
+  Stats modapi.TacticalWeaponStats
+}
+type TacticalWeaponStats struct {
+  Name string
+  Damage int
+  ArmorPen int
+  Warmup int
+  Cooldown int
+  Burst int
+  Range int
+  BurstTicks int
+  Accuracy [4]int
+  Melee bool
+  Blast string
+  BlastRadius int
+  MinRange int
+  SingleUse bool
+}
+type TradeApparelView struct {
+  Profile modapi.ApparelProfile
+  Condition modapi.ItemCondition
+}
+type TradeCaravanView struct {
+  Origin string `json:"Origin,omitempty" cbor:"Origin,omitempty"`
+  RequestProvider string `json:"RequestProvider,omitempty" cbor:"RequestProvider,omitempty"`
+  RequestID uint64 `json:"RequestID,omitempty" cbor:"RequestID,omitempty"`
+  RequestTick uint64 `json:"RequestTick,omitempty" cbor:"RequestTick,omitempty"`
+  TraderID uint64
+  GroupID uint64
+  Members []uint64
+  Name string
+  FactionID int
+  FactionName string
+  FactionType string
+  Goodwill int
+  Relation string
+  Kind string
+  KindLabel string
+  X int
+  Y int
+  HoursLeft int
+  Silver int
+  Stock modapi.TradeStockView
+}
+type TradeCommsReadModel struct {
+  Tick uint64
+  Inventory modapi.TradeInventoryView
+  Caravans []modapi.TradeCaravanView
+  TradeStatus modapi.OrbitalView
+  TradeStatusAvailable bool
+  OrbitalInRange bool
+  OrbitalStock modapi.TradeStockView
+  OrbitalUntil uint64 `json:",omitempty" cbor:",omitempty"`
+  OrbitalDeliveries []modapi.OrbitalDeliveryView `json:",omitempty" cbor:",omitempty"`
+  Trade modapi.TradeView
+  TradeOpen bool
+  TradeTraderID uint64
+  TradeNegotiator uint64
+  PendingCaravans []modapi.TradeRequestView
+  PendingAid []modapi.TradeRequestView
+  Comms modapi.CommsView
+  CommsOpen bool
+  RadioConsoleIDsKnown bool `json:"RadioConsoleIDsKnown,omitempty" cbor:"RadioConsoleIDsKnown,omitempty"`
+  RadioConsoleIDs []uint64 `json:"RadioConsoleIDs,omitempty" cbor:"RadioConsoleIDs,omitempty"`
+  RadioFacilitiesKnown bool
+  RadioFacilities []modapi.TradeFacilityView
+}
+type TradeCountView struct {
+  Kind string
+  KindID uint8
+  Qty int
+}
+type TradeDeliveryStack struct {
+  Stack uint64
+  Kind string
+  Qty int
+}
+type TradeFacilityView struct {
+  ID uint64
+  Build string
+  X int
+  Y int
+  Powered bool
+  Deconstruct bool
+  Ruin bool
+  Hostile bool
+  Uninstall bool
+}
+type TradeInventoryView struct {
+  Stockpile []modapi.TradeStackView
+  StockpileCounts []modapi.TradeCountView
+  Beacon []modapi.TradeStackView
+  BeaconCounts []modapi.TradeCountView
+}
+type TradeOrderPair struct {
+  Pawn uint64
+  Target uint64
+}
+type TradeOrderReadiness struct {
+  Pawn uint64
+  Target uint64
+  Known bool
+  Ready bool
+  Reason string
+  Order uint8
+  From modapi.Cell
+  TargetCell modapi.Cell
+  JobCell modapi.Cell
+  End modapi.Cell
+  Path []modapi.Cell
+  PreviewKnown bool `json:",omitempty" cbor:",omitempty"`
+  PreviewAvailable bool `json:",omitempty" cbor:",omitempty"`
+}
+type TradeOrderReadinessProbe interface {
+  TradeOrderReadiness func(uint32, []modapi.TradeOrderPair) ([]modapi.TradeOrderReadiness, bool)
+}
+type TradeQuoteRequest struct {
+  Buyer uint64
+  Trader uint64
+  Gift bool
+  Offer string
+}
+type TradeQuoteResult struct {
+  <embed> modapi.TradeQuoteRequest
+  Known bool
+  Available bool
+  SessionMatch bool
+  Quote *struct{OK bool; Reject string; SilverCenti int; Silver int; Goodwill int; Buy []modapi.TradeCountView; Sell []modapi.TradeCountView} `json:",omitempty" cbor:",omitempty"`
+  Basis string `json:",omitempty" cbor:",omitempty"`
+  ReviewBasis string `json:",omitempty" cbor:",omitempty"`
+}
+type TradeQuoteSelectionProbe interface {
+  TradeQuoteSelection func(uint32, []modapi.TradeQuoteRequest) ([]modapi.TradeQuoteResult, bool)
+}
+type TradeRequestView struct {
+  Origin string `json:"Origin,omitempty" cbor:"Origin,omitempty"`
+  RequestProvider string `json:"RequestProvider,omitempty" cbor:"RequestProvider,omitempty"`
+  RequestID uint64 `json:"RequestID,omitempty" cbor:"RequestID,omitempty"`
+  RequestTick uint64 `json:"RequestTick,omitempty" cbor:"RequestTick,omitempty"`
+  Faction int
+  At uint64
+  Here bool
+}
+type TradeStackView struct {
+  ID uint64
+  Kind string
+  KindID uint8
+  Category string
+  Building string
+  BuildingID uint8
+  Qty int
+  FreeCount int
+  ReservedCount int
+  X int
+  Y int
+  UnitValue int
+  Stuff string
+  Quality int
+  Wear int
+  Unclaimed bool
+  Reserved bool
+  GiftIndividual bool
+}
+type TradeStockLineView struct {
+  Kind string
+  KindID uint8
+  Name string
+  Category string
+  Building string
+  BuildingID uint8
+  Qty int
+  OrdinaryQty int
+  UnitValue int
+  Lots []modapi.TradeStockLotView
+  Apparel *modapi.TradeApparelView `json:",omitempty" cbor:",omitempty"`
+}
+type TradeStockLotView struct {
+  ID uint64
+  Kind string
+  KindID uint8
+  Building string
+  BuildingID uint8
+  Qty int
+  UnitValue int
+  Stuff string
+  Quality int
+  Wear int
+  Apparel *modapi.TradeApparelView `json:",omitempty" cbor:",omitempty"`
+}
+type TradeStockView struct {
+  Kind string
+  Silver int
+  Lines []modapi.TradeStockLineView
+}
+type TradeView struct {
+  SessionID uint64 `json:",omitempty" cbor:",omitempty"`
+  Book internal/domain/economy/item.Book
+  Trader string
+  TraderKind string
+  Faction string
+  FactionID int
+  FactionType internal/domain/faction.Type
+  Orbital bool
+  HoursLeft int
+  Negotiator internal/domain/sim/entity.EntityID
+  NegotiatorName string
+  Social int
+  PriceModPct int
+  Goodwill int
+  ColonySilver int
+  TraderSilver int
+  Rows []struct{Kind string; Label string; Category string; ColonyQty int; TraderQty int; BuyC int; SellC int; GiftC int; StackID uint64; WillBuy bool; WillSell bool}
+  GiftRows []struct{Kind string; Label string; Category string; ColonyQty int; TraderQty int; BuyC int; SellC int; GiftC int; StackID uint64; WillBuy bool; WillSell bool}
+  Reason string
+}
+type TroughConfig struct {
+  ID internal/domain/sim/entity.EntityID
+  Pen internal/domain/sim/entity.EntityID
+  X int
+  Y int
+  Filter uint8
+  Initialized bool
+  LastEdit modapi.ConfigEdit
+}
+type TroughContents struct {
+  Plant int
+  Meat int
+  Kibble int
+}
+type VisitGroup struct {
+  ID uint64
+  Leader uint64
+  MapID uint32
+  Kind string
+  Phase string
+  Faction int
+  ArrivedAt uint64
+  LeaveAt uint64
+  Members []modapi.VisitMember
+}
+type VisitMember struct {
+  PawnID uint64
+  PersonID uint64
+  Name string
+  AgeYears int
+  Role uint8
+  Present bool
+  Alive bool
+  Leaving bool
+  Busy bool
+  Strolling bool
+  Eating bool
+  Carried bool
+  MentalBreak bool
+  Rations uint8
+  ColonyFood bool
+  Hunger int
+  Ate bool
+  LastMeal string
+  LeaveAt uint64
+  Skills []modapi.VisitSkill
+  SocialKnown bool
+  Relations []modapi.VisitRelation
+  JoinLetterID uint64
+}
+type VisitReadView interface {
+  VisitGroups func(uint32) []modapi.VisitGroup
+}
+type VisitRelation struct {
+  Other uint64
+  Opinion int
+  OtherOpinion int
+  LastInteractionTick uint64
+}
+type VisitSkill struct {
+  Key string
+  Level uint8
+  Passion uint8
+}
+type VisitorPerson struct {
+  First string `json:"first,omitempty"`
+  Nick string `json:"nick,omitempty"`
+  Last string `json:"last,omitempty"`
+  Sex string `json:"sex,omitempty"`
+  AgeYears int `json:"age_years,omitempty"`
+  Childhood string `json:"childhood,omitempty"`
+  Adulthood string `json:"adulthood,omitempty"`
+  Traits []string `json:"traits,omitempty"`
+  Skills map[string]modapi.VisitorSkill `json:"skills,omitempty"`
+  Look *internal/domain/pawn/look.Look `json:"look,omitempty"`
+  ExistingID uint64 `json:"existing,omitempty"`
+}
+type VisitorSkill struct {
+  Level uint8 `json:"level"`
+  Passion uint8 `json:"passion,omitempty"`
+}
+type WeaponProfile struct {
+  Name string
+  Damage int
+  ArmorPen int
+  Warmup int
+  Cooldown int
+  Burst int
+  Range int
+  BurstTicks int
+  Accuracy [4]int
+  Melee bool
+  Blast string
+  BlastRadius int
+  MinRange int
+  SingleUse bool
+}
+type WoodCutFact struct {
+  ID uint64
+  Species string
+  X int
+  Y int
+  Tree bool
+  Mature bool
+  Choppable bool
+  Cut bool
+  WoodYield int
+  CutWork int
+  ClaimOwner uint64
+}
+type WorkDemand struct {
+  Work modapi.WorkType
+  Count int
+}
+type WorkType uint8
+type World struct {
+  Tick uint64
+  Maps []modapi.Map
+  ApparelPolicies []modapi.ApparelPolicy
+  Expeditions modapi.Expeditions
+  Calendar modapi.Calendar
+  Wealth int
+  Seed uint64
+  Colonists int
+  WorldPawns []modapi.WorldPawn
+  Probe modapi.Probe
+}
+type WorldPawn struct {
+  Colonist bool
+  Prisoner bool
+  Native modapi.ResidentWork
+  ID uint64
+  Name string
+  Alive bool
+  State string
+  Faction int
+  Stashed bool
+  Holder uint64
+  CaravanID uint64
+  FatalGuardKnown bool
+  FatalGuardMode uint8
+  BioKnown bool `json:",omitempty" cbor:",omitempty"`
+  AgeDays int `json:",omitempty" cbor:",omitempty"`
+  BiologicalAgeRate int32 `json:",omitempty" cbor:",omitempty"`
+  TraitKeys []string `json:",omitempty" cbor:",omitempty"`
+  Map uint32
+  X int
+  Y int
+  Health *modapi.WorldPawnHealth
+}
+type WorldPawnCondition struct {
+  Label string
+  Acute bool
+  Sev int
+}
+type WorldPawnHealth struct {
+  Status string
+  Cause string
+  Injury int
+  Wounds int
+  UntendedWounds int
+  BleedPerDay int
+  MissingParts []string
+  VitalLost bool
+  NeedsTending bool
+  Conditions []modapi.WorldPawnCondition
+}
+type WorldQuestReadView interface {
+  Quest func(uint32) (modapi.Quest, bool)
+  QuestIDs func() iter.Seq[uint32]
+}
+type WorldReadView interface {
+  Expeditions func() modapi.Expeditions
+  WorldPawns func() []modapi.WorldPawn
+}
+type WornApparel struct {
+  Kind string
+  Stuff string
+  Quality string
+  HP int
+  MaxHP int
+  Tainted bool
+  Forced bool
+}
+
+=== FUNCS ===
+func ApparelInstanceProfile (string, string, string) (modapi.ApparelProfile, bool)
+func BackstoryKey (uint16) (string, bool)
+func BuildFacingMatches (uint8, uint8, string) bool
+func BuildKindID (string) (uint8, bool)
+func CauseName (uint8) string
+func ChoiceLetterCommand (uint32, int, modapi.ChoiceLetter) (modapi.Command, error)
+func ChronicConditionDefs () []modapi.ChronicConditionDef
+func CropsCommand (uint32, modapi.CropDecision) modapi.Command
+func DecodeChangeBatch ([]byte) (modapi.ChangeBatch, error)
+func DecodeGuardedBillRemoval (string) (modapi.GuardedBillRemoval, bool)
+func DecodeIngredientGuard (string) (modapi.IngredientGuard, bool)
+func DecodeObservationAnimalPositionSelector (modapi.FacetID, []byte) ([]uint64, bool)
+func DecodeObservationForageLocalMarkedSelector ([]byte) (int, bool)
+func DecodeObservationHarvestPlantSelector ([]byte) ([]uint64, bool)
+func DecodeObservationQueryProgress ([]byte) (modapi.ObservationQueryProgress, error)
+func DecodeObservationQueryReply ([]byte) (modapi.ObservationQueryProgress, []byte, error)
+func DecodeObservationQueryRequest ([]byte) (modapi.ObservationQueryRequest, error)
+func DecodeObservationWorldPersonSelector ([]byte) (uint64, bool)
+func DecodeStorageRemovalGuard (string) (modapi.StorageRemovalGuard, bool)
+func EncodeChangeBatch (modapi.ChangeBatch) ([]byte, error)
+func EncodeChangeBatchInto ([]byte, modapi.ChangeBatch) (int, error)
+func EncodeGuardedBillRemoval (modapi.GuardedBillRemoval) string
+func EncodeIngredientGuard (modapi.IngredientGuard) string
+func EncodeObservationQueryProgress ([]byte, modapi.ObservationQueryProgress) error
+func EncodeObservationQueryReply ([]byte, modapi.ObservationQueryProgress, []byte) (int, error)
+func EncodeObservationQueryRequest ([]byte, modapi.ObservationQueryRequest) (int, error)
+func EncodeStorageRemovalGuard (modapi.StorageRemovalGuard) (string, error)
+func FacingID (string) (uint8, bool)
+func FacingName (uint8) (string, bool)
+func FireIncidentCommand (uint32, string, int) modapi.Command
+func GuardedStorageRemovalCommand (modapi.StorageRemovalGuard) (modapi.Command, error)
+func InfrastructureCommand (uint32, uint64, modapi.InfrastructureDecision) (modapi.Command, error)
+func IsObservationAnimalManagementSelector (modapi.FacetID, []byte) bool
+func IsObservationAnimalOccupancySelector (modapi.FacetID, []byte) bool
+func IsObservationAnimalOwnedManagementSelector (modapi.FacetID, []byte) bool
+func IsObservationAnimalPolicySelector (modapi.FacetID, []byte) bool
+func IsObservationAnimalStableSelector (modapi.FacetID, []byte) bool
+func IsObservationBuildingPowerSelector ([]byte) bool
+func IsObservationGearEquipSelector ([]byte) bool
+func IsObservationMapRosterRead (modapi.FacetFamilies) bool
+func IsObservationOperationalStableSelector ([]byte) bool
+func IsObservationQueryRequest ([]byte) bool
+func IsObservationWorldStashRosterSelector ([]byte) bool
+func IsObservationWorldStashSelector ([]byte) bool
+func IsObservationWorldStashStableSelector ([]byte) bool
+func ItemIsWeapon (string) (bool, bool)
+func ItemNutrition (string) (int, bool)
+func LooseDogMinimumDailyNutrition (string) (int, bool)
+func MedicalCareAllows (uint8, string) bool
+func ModuleIDs ([]modapi.Module) ([]string, error)
+func ModuleIdentities ([]modapi.Module) ([]modapi.ModuleIdentity, error)
+func NewObservationFields (map[string]any) *modapi.ObservationFields
+func ObservationAnimalManagementFamilies () modapi.FamilyMask
+func ObservationAnimalManagementPolicyFamilies () modapi.FamilyMask
+func ObservationAnimalManagementSelector () []byte
+func ObservationAnimalManagementSelectorWithTargets (bool, []uint64) []byte
+func ObservationAnimalManagementTargets ([]byte) []uint64
+func ObservationAnimalOccupancySelector ([]uint64) []byte
+func ObservationAnimalOwnedManagementSelector () []byte
+func ObservationAnimalPolicySelector (bool, []uint64) []byte
+func ObservationAnimalPositionFamilies () modapi.FamilyMask
+func ObservationAnimalPositionSelector ([]uint64) []byte
+func ObservationAnimalSelectedWorkFamilies () modapi.FamilyMask
+func ObservationAnimalStableFamilies (modapi.FacetID) modapi.FamilyMask
+func ObservationAnimalStableSelector (modapi.FacetID) []byte
+func ObservationBuildingPowerSelector () []byte
+func ObservationChangeMatches (modapi.FacetFamilies, modapi.ObservationChange) bool
+func ObservationCultivationPlantSelector () []byte
+func ObservationFacetIDs () []modapi.FacetID
+func ObservationFamilies (modapi.FacetID) []modapi.ObservationFamily
+func ObservationFamilyFields (modapi.FacetID, modapi.FamilyMask) ([]string, bool)
+func ObservationFamilyMask (modapi.FacetID) modapi.FamilyMask
+func ObservationFieldFamily (modapi.FacetID, string) (modapi.FamilyMask, bool)
+func ObservationFieldFamilySize (modapi.FacetID, string) (modapi.FamilyMask, int, bool)
+func ObservationForageLocalMarkedSelector (int) []byte
+func ObservationGearEquipSelector () []byte
+func ObservationHarvestPlantSelector ([]uint64) []byte
+func ObservationNotificationFamilies (modapi.FacetID, []byte) modapi.FamilyMask
+func ObservationNotificationWriterFamilies (modapi.FacetID) modapi.FamilyMask
+func ObservationOperationalStableFamilies () modapi.FamilyMask
+func ObservationOperationalStableSelector () []byte
+func ObservationWorldPersonSelector (uint64) []byte
+func ObservationWorldStashSelector () []byte
+func ObservationWorldStashStableFamilies () modapi.FamilyMask
+func ObservationWorldStashStableSelector () []byte
+func PackPlacementPlan ([]modapi.PlacementAccessPart) ([]byte, bool)
+func PlantDef (string) (modapi.PlantInfo, bool)
+func PlantDefByID (uint8) (modapi.PlantInfo, bool)
+func PlantGrowDays (string, int) float64
+func PlantRouteKinds () []string
+func PlantTempFactor (int) int
+func RenameName (string, string, string) string
+func ResolvePlacementAccessRows ([]modapi.PlacementAccessPart, []uint16) ([]modapi.PlacementAccessPart, bool)
+func SkillKey (int) (string, bool)
+func StaticBuildingFloorBarrier (string) bool
+func StaticBuildingFootprint (string, string, int, int) (modapi.Footprint, bool)
+func StaticBuildingLayer (string) (uint8, bool)
+func StorageFilterAdmitsBuiltin ([]string, string) (bool, bool)
+func StuffID (string) (uint8, bool)
+func TacticalCivilianWorkCellClear (modapi.TacticalThreat, modapi.TacticalCellPlanes, int, int, int, int, func(int, int) bool) bool
+func TacticalCivilianWorkCellHardBlocked (modapi.TacticalThreat, int, int) bool
+func TraitKey (uint8) (string, bool)
+func UnpackPlacementPlan ([]byte) ([]modapi.PlacementAccessPart, bool)
+func VisitorGroupCommand (uint32, int, []modapi.VisitorPerson) (modapi.Command, error)
