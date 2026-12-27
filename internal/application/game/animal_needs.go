@@ -772,6 +772,7 @@ func (g *Game) feedStep(id entity.EntityID, a *animal.State, pos Position, now u
 // eat finishes a meal: the food is consumed (or eaten down) and the
 // animal's food rises by the meal for its species and growth stage.
 func (g *Game) eat(id entity.EntityID, a *animal.State, t animal.FeedTarget, now uint64) {
+	defer s1Acting(g, id, "animal_eating")() // s1
 	a.Feed, a.FeedLeft, a.NextDecide = animal.FeedTarget{}, 0, now
 	if a.Food >= animal.Full || !g.feedThere(id, a, t) {
 		return

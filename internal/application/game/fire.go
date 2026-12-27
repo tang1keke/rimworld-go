@@ -404,6 +404,7 @@ func (g *Game) burnBuilding(id entity.EntityID, dmg int) {
 	if construction.DefOf(b.Kind).Foundation {
 		g.collapseBridge(b) // bridge_remove.go: what it held up goes with it
 	}
+	s1Destroyed(g, id, b, "fire") // s1
 	g.removeBuildingAs(id, false)
 	cells, _, _ := construction.Footprint(b.Kind, b.Facing, b.X, b.Y)
 	for _, c := range cells {

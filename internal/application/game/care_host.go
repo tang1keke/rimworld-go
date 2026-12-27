@@ -219,5 +219,6 @@ func (h careEvents) Rescued(rescuer, patient entity.EntityID) {
 }
 func (h careEvents) TendedBy(patient, doctor entity.EntityID) {
 	h.g.logPair(patient, doctor, logTendedBy, logTended, 0, 0)
+	s1Treated(h.g, patient, doctor) // s1
 }
 func (h careEvents) Message(x, y int, format string, args ...any) { h.g.message(x, y, format, args...) }

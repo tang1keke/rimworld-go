@@ -104,6 +104,7 @@ func (g *Game) shortCircuit(now uint64) bool {
 		return false
 	}
 	lost := g.drainNet(net)       // power.go: the batteries empty, the net rebalances
+	s1Shorted(g, id, b)           // s1
 	g.removeBuildingAs(id, false) // placement.go: a short circuit refunds nothing
 	g.startFire(b.X, b.Y, 1+lost/shortFireWh)
 	g.threat("Short circuit", b.X, b.Y,

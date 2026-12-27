@@ -69,6 +69,7 @@ func (g *Game) hurtAs(target entity.EntityID, dmg int, by entity.EntityID, kind 
 
 // harm deals blow bl (body.go, game/hit) to target.
 func (g *Game) harm(target entity.EntityID, bl hit.Blow, by entity.EntityID, cause health.Cause) {
+	defer s1Harm(g, target, bl.Dmg, by, cause)() // s1
 	now, dmg, kind := uint64(g.clock.Now()), bl.Dmg, bl.Kind
 	if a, ok := g.animals.Get(target); ok {
 		a.Injury += dmg

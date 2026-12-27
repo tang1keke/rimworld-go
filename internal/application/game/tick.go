@@ -1188,6 +1188,7 @@ func (g *Game) phaseJobs() {
 			continue
 		}
 		g.dirtWork(id, j, now) // filth.go: field work soils the boots
+		s1Working(g, id, "")   // s1
 		switch j.Kind {
 		case job.EatFromPeerPack:
 			doEatFromPeerPack(g, id, j)
@@ -1313,6 +1314,7 @@ func (g *Game) phaseJobs() {
 			g.jobs.Set(id, j)
 		}
 	}
+	s1Working(g, 0, "") // s1
 }
 
 func (g *Game) doEat(id entity.EntityID, j job.Record) {

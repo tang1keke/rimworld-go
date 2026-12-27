@@ -237,6 +237,7 @@ func (g *Game) cmdProposeTrade(offer string, gift bool, exact ...bool) {
 		}
 	}
 	s.reason = ""
+	defer s1Acting(g, s.negotiator, "trade")() // s1
 	for _, a := range debits {
 		g.takeItems(entity.EntityID(a.ID), a.Stack, a.Qty)
 	}

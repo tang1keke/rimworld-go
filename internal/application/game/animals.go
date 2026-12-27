@@ -436,6 +436,7 @@ func (g *Game) killAnimal(id, by entity.EntityID) {
 	corpse := g.dropCorpseAs(a.Species, pos.X, pos.Y, !colony, out, animal.CorpseYieldOf(a, uint64(g.clock.Now()), g.herdOf().Careful(id), g.clock.Calendar()))
 	toxicRot(g, corpse, body.ToxicBuildup(a.Body)) // incidents.go (FOOD-6)
 	g.herdOf().Killed(by, id, corpse)              // game/herd (FOOD-3): a hunter carries its kill to storage
+	s1Carcass(g, id, by, corpse, a.Tame, pos)      // s1
 	k, ok := g.animals.Get(by)
 	if ok && !animal.IsMech(a.Species) && (animal.DefOf(k.Species).Predator || k.HuntSince != 0) { // a wreck is no meal
 		if k.Tame && k.HuntSince != 0 { // a quiet line: the colony's hunter fed itself

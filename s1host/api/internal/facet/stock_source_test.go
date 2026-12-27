@@ -360,7 +360,7 @@ func TestARevealShowsItsStacks(t *testing.T) {
 		if seed > 40 {
 			t.Fatal("no map with a closed cave")
 		}
-		c = landed(t, seed, 80)
+		c = landed(t, seed)
 		wall, behind, ok = closedCave(c)
 	}
 	w := watchOver(c, stockGroups()...)
