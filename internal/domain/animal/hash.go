@@ -5,7 +5,8 @@ package animal
 
 import (
 	"reflect"
-	"slices"
+
+	"rimworld-go/internal/domain/sim/statehash"
 )
 
 // hashOrder is the order the state hash reads an animal's fields in, from
@@ -25,24 +26,7 @@ var hashOrder = [...]string{
 	"FeedClaim", "Body", "Errand", "StepGait", "Downed", "DownedTick",
 }
 
-// hashFields is every field of the nine groups in hash order.
-var hashFields = func() []reflect.StructField {
-	t := reflect.TypeFor[State]()
-	var out []reflect.StructField
-	for _, f := range reflect.VisibleFields(t) {
-		if len(f.Index) == 2 {
-			out = append(out, f)
-		}
-	}
-	rank := func(f reflect.StructField) int {
-		if i := slices.Index(hashOrder[:], f.Name); i >= 0 {
-			return i
-		}
-		return len(hashOrder)
-	}
-	slices.SortStableFunc(out, func(a, b reflect.StructField) int { return rank(a) - rank(b) })
-	return out
-}()
+var hashKept, hashAdded = statehash.FlatFields[State](hashOrder[:])
 
 // HashFields makes State hash as one flat struct (statehash.Flat).
-func (State) HashFields() []reflect.StructField { return hashFields }
+func (State) HashFields() (kept, added []reflect.StructField) { return hashKept, hashAdded }

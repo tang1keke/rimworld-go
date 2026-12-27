@@ -8,6 +8,7 @@ import (
 	"encoding/gob"
 	"fmt"
 	"reflect"
+	"slices"
 	"testing"
 
 	"rimworld-go/internal/domain/ai/pathing"
@@ -200,7 +201,7 @@ func TestFlatRecordLoadsEveryField(t *testing.T) {
 func TestStateHashesAsTheFlatRecord(t *testing.T) {
 	flat, s := filledFlat(t)
 	hash := func(v any) uint64 { return statehash.OfFields(map[string]any{"a": v}) }
-	if hash(s) != hash(flat) || hash(&s) != hash(&flat) {
+	if hash(s) != hash(flat) || hash(&s) != hash(&flat) || statehash.Of(s) != statehash.Of(flat) {
 		t.Fatal("a filled animal hashes differently from its flat record")
 	}
 	if hash([]State{{}}) != hash([]flatState{{}}) {
@@ -218,7 +219,8 @@ func TestStateHashesAsTheFlatRecord(t *testing.T) {
 		fill(t, groups.Field(i))
 	}
 	base := hash(full)
-	for _, f := range (State{}).HashFields() {
+	kept, added := full.HashFields()
+	for _, f := range slices.Concat(kept, added) {
 		if !want[f.Name] {
 			t.Errorf("%s is hashed twice or is no field", f.Name)
 		}

@@ -23,7 +23,7 @@ func TestButcherYieldsTheBody(t *testing.T) {
 	c := New(f)
 	f.pawns = []entity.EntityID{pawn}
 	f.build(2, construction.ButcherTable, 8, 4)
-	f.put(50, item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(animal.Cow), Yield: 500, X: 1, Y: 1})
+	f.put(50, item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(animal.Cow), Carcass: item.Carcass{Yield: 500}, X: 1, Y: 1})
 	c.Bills.Set(2, []recipe.Bill{{Recipe: recipe.ButcherAnimal, Mode: recipe.DoCount, Target: 1}})
 	j := runBill(t, f, c, work.Mask(0).Set(work.Cook, true), 400)
 	if j.State != job.Complete || f.Stock(item.Meat) != 168 || f.Stock(item.Leather) != 48 {
@@ -88,7 +88,7 @@ func TestButcherSpotYield(t *testing.T) {
 	if !animals {
 		t.Fatal("the spot butchers animals by default")
 	}
-	f.put(50, item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(animal.Cow), Yield: 500, X: 1, Y: 1})
+	f.put(50, item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(animal.Cow), Carcass: item.Carcass{Yield: 500}, X: 1, Y: 1})
 	c.Bills.Set(2, []recipe.Bill{{Recipe: recipe.ButcherAnimal, Mode: recipe.DoCount, Target: 1}})
 	j := runBill(t, f, c, work.Mask(0).Set(work.Cook, true), 800)
 	if j.State != job.Complete || f.Stock(item.Meat) != 168*ButcherSpotYield/1000 || f.Stock(item.Leather) != 48*ButcherSpotYield/1000 {

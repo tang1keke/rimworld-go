@@ -362,7 +362,7 @@ func TestPickUpPartKeepsStackState(t *testing.T) {
 	x, y := ax9Free(t, g)
 	id := g.pawnIDs[0]
 	want := item.Stack{Kind: item.FertileEgg, X: x, Y: y, Rot: 7, Dried: true, Animal: 3, Hatch: 9, Tame: true, Poison: 11,
-		Quality: 2, Wear: 5, Stuff: item.Steel, Building: 4, Book: 6, Yield: 8, Of: 12, DiedAt: 13}
+		Quality: 2, Wear: 5, Stuff: item.Steel, Building: 4, Book: 6, Carcass: item.Carcass{Yield: 8, Eaten: 4}, Of: 12, DiedAt: 13}
 	for name, take := range map[string]func(stack entity.EntityID) entity.EntityID{
 		"haul to a caravan, pod or trap": func(stack entity.EntityID) entity.EntityID {
 			c, _, _, _ := combatSupply{g}.PickUp(id, stack, 2)

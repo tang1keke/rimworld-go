@@ -130,8 +130,11 @@ import (
 // through legacy fields, while current arrays use v21-named wire fields.
 // v22 (FOOD-3) extends the animal population caps. Older three-cap settings
 // keep their original behavior; the new limits become explicitly unlimited.
+// v23 (FOOD-3) keeps an animal corpse's yield and the nutrition eaten from
+// it in one group (item.Carcass). An older stack's yield loads into it; an
+// older binary would miss the yield, so it must refuse the save.
 // SaveVersion is the version new saves are written with.
-const SaveVersion = 22 // original tuning: save wire version
+const SaveVersion = 23 // original tuning: save wire version
 
 // minSaveVersion is the oldest version Load still reads.
 const minSaveVersion = 1

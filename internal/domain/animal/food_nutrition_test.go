@@ -87,3 +87,42 @@ func TestDogMetabolismBySpeciesAndStage(t *testing.T) {
 		}
 	}
 }
+
+// Every meal takes exactly its nutrition from a body, and butchery gives
+// the uneaten share. wiki: Corpse, Nutrition (Stat), Cow (FOOD-3): 5.2 per
+// unit of body size, a cow 2.4; 336 meat and 96 leather.
+func TestCarcassMealsAndButcheryShareOneBody(t *testing.T) {
+	t.Parallel()
+	const cow = 124800
+	for _, yield := range []uint16{0, 1, 500, 1000} {
+		st := item.Stack{Kind: item.CorpseAnimal, Qty: 3, Animal: uint8(Cow), Carcass: item.Carcass{Yield: yield}}
+		permille := int(yield)
+		if yield == 0 {
+			permille = 1000
+		}
+		left := cow * permille / 1000
+		for _, meal := range []int{1, 3, 17, 71} { // under a permille of the body
+			left -= meal
+			var ok bool
+			if st, ok = EatCarcass(st, meal); !ok || st.Qty != 1 || st.Yield != yield || StackNutrition(st) != left {
+				t.Fatalf("yield %d, meal %d: %+v holds %d, want %d", yield, meal, st, StackNutrition(st), left)
+			}
+		}
+		if _, ok := EatCarcass(st, left); ok {
+			t.Fatalf("yield %d: an eaten up body is still there", yield)
+		}
+	}
+	// the uneaten share of 336 and 96, rounded to nearest
+	for _, tc := range []struct{ left, meat, leather int }{
+		{cow, 336, 96}, {cow / 2, 168, 48}, {650, 2, 1}, {649, 2, 0}, {558, 2, 0}, {557, 1, 0}, {185, 0, 0},
+	} {
+		st, _ := EatCarcass(item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(Cow)}, cow-tc.left)
+		if meat, leather := Butcher(st); meat.Qty != tc.meat || leather != tc.leather {
+			t.Errorf("%d left: %d meat and %d leather, want %d and %d", tc.left, meat.Qty, leather, tc.meat, tc.leather)
+		}
+	}
+	whole := item.Stack{Kind: item.CorpseAnimal, Qty: 1, Animal: uint8(Elephant)}
+	if st, ok := EatCarcass(whole, CarcassFood(Elephant)-1); !ok || StackNutrition(st) != 1 {
+		t.Fatalf("the largest body: %+v", st)
+	}
+}

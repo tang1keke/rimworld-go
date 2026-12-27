@@ -651,7 +651,24 @@ const StackLimit = 1000
 // CarryLimit is how many items a colonist hauls in one trip.
 const CarryLimit = 100
 
+// Carcass is what an animal corpse holds (FOOD-3): the body as it died and
+// what has been eaten from it since. Zero for anything else.
+type Carcass struct {
+	// Yield (FOOD-3) is an animal corpse's butcher yield, permille of a
+	// whole adult's carefully slaughtered body (animal.CorpseYieldOf: its
+	// size at its age, the parts it still has, how it died); 0 means a
+	// whole adult (older saves).
+	Yield uint16
+	// Eaten (FOOD-3) is the nutrition already eaten from an animal corpse
+	// (animal.CarcassLeft); 0 is an untouched body, and any older save's.
+	Eaten uint32
+}
+
 // Stack is a positive quantity of one kind at one location model.
+//
+// Saves from before Carcass hold its fields in the stack itself, and gob
+// fills them in by matching each name to a promoted field here. So Carcass
+// stays embedded by value and no field name repeats (TestStackKeepsFlatSavesReadable).
 type Stack struct {
 	Kind    Kind
 	Qty     int
@@ -669,12 +686,8 @@ type Stack struct {
 	// Animal is the species (animal.Species value) of a CorpseAnimal, an
 	// Egg, a FertileEgg or a Wool stack; on Meat the species plus one
 	// (animal.MeatTag, FOOD-3; 0: untagged meat).
-	Animal uint8
-	// Yield (FOOD-3) is an animal corpse's butcher yield, permille of a
-	// whole adult's carefully slaughtered body (animal.CorpseYieldOf: its
-	// size at its age, the parts it still has, how it died); 0 means a
-	// whole adult (older saves).
-	Yield uint16
+	Animal  uint8
+	Carcass // what a CorpseAnimal still holds
 	// Hatch is a fertile egg's incubation so far (ticks); Tame: laid by a
 	// tame mother, so the hatchling joins the colony.
 	Hatch int
@@ -840,7 +853,7 @@ func CanMerge(a, b Stack) bool {
 func SameLoad(a, b Stack) bool {
 	return a.Kind == b.Kind && a.Rotten() == b.Rotten() && a.Dried == b.Dried && a.Of == b.Of &&
 		a.Animal == b.Animal && a.Tame == b.Tame && a.Building == b.Building && a.MaterialBasis == b.MaterialBasis && a.Hatch == b.Hatch && a.Quality == b.Quality && a.Stuff == b.Stuff && (a.Wear == b.Wear || a.Kind.IsFood()) &&
-		a.Yield == b.Yield && a.Book == b.Book // A7: two books are never one load
+		a.Carcass == b.Carcass && a.Book == b.Book // A7: two books are never one load
 }
 
 // ConvertLegacy turns a save's former dustbuck or ridgewolf corpse into a

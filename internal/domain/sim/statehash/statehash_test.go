@@ -67,13 +67,13 @@ type grouped struct {
 	B int
 }
 
-func (grouped) HashFields() []reflect.StructField {
+func (grouped) HashFields() (kept, added []reflect.StructField) {
 	t := reflect.TypeFor[grouped]()
 	a, _ := t.FieldByName("G")
 	a = a.Type.Field(0)
 	a.Index = []int{0, 0}
 	b, _ := t.FieldByName("B")
-	return []reflect.StructField{b, a}
+	return []reflect.StructField{b, a}, nil
 }
 
 // TestConcurrentFirstHash: hashes that meet a type for the first time

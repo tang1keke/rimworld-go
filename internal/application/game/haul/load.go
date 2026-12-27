@@ -50,7 +50,7 @@ func Capacity(lim, room int) int { return max(1, min(item.CarryLimit, lim, room)
 // keeps st's flags.
 func SplitLoad(st item.Stack, take int) item.Stack {
 	return item.Stack{Kind: st.Kind, Qty: take, X: st.X, Y: st.Y, Rot: st.Rot, Dried: st.Dried,
-		Animal: st.Animal, Yield: st.Yield, Of: st.Of, DiedAt: st.DiedAt, Hatch: st.Hatch, Tame: st.Tame, Poison: st.Poison,
+		Animal: st.Animal, Carcass: st.Carcass, Of: st.Of, DiedAt: st.DiedAt, Hatch: st.Hatch, Tame: st.Tame, Poison: st.Poison,
 		Quality: st.Quality, Wear: st.Wear, Stuff: st.Stuff, // PRD-2: the same made thing
 		Ingredients: st.Ingredients, IngredientSpecies: st.IngredientSpecies, Building: st.Building, MaterialBasis: st.MaterialBasis, Book: st.Book} // FOOD-4: the same meal
 }
