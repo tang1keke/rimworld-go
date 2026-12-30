@@ -11,6 +11,7 @@ import (
 	"rimworld-go/api/internal/facts"
 	"rimworld-go/api/internal/hostsave"
 	"rimworld-go/api/internal/scripting"
+	"rimworld-go/api/internal/watch"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/sched"
 	"rimworld-go/internal/domain/pawn/health"
@@ -28,6 +29,7 @@ type Runner struct {
 	facet.HomeReaches
 	commandLog
 	g                 *game.Game
+	world             *watch.World
 	src               Sources
 	registry          *behavior.Registry
 	modules           *moduleRegistry
@@ -112,7 +114,7 @@ func Attach(g *game.Game, src Sources, saved *Saved, modules ...modapi.Module) (
 			return nil, fmt.Errorf("modapi: module %q closes cells, which this host cannot do yet", m.ID)
 		}
 	}
-	h := &Runner{g: g, src: src, registry: registry, modules: set, HomeReaches: facet.HomeReaches{}}
+	h := &Runner{g: g, world: watch.Of(g), src: src, registry: registry, modules: set, HomeReaches: facet.HomeReaches{}}
 	if h.commandLog, err = restoreCommands(saved.Commands); err != nil {
 		return nil, err
 	}
@@ -156,6 +158,7 @@ func newTail(base sched.System, systems []sched.System) (*sched.Schedule, error)
 
 // EndTick implements game.S1Host: K is the tick just played.
 func (h *Runner) EndTick(tick uint64) {
+	h.world.PruneQueuedOrders()
 	h.releaseClosed()
 	h.schedule.Pass(true, tick)
 }

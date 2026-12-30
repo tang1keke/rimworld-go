@@ -90,12 +90,16 @@ func (h *Runner) ApplyPending() {
 }
 
 // Due implements game.S1Host.
-func (h *Runner) Due(cs []game.S1Due) { h.due = cs }
+func (h *Runner) Due(cs []game.S1Due) {
+	h.due = cs
+	h.world.BeginCommands()
+}
 
 // Done implements game.S1Host.
 func (h *Runner) Done() {
 	h.settleClosed()
 	h.due = nil
+	h.world.EndCommands()
 }
 
 // settleClosed answers the commands before the next open one whose map is gone.
@@ -142,10 +146,17 @@ func (h *Runner) Command(_ game.MapID, c command.Command) bool {
 }
 
 // Ordered implements game.S1Host.
-func (h *Runner) Ordered(_ entity.EntityID, why string) {
+func (h *Runner) Ordered(id entity.EntityID, why string) {
 	if h.applying {
 		h.ordered = why
 	}
+	h.world.Ordered(id, why)
+}
+
+// QueuedOrder reports whether pawn id's currently tracked order started from
+// the order queue rather than a direct command.
+func (h *Runner) QueuedOrder(id entity.EntityID) bool {
+	return h.world.QueuedOrder(id)
 }
 
 // ApplyNow applies c at the current tick, in front of anything queued, and
@@ -228,7 +239,16 @@ func (h *Runner) applyOwner(c behavior.Command) string {
 	}
 	h.applying, h.ordered = true, ""
 	defer func() { h.applying = false }()
-	return cmp.Or(game.S1Apply(h.g, coreCommand(c)), h.ordered)
+	direct := h.due == nil
+	if direct {
+		h.world.BeginCommands()
+		defer h.world.EndCommands()
+	}
+	reason := cmp.Or(game.S1Apply(h.g, coreCommand(c)), h.ordered)
+	if reason == "" && !c.Queue && (c.Kind == command.MovePawn || c.Kind == command.Prioritize || c.Kind == command.EmergencyTend) {
+		h.world.ClearQueuedOrder(entity.EntityID(c.Pawn))
+	}
+	return reason
 }
 
 // unsupported is ReasonUnsupported for what the plan leaves to later slices:

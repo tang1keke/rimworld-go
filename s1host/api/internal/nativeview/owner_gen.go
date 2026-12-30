@@ -24,7 +24,7 @@ type WorkEntities interface {
 // Owner is a lazy view of the currently selected native map. The callback
 // sources are game-owned; return values are detached by behaviorhost.
 type Owner struct {
-	PensOf        func() []game.PenView
+	PensOf        func() []behavior.PenView
 	ZonesOf       func() []game.ZoneView
 	RoomsOf       func() []game.RoomView
 	LandingOf     func() [2]int
@@ -66,7 +66,7 @@ func (o Owner) ThreatActive() bool {
 	return o.Lists.HostileAnimal()
 }
 
-func (o Owner) Pens() []game.PenView { return o.PensOf() }
+func (o Owner) Pens() []behavior.PenView { return o.PensOf() }
 
 func (o Owner) Zones() []game.ZoneView { return o.ZonesOf() }
 

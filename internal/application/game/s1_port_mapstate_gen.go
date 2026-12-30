@@ -10,6 +10,7 @@ import (
 	gameaqua "rimworld-go/internal/application/game/aqua"
 	"rimworld-go/internal/application/game/combat"
 	gameraid "rimworld-go/internal/application/game/raid"
+	"rimworld-go/internal/application/game/wealth"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/reservation"
 	"rimworld-go/internal/domain/building/construction"
@@ -126,6 +127,10 @@ func S1MapTanks(v *mapState) *gameaqua.Tanks { return v.tanks }
 func S1MapTerr(v *mapState) *terrain.Map { return &v.terr }
 
 func S1MapTile(v *mapState) int { return v.tile }
+
+func S1MapViews(v *mapState) *viewCache { return &v.views }
+
+func S1MapWealth(v *mapState) *wealth.Tracker { return v.wealth }
 
 func S1MapWeather(v *mapState) *weather.State { return &v.weather }
 

@@ -12,6 +12,7 @@ import (
 
 	"rimworld-go/api/internal/hostbuild"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/animalstate"
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/diet"
@@ -24,6 +25,7 @@ import (
 	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/ai/reservation"
 	"rimworld-go/internal/domain/animal"
+	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/building/zone"
@@ -42,6 +44,51 @@ import (
 	"rimworld-go/internal/domain/world/region"
 	"rimworld-go/pkg/behavior"
 )
+
+// ObservationState contains only the physical registry fields needed by the
+// current public livestock identity and designation families. Position and
+// map membership are owned by the map's existing position/roster writers.
+type ObservationState struct {
+	Present                                            bool
+	Alive                                              bool
+	Species                                            animal.Species
+	Designated                                         bool
+	Food                                               int
+	Tame, TameMark, Leaving, Dormant, Downed, Pregnant bool
+	Mode                                               animal.Mode
+	Female                                             bool
+	Born                                               uint64
+	HPPercent                                          int
+	AttackTarget                                       entity.EntityID
+	Master, Bond                                       uint64
+	Trained                                            [training.Haul]uint8
+	TrainDecay, TameRetry, Manhunter                   uint64
+	ProductFull                                        bool
+	ProductFemale                                      bool
+	Sleeping                                           bool
+}
+
+func RegistryObservationState(r *animalstate.Registry, id entity.EntityID) ObservationState {
+	a, _ := animalstate.S1RegistryViews(r).Get(id)
+	return AnimalstateObservationStateOwn(id, a)
+}
+
+func AnimalstateObservationStateOwn(id entity.EntityID, a *animal.Live) ObservationState {
+	if a == nil {
+		return ObservationState{}
+	}
+	female := a.Female
+	if !a.HasSex {
+		female = animal.ArtFemale(uint64(id))
+	}
+	var target entity.EntityID
+	if a.Mode == animal.Attack {
+		target = a.Target
+	}
+	maxHP := animal.DefOf(a.Species).MaxHP
+	hp := max(0, maxHP-a.Injury)
+	return ObservationState{Present: true, Alive: hp > 0, Species: a.Species, Designated: a.Designated, Food: a.Food, Tame: a.Tame, TameMark: a.TameMark, Leaving: a.Leaving, Dormant: a.Dormant, Downed: a.Downed, Pregnant: a.Pregnant != 0, Mode: a.Mode, Female: female, ProductFemale: a.Female, Born: a.Born, HPPercent: hp * 100 / maxHP, AttackTarget: target, Master: a.Master, Bond: a.Bond, Trained: a.Trained, TrainDecay: a.TrainDecay, TameRetry: a.TameRetry, Manhunter: a.Manhunter, ProductFull: a.Product >= animal.ProductFull, Sleeping: a.Mode == animal.Rest && a.PathI >= len(a.Path)}
+}
 
 // AttackObservation is a detached internal source for a selected pair.
 // The game read owner establishes public visibility before invoking it.

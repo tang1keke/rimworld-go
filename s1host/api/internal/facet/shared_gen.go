@@ -13,6 +13,7 @@ import (
 	"math/bits"
 	"slices"
 
+	"rimworld-go/api/internal/careread"
 	"rimworld-go/api/internal/combatread"
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/exitroute"
@@ -1569,6 +1570,17 @@ func nativeBiography(g *game.Game, id entity.EntityID) (bool, int, int32, []stri
 	return true, int(p.AgeDays), game.S1AgeRate(g, id), keys
 }
 
+func clinicSurgeries(g *game.Game, id entity.EntityID) []behavior.Surgery {
+	b := game.S1Bodies(g)[id]
+	if b == nil {
+		return nil
+	}
+	return careread.Carcinomas(b, game.S1AgingSalt(g, id), func(op body.Operation) string {
+		reason, _ := game.S1OpBlocked(g, id, 0, game.S1ViewBody(g, id), op, false)
+		return reason
+	})
+}
+
 // BehaviorDiets lists the food policies with the food kinds each allows.
 func BehaviorDiets(g *game.Game) []behavior.DietPolicy {
 	var out []behavior.DietPolicy
@@ -1657,6 +1669,8 @@ func (h tacticalProbeHost) AreaMask(id entity.EntityID, w, ht int) []bool {
 	g, r := h.g, game.S1RestrictedRef(h.g, id)
 	return coreview.Mask(w, ht, func(x, y int) bool { return r == 0 || game.S1RefContains(g, r, x, y) })
 }
+
+func (h tacticalProbeHost) Pawns() []game.PawnView { return game.S1Snapshot(h.g) }
 
 func (h tacticalProbeHost) InArea(id entity.EntityID, x, y int) bool {
 	return game.S1InArea(h.g, id, x, y)
@@ -2477,6 +2491,17 @@ var nativeObsLivestockMask = nativeObsLivestockIdentity | nativeObsLivestockDesi
 func observationAnimalListed(m *game.S1MapState, id entity.EntityID) bool {
 	_, listed := slices.BinarySearch(game.S1MapAnimalIDs(m), id)
 	return listed
+}
+
+func observationLivestockPresent(s coreview.ObservationState, positioned bool) bool {
+	return s.Present && s.Alive && positioned
+}
+
+// This sparse family is the complete physical population of owned or
+// tame-marked living animals, including animals in fog. Ordinary wildlife
+// has no row in it. No separate index or count is kept by the observer.
+func observationLivestockManaged(s coreview.ObservationState, positioned bool) bool {
+	return observationLivestockPresent(s, positioned) && (s.Tame || s.TameMark)
 }
 
 const nativeObsTacticalPursuit modapi.FamilyMask = 1 << 17
