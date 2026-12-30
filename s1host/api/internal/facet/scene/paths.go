@@ -15,6 +15,7 @@ import (
 	"rimworld-go/internal/domain/difficulty"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/faction"
+	"rimworld-go/internal/domain/pawn/mentalbreak"
 	"rimworld-go/internal/domain/scenario"
 	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/world/biome"
@@ -58,8 +59,8 @@ func exitAccessSelector(sel modapi.ExitAccessSelection) ([]byte, error) {
 
 // Paths plays the scene of facets 95, 97, 101, 102, 108 and 109: a mined cell,
 // a mine mark, ore that comes into view, a wall, a roof, a door locked on the
-// way, two people who insult each other, a path to a closed room, and a sapper
-// hole in a wall.
+// way, two people who insult each other, a path to a closed room, a sapper
+// hole in a wall, a fire and a threat beside the way.
 func Paths(out io.Writer, content game.Content, attach func(g *game.Game) Read) error {
 	g := game.New(game.Config{Seed: 7, Width: 40, Height: 30, Content: content})
 	g.ClearPlants(0, 0, 39, 29)
@@ -193,12 +194,43 @@ func Paths(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 	g.DamageAt(20, 9, 10000)
 	look("sapper hole")
 
+	do("fire", command.Command{Kind: command.DevStartFire, X: 5, Y: 20})
+
 	if s.failed != nil {
 		return s.failed
 	}
 
+	if err := threatByTheWay(out, content, attach); err != nil {
+		return err
+	}
 	// Ore that comes into view: hidden rock and hidden ore behind a fog boundary.
 	return fogOpensMining(out, content, attach)
+}
+
+// threatByTheWay has Ada run for somebody's blood beside the way of Bo.
+func threatByTheWay(out io.Writer, content game.Content, attach func(g *game.Game) Read) error {
+	g := game.New(game.Config{Seed: 7, Width: 40, Height: 30, Content: content})
+	g.ClearPlants(0, 0, 39, 29)
+	g.SetGround(0, 0, 39, 29, "soil", "", "")
+	ada, err := g.SpawnNamedPawn(15, 15, "Ada")
+	if err != nil {
+		return err
+	}
+	bo, err := g.SpawnNamedPawn(16, 15, "Bo")
+	if err != nil {
+		return err
+	}
+	g.SetNeeds(ada, 1<<20, 1<<20)
+	g.SetNeeds(bo, 1<<20, 1<<20)
+	way := modapi.PawnPathRequest{Pawn: uint64(bo), Destination: modapi.Cell{X: 24, Y: 15}}
+	s := tell(out, g, attach(g),
+		Whole(modapi.ObservationFacetPawnPaths, pathRequestSelector(0, false, way)...),
+		Whole(modapi.ObservationFacetProspectivePawnPaths, pathRequestSelector(18, true, way)...),
+	)
+	s.look("both calm")
+	g.ForceBreak(ada, mentalbreak.MurderousRage)
+	s.look("Ada out for blood")
+	return s.failed
 }
 
 func fogOpensMining(out io.Writer, content game.Content, attach func(g *game.Game) Read) error {
