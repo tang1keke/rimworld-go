@@ -1,0 +1,307 @@
+== start without power
+ 10 18446744073709551615 Expeditions.Letters []
+ 10 18446744073709551615 Expeditions.MapRequests []
+ 10 18446744073709551615 Expeditions.Quests []
+ 10 18446744073709551615 Expeditions.Settlements [{"Besieged":false,"Faction":"the Restless Compact","Name":"Yargate","Relation":"neutral","Tile":4038,"Visitable":true},{"Besieged":false,"Faction":"Marbury Wanderers","Name":"Oakmere","Relation":"neutral","Tile":6192,"Visitable":true},{"Besieged":false,"Faction":"People of the Zenholm","Name":"Eldfield","Relation":"neutral","Tile":5007,"Visitable":true},{"Besieged":false,"Faction":"Fennel-Wing Clan","Name":"Ravmarsh","Relation":"hostile","Tile":342,"Visitable":false},{"Besieged":false,"Faction":"Vole Clan","Name":"Garbury","Relation":"hostile","Tile":4875,"Visitable":false},{"Besieged":false,"Faction":"Restless Knives","Name":"Ravholm","Relation":"hostile","Tile":6292,"Visitable":false}]
+ 10 18446744073709551615 Expeditions.SiteMaps []
+ 10 18446744073709551615 Groups []
+ 10 18446744073709551615 families f01 gone false
+ 10 answers changes of 0, only whole f7f, not 0
+ 10:03 answers changes of 36, only whole 0, not 0
+ 10:020200000000000000 answers changes of 4, only whole 0, not 0
+ 67      1 Comms {"BeaconSilver":0,"Console":0,"Factions":[],"Operator":0,"OperatorName":"","Orbital":{"CallOK":false,"CallReason":"","CaravanFaction":"","CaravanHoursLeft":0,"CaravanVisiting":false,"HoursLeft":0,"Kind":"","Present":false,"Ship":""}}
+ 67      1 CommsOpen false
+ 67      1 Inventory {"Beacon":[],"BeaconCounts":[],"Stockpile":[{"Building":"","BuildingID":0,"Category":"Materials","FreeCount":400,"GiftIndividual":false,"ID":4,"Kind":"silver","KindID":51,"Qty":400,"Quality":0,"Reserved":false,"ReservedCount":0,"Stuff":"","Unclaimed":false,"UnitValue":1,"Wear":0,"X":10,"Y":12},{"Building":"","BuildingID":0,"Category":"Manufactured","FreeCount":6,"GiftIndividual":false,"ID":5,"Kind":"components","KindID":53,"Qty":6,"Quality":0,"Reserved":false,"ReservedCount":0,"Stuff":"","Unclaimed":false,"UnitValue":28,"Wear":0,"X":11,"Y":12},{"Building":"","BuildingID":0,"Category":"Materials","FreeCount":8,"GiftIndividual":false,"ID":6,"Kind":"steel","KindID":50,"Qty":8,"Quality":0,"Reserved":false,"ReservedCount":0,"Stuff":"","Unclaimed":false,"UnitValue":2,"Wear":0,"X":12,"Y":12}],"StockpileCounts":[{"Kind":"components","KindID":53,"Qty":6},{"Kind":"silver","KindID":51,"Qty":400},{"Kind":"steel","KindID":50,"Qty":8}]}
+ 67      1 RadioConsoleIDs [3]
+ 67      1 RadioConsoleIDsKnown true
+ 67      1 RadioFacilities [{"Build":"radio console","Deconstruct":false,"Hostile":false,"ID":3,"Powered":false,"Ruin":false,"Uninstall":false,"X":16,"Y":10}]
+ 67      1 RadioFacilitiesKnown true
+ 67      1 families 42 gone false
+ 67 answers changes of 0, only whole 42, not 0
+ 73:0200000000000000fa14000000000000      1 Destination 5370
+ 73:0200000000000000fa14000000000000      1 Estimate {"OneWayTicks":5000,"Reachable":true,"Tiles":1}
+ 73:0200000000000000fa14000000000000      1 Member 2
+ 73:0200000000000000fa14000000000000      1 families 3 gone false
+ 73:0200000000000000fa14000000000000 answers changes of 1, only whole 2, not 0
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 End {"X":0,"Y":0}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 From {"X":10,"Y":10}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 JobCell {"X":0,"Y":0}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Known true
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Order 19
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Path []
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Pawn 1
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 PreviewAvailable false
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 PreviewKnown false
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Ready false
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Reason "no power"
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Target 3
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 TargetCell {"X":16,"Y":10}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 families f gone false
+103:010000000000000003000000000000000100000000000000ffffffffffffffff answers changes of 0, only whole f, not f
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Known true
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Pawn 1
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Preview null
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Target 3
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 families 3 gone false
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      2 Pawn 1
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      2 Target 18446744073709551615
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      2 families 1 gone false
+112:010000000000000003000000000000000100000000000000ffffffffffffffff answers changes of 1, only whole 2, not 2
+== console with power
+ 10 starts over
+ 67      1 RadioFacilities [{"Build":"radio console","Deconstruct":false,"Hostile":false,"ID":3,"Powered":true,"Ruin":false,"Uninstall":false,"X":16,"Y":10}]
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 End {"X":17,"Y":12}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 From {"X":6,"Y":7}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 JobCell {"X":17,"Y":12}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Path [{"X":7,"Y":7},{"X":8,"Y":7},{"X":9,"Y":7},{"X":10,"Y":7},{"X":11,"Y":8},{"X":12,"Y":9},{"X":13,"Y":10},{"X":14,"Y":11},{"X":15,"Y":12},{"X":16,"Y":12},{"X":17,"Y":12}]
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Ready true
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Reason ""
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Preview {"BeaconSilver":0,"Console":3,"Factions":[{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are not friendly enough"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are not friendly enough"},"FactionType":1,"Gift":{"Allowed":false,"Cost":40,"Reason":"needs a powered trade beacon"},"Goodwill":-31,"ID":0,"Name":"the Restless Compact","Relation":"neutral","Type":"settlers"},{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are not friendly enough"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are not friendly enough"},"FactionType":3,"Gift":{"Allowed":false,"Cost":40,"Reason":"needs a powered trade beacon"},"Goodwill":-39,"ID":1,"Name":"Marbury Wanderers","Relation":"neutral","Type":"drifters"},{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are not friendly enough"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are not friendly enough"},"FactionType":2,"Gift":{"Allowed":false,"Cost":40,"Reason":"needs a powered trade beacon"},"Goodwill":-13,"ID":2,"Name":"People of the Zenholm","Relation":"neutral","Type":"clans"},{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are hostile"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are hostile"},"FactionType":6,"Gift":{"Allowed":false,"Cost":40,"Reason":"needs a powered trade beacon"},"Goodwill":-80,"ID":3,"Name":"Fennel-Wing Clan","Relation":"hostile","Type":"fierce-clans"},{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are hostile"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are hostile"},"FactionType":7,"Gift":{"Allowed":false,"Cost":0,"Reason":"needs a powered trade beacon"},"Goodwill":-100,"ID":4,"Name":"Vole Clan","Relation":"hostile","Type":"savage-clans"},{"Aid":{"Allowed":false,"Cost":31,"Reason":"they are hostile"},"Caravan":{"Allowed":false,"Cost":19,"Reason":"they are hostile"},"FactionType":4,"Gift":{"Allowed":false,"Cost":0,"Reason":"needs a powered trade beacon"},"Goodwill":-100,"ID":5,"Name":"Restless Knives","Relation":"hostile","Type":"freebooters"}],"Operator":1,"OperatorName":"Ada","Orbital":{"CallOK":false,"CallReason":"no ship in range","CaravanFaction":"","CaravanHoursLeft":0,"CaravanVisiting":false,"HoursLeft":0,"Kind":"","Present":false,"Ship":""}}
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+== visitors and trader with quote
+ 10 18446744073709551615 Expeditions.Letters [{"ChoiceKeys":[],"DefaultKey":"","Demand":false,"ID":1,"JoinPawnID":0,"Kind":"info","Provider":"","QuestID":0,"Request":0,"Source":"","TextArgs":["Pepper","quartermaster","People of the Zenholm","has come","2"],"TextKey":"%s, a %s of %s, %s to trade, with %s guards. They will camp near the colony for most of a day. Right-click the trader with a colonist selected to trade.","Tick":20120,"Title":"Trader caravan","Until":0,"WandererSeed":0}]
+ 10 18446744073709551615 Groups [{"ArrivedAt":20120,"Faction":3,"ID":1,"Kind":"caravan","Leader":13,"LeaveAt":65120,"MapID":0,"Members":[{"AgeYears":25,"Alive":true,"Ate":false,"Busy":false,"Carried":false,"ColonyFood":false,"Eating":false,"Hunger":10000,"JoinLetterID":0,"LastMeal":"","LeaveAt":65120,"Leaving":false,"MentalBreak":false,"Name":"Pepper","PawnID":13,"PersonID":13,"Present":true,"Rations":2,"Relations":[],"Role":2,"Skills":[{"Key":"shooting","Level":1,"Passion":0},{"Key":"melee","Level":1,"Passion":0},{"Key":"construction","Level":1,"Passion":0},{"Key":"mining","Level":5,"Passion":0},{"Key":"cooking","Level":5,"Passion":0},{"Key":"plants","Level":3,"Passion":0},{"Key":"animals","Level":5,"Passion":1},{"Key":"crafting","Level":5,"Passion":0},{"Key":"medicine","Level":1,"Passion":0},{"Key":"social","Level":2,"Passion":0},{"Key":"intellectual","Level":0,"Passion":0},{"Key":"artistic","Level":0,"Passion":0}],"SocialKnown":true,"Strolling":false},{"AgeYears":15,"Alive":true,"Ate":false,"Busy":false,"Carried":false,"ColonyFood":false,"Eating":false,"Hunger":10000,"JoinLetterID":0,"LastMeal":"","LeaveAt":65120,"Leaving":false,"MentalBreak":false,"Name":"Nikolai","PawnID":14,"PersonID":14,"Present":true,"Rations":2,"Relations":[],"Role":3,"Skills":[{"Key":"shooting","Level":1,"Passion":0},{"Key":"melee","Level":1,"Passion":1},{"Key":"construction","Level":0,"Passion":0},{"Key":"mining","Level":1,"Passion":1},{"Key":"cooking","Level":0,"Passion":0},{"Key":"plants","Level":0,"Passion":0},{"Key":"animals","Level":2,"Passion":0},{"Key":"crafting","Level":3,"Passion":0},{"Key":"medicine","Level":0,"Passion":0},{"Key":"social","Level":1,"Passion":0},{"Key":"intellectual","Level":0,"Passion":0},{"Key":"artistic","Level":1,"Passion":0}],"SocialKnown":true,"Strolling":false},{"AgeYears":37,"Alive":true,"Ate":false,"Busy":false,"Carried":false,"ColonyFood":false,"Eating":false,"Hunger":10000,"JoinLetterID":0,"LastMeal":"","LeaveAt":65120,"Leaving":false,"MentalBreak":false,"Name":"Nettle","PawnID":15,"PersonID":15,"Present":true,"Rations":2,"Relations":[],"Role":3,"Skills":[{"Key":"shooting","Level":9,"Passion":0},{"Key":"melee","Level":0,"Passion":0},{"Key":"construction","Level":3,"Passion":0},{"Key":"mining","Level":3,"Passion":0},{"Key":"cooking","Level":2,"Passion":0},{"Key":"plants","Level":0,"Passion":0},{"Key":"animals","Level":8,"Passion":0},{"Key":"crafting","Level":0,"Passion":0},{"Key":"medicine","Level":4,"Passion":0},{"Key":"social","Level":3,"Passion":1},{"Key":"intellectual","Level":4,"Passion":0},{"Key":"artistic","Level":3,"Passion":0}],"SocialKnown":true,"Strolling":false},{"AgeYears":0,"Alive":false,"Ate":false,"Busy":false,"Carried":false,"ColonyFood":false,"Eating":false,"Hunger":0,"JoinLetterID":0,"LastMeal":"","LeaveAt":0,"Leaving":false,"MentalBreak":false,"Name":"","PawnID":16,"PersonID":16,"Present":false,"Rations":0,"Relations":[],"Role":4,"Skills":[],"SocialKnown":false,"Strolling":false}],"Phase":"entering"}]
+ 10 starts over
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Available true
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Basis "TQB1:41065a2a4598ea705111aa75ea7e226a"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Buyer 1
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Gift false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Known true
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Offer "53:-1"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Quote {"Buy":[],"Goodwill":0,"OK":true,"Reject":"","Sell":[{"Kind":"components","KindID":53,"Qty":1}],"Silver":19,"SilverCenti":1856}
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 ReviewBasis "TQC1:711e16094c8f8af633d3e1f210efa72b"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 SessionMatch false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Trader 13
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 families 3 gone false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Available true
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Basis "TQB1:41065a2a4598ea705111aa75ea7e226a"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Buyer 1
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Gift false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Known true
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Offer "50:-1"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Quote {"Buy":[],"Goodwill":0,"OK":true,"Reject":"","Sell":[{"Kind":"steel","KindID":50,"Qty":1}],"Silver":1,"SilverCenti":132}
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 ReviewBasis "TQC1:711e16094c8f8af633d3e1f210efa72b"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 SessionMatch false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Trader 13
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 families 3 gone false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      3 Buyer 1
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      3 Gift false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      3 Offer "53:-1"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      3 Trader 18446744073709551615
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      3 families 1 gone false
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 answers changes of 1, only whole 2, not 2
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 End {"X":23,"Y":3}
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 From {"X":6,"Y":7}
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 JobCell {"X":23,"Y":3}
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Known true
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Order 18
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Path [{"X":7,"Y":7},{"X":8,"Y":7},{"X":9,"Y":7},{"X":10,"Y":7},{"X":11,"Y":7},{"X":12,"Y":7},{"X":13,"Y":7},{"X":14,"Y":7},{"X":15,"Y":7},{"X":16,"Y":7},{"X":17,"Y":7},{"X":18,"Y":7},{"X":19,"Y":7},{"X":20,"Y":6},{"X":21,"Y":5},{"X":22,"Y":4},{"X":23,"Y":3}]
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Pawn 1
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 PreviewAvailable true
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 PreviewKnown true
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Ready true
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Reason ""
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 Target 13
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 TargetCell {"X":24,"Y":2}
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff      1 families f gone false
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff answers changes of 0, only whole f, not f
+== goods for quote gone
+ 10 starts over
+ 67      1 Inventory {"Beacon":[],"BeaconCounts":[],"Stockpile":[{"Building":"","BuildingID":0,"Category":"Materials","FreeCount":400,"GiftIndividual":false,"ID":4,"Kind":"silver","KindID":51,"Qty":400,"Quality":0,"Reserved":false,"ReservedCount":0,"Stuff":"","Unclaimed":false,"UnitValue":1,"Wear":0,"X":10,"Y":12},{"Building":"","BuildingID":0,"Category":"Manufactured","FreeCount":6,"GiftIndividual":false,"ID":5,"Kind":"components","KindID":53,"Qty":6,"Quality":0,"Reserved":false,"ReservedCount":0,"Stuff":"","Unclaimed":false,"UnitValue":28,"Wear":0,"X":11,"Y":12}],"StockpileCounts":[{"Kind":"components","KindID":53,"Qty":6},{"Kind":"silver","KindID":51,"Qty":400}]}
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 Basis "TQB1:eeb97a69a35830b6ede40d04dc4e4fed"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      1 ReviewBasis "TQC1:e4a51ca667a96fcc684efc397bd8676c"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Basis "TQB1:eeb97a69a35830b6ede40d04dc4e4fed"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 Quote {"Buy":[],"Goodwill":0,"OK":false,"Reject":"not enough goods","Sell":[],"Silver":0,"SilverCenti":0}
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31      2 ReviewBasis "TQC1:e4a51ca667a96fcc684efc397bd8676c"
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== dismiss visitors
+ 10 starts over
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== visitors left
+ 10     13 WorldPawns.AgeDays 1557
+ 10     13 WorldPawns.Alive true
+ 10     13 WorldPawns.BioKnown true
+ 10     13 WorldPawns.BiologicalAgeRate 1000
+ 10     13 WorldPawns.CaravanID 0
+ 10     13 WorldPawns.Colonist false
+ 10     13 WorldPawns.Faction 3
+ 10     13 WorldPawns.FatalGuardKnown false
+ 10     13 WorldPawns.FatalGuardMode 0
+ 10     13 WorldPawns.Health null
+ 10     13 WorldPawns.Holder 0
+ 10     13 WorldPawns.ID 13
+ 10     13 WorldPawns.Map 0
+ 10     13 WorldPawns.Name "Pepper"
+ 10     13 WorldPawns.Native {"Asleep":false,"Breaking":false,"FeedDue":false,"Helpless":false,"Hungry":false,"Job":"","JobActive":false,"JobState":"","OrderDue":false,"Skills":[],"Standing":false,"Work":[]}
+ 10     13 WorldPawns.Prisoner false
+ 10     13 WorldPawns.Stashed false
+ 10     13 WorldPawns.State "off_map"
+ 10     13 WorldPawns.TraitKeys ["core.light_eater"]
+ 10     13 WorldPawns.X 0
+ 10     13 WorldPawns.Y 0
+ 10     14 WorldPawns.AgeDays 924
+ 10     14 WorldPawns.Alive true
+ 10     14 WorldPawns.BioKnown true
+ 10     14 WorldPawns.BiologicalAgeRate 1000
+ 10     14 WorldPawns.CaravanID 0
+ 10     14 WorldPawns.Colonist false
+ 10     14 WorldPawns.Faction 3
+ 10     14 WorldPawns.FatalGuardKnown false
+ 10     14 WorldPawns.FatalGuardMode 0
+ 10     14 WorldPawns.Health null
+ 10     14 WorldPawns.Holder 0
+ 10     14 WorldPawns.ID 14
+ 10     14 WorldPawns.Map 0
+ 10     14 WorldPawns.Name "Nikolai"
+ 10     14 WorldPawns.Native {"Asleep":false,"Breaking":false,"FeedDue":false,"Helpless":false,"Hungry":false,"Job":"","JobActive":false,"JobState":"","OrderDue":false,"Skills":[],"Standing":false,"Work":[]}
+ 10     14 WorldPawns.Prisoner false
+ 10     14 WorldPawns.Stashed false
+ 10     14 WorldPawns.State "off_map"
+ 10     14 WorldPawns.TraitKeys ["core.distrusts_women"]
+ 10     14 WorldPawns.X 0
+ 10     14 WorldPawns.Y 0
+ 10     15 WorldPawns.AgeDays 2261
+ 10     15 WorldPawns.Alive true
+ 10     15 WorldPawns.BioKnown true
+ 10     15 WorldPawns.BiologicalAgeRate 1000
+ 10     15 WorldPawns.CaravanID 0
+ 10     15 WorldPawns.Colonist false
+ 10     15 WorldPawns.Faction 3
+ 10     15 WorldPawns.FatalGuardKnown false
+ 10     15 WorldPawns.FatalGuardMode 0
+ 10     15 WorldPawns.Health null
+ 10     15 WorldPawns.Holder 0
+ 10     15 WorldPawns.ID 15
+ 10     15 WorldPawns.Map 0
+ 10     15 WorldPawns.Name "Nettle"
+ 10     15 WorldPawns.Native {"Asleep":false,"Breaking":false,"FeedDue":false,"Helpless":false,"Hungry":false,"Job":"","JobActive":false,"JobState":"","OrderDue":false,"Skills":[],"Standing":false,"Work":[]}
+ 10     15 WorldPawns.Prisoner false
+ 10     15 WorldPawns.Stashed false
+ 10     15 WorldPawns.State "off_map"
+ 10     15 WorldPawns.TraitKeys ["core.striking"]
+ 10     15 WorldPawns.X 0
+ 10     15 WorldPawns.Y 0
+ 10 18446744073709551615 Groups []
+ 10 starts over
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 From {"X":27,"Y":8}
+103:010000000000000003000000000000000100000000000000ffffffffffffffff      1 Path [{"X":26,"Y":8},{"X":25,"Y":8},{"X":24,"Y":8},{"X":23,"Y":8},{"X":22,"Y":9},{"X":21,"Y":10},{"X":20,"Y":11},{"X":19,"Y":12},{"X":18,"Y":12},{"X":17,"Y":12}]
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== a letter dismissed
+ 10 18446744073709551615 Expeditions.Letters []
+ 10 starts over
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== a caravan left
+ 10      2 WorldPawns.AgeDays 1800
+ 10      2 WorldPawns.Alive true
+ 10      2 WorldPawns.BioKnown true
+ 10      2 WorldPawns.BiologicalAgeRate 1000
+ 10      2 WorldPawns.CaravanID 17
+ 10      2 WorldPawns.Colonist true
+ 10      2 WorldPawns.Faction 0
+ 10      2 WorldPawns.FatalGuardKnown true
+ 10      2 WorldPawns.FatalGuardMode 0
+ 10      2 WorldPawns.Health {"BleedPerDay":0,"Cause":"","Conditions":[],"Injury":0,"MissingParts":[],"NeedsTending":false,"Status":"alive","UntendedWounds":0,"VitalLost":false,"Wounds":0}
+ 10      2 WorldPawns.Holder 17
+ 10      2 WorldPawns.ID 2
+ 10      2 WorldPawns.Map 0
+ 10      2 WorldPawns.Name "Bo"
+ 10      2 WorldPawns.Native {"Asleep":false,"Breaking":false,"FeedDue":false,"Helpless":false,"Hungry":false,"Job":"","JobActive":false,"JobState":"","OrderDue":false,"Skills":[{"Level":7,"Passion":0,"Skill":"shooting"},{"Level":7,"Passion":0,"Skill":"melee"},{"Level":7,"Passion":0,"Skill":"construction"},{"Level":7,"Passion":0,"Skill":"mining"},{"Level":7,"Passion":0,"Skill":"cooking"},{"Level":7,"Passion":0,"Skill":"plants"},{"Level":7,"Passion":0,"Skill":"animals"},{"Level":7,"Passion":0,"Skill":"crafting"},{"Level":7,"Passion":0,"Skill":"medicine"},{"Level":7,"Passion":0,"Skill":"social"},{"Level":7,"Passion":0,"Skill":"intellectual"},{"Level":7,"Passion":0,"Skill":"artistic"}],"Standing":false,"Work":[{"Configured":true,"Enabled":true,"Incapable":false,"Order":0,"Priority":3,"Type":0,"Work":13},{"Configured":true,"Enabled":true,"Incapable":false,"Order":1,"Priority":3,"Type":14,"Work":15},{"Configured":true,"Enabled":true,"Incapable":false,"Order":2,"Priority":3,"Type":1,"Work":8},{"Configured":true,"Enabled":true,"Incapable":false,"Order":3,"Priority":3,"Type":15,"Work":16},{"Configured":true,"Enabled":true,"Incapable":false,"Order":4,"Priority":3,"Type":16,"Work":17},{"Configured":false,"Enabled":false,"Incapable":false,"Order":5,"Priority":0,"Type":12,"Work":12},{"Configured":true,"Enabled":true,"Incapable":false,"Order":6,"Priority":3,"Type":11,"Work":11},{"Configured":true,"Enabled":true,"Incapable":false,"Order":7,"Priority":3,"Type":3,"Work":5},{"Configured":true,"Enabled":true,"Incapable":false,"Order":8,"Priority":3,"Type":5,"Work":6},{"Configured":true,"Enabled":true,"Incapable":false,"Order":9,"Priority":3,"Type":4,"Work":2},{"Configured":true,"Enabled":true,"Incapable":false,"Order":10,"Priority":3,"Type":2,"Work":3},{"Configured":true,"Enabled":true,"Incapable":false,"Order":11,"Priority":3,"Type":9,"Work":4},{"Configured":true,"Enabled":true,"Incapable":false,"Order":12,"Priority":3,"Type":13,"Work":14},{"Configured":true,"Enabled":true,"Incapable":false,"Order":13,"Priority":3,"Type":17,"Work":18},{"Configured":true,"Enabled":true,"Incapable":false,"Order":14,"Priority":3,"Type":18,"Work":19},{"Configured":true,"Enabled":true,"Incapable":false,"Order":15,"Priority":3,"Type":10,"Work":7},{"Configured":true,"Enabled":true,"Incapable":false,"Order":16,"Priority":3,"Type":6,"Work":1},{"Configured":true,"Enabled":true,"Incapable":false,"Order":17,"Priority":3,"Type":7,"Work":10},{"Configured":true,"Enabled":true,"Incapable":false,"Order":18,"Priority":3,"Type":8,"Work":9}]}
+ 10      2 WorldPawns.Prisoner false
+ 10      2 WorldPawns.Stashed true
+ 10      2 WorldPawns.State "caravan"
+ 10      2 WorldPawns.TraitKeys []
+ 10      2 WorldPawns.X 13
+ 10      2 WorldPawns.Y 0
+ 10 18446744073709551615 Expeditions.Letters [{"ChoiceKeys":[],"DefaultKey":"","Demand":false,"ID":2,"JoinPawnID":0,"Kind":"info","Provider":"","QuestID":0,"Request":0,"Source":"","TextArgs":["Bo","tile 5370","5"],"TextKey":"%s set out for %s with %s days of food.","Tick":20726,"Title":"Caravan departed","Until":0,"WandererSeed":0}]
+ 10 starts over
+ 10:03      2 WorldPawns.AgeDays 1800
+ 10:03      2 WorldPawns.Alive true
+ 10:03      2 WorldPawns.BioKnown true
+ 10:03      2 WorldPawns.BiologicalAgeRate 1000
+ 10:03      2 WorldPawns.CaravanID 17
+ 10:03      2 WorldPawns.Colonist true
+ 10:03      2 WorldPawns.Faction 0
+ 10:03      2 WorldPawns.FatalGuardKnown true
+ 10:03      2 WorldPawns.FatalGuardMode 0
+ 10:03      2 WorldPawns.Holder 17
+ 10:03      2 WorldPawns.ID 2
+ 10:03      2 WorldPawns.Map 0
+ 10:03      2 WorldPawns.Name "Bo"
+ 10:03      2 WorldPawns.Prisoner false
+ 10:03      2 WorldPawns.Stashed true
+ 10:03      2 WorldPawns.State "caravan"
+ 10:03      2 WorldPawns.TraitKeys []
+ 10:03      2 WorldPawns.X 13
+ 10:03      2 WorldPawns.Y 0
+ 10:03      2 families 36 gone false
+ 10:03      2 families 36 gone false
+ 10:020200000000000000      2 WorldPawns.CaravanID 17
+ 10:020200000000000000      2 WorldPawns.Holder 17
+ 10:020200000000000000      2 WorldPawns.Map 0
+ 10:020200000000000000      2 WorldPawns.Stashed true
+ 10:020200000000000000      2 WorldPawns.State "caravan"
+ 10:020200000000000000      2 WorldPawns.X 13
+ 10:020200000000000000      2 WorldPawns.Y 0
+ 10:020200000000000000      2 families 4 gone false
+ 10:020200000000000000      2 families 4 gone false
+ 10:020200000000000000      2 families 4 gone false
+ 10:020200000000000000      2 families 4 gone false
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== a caravan returned
+ 10 18446744073709551615 Expeditions.Letters [{"ChoiceKeys":[],"DefaultKey":"","Demand":false,"ID":2,"JoinPawnID":0,"Kind":"info","Provider":"","QuestID":0,"Request":0,"Source":"","TextArgs":["Bo","tile 5370","5"],"TextKey":"%s set out for %s with %s days of food.","Tick":20726,"Title":"Caravan departed","Until":0,"WandererSeed":0},{"ChoiceKeys":[],"DefaultKey":"","Demand":false,"ID":3,"JoinPawnID":0,"Kind":"info","Provider":"","QuestID":0,"Request":0,"Source":"","TextArgs":["Bo"],"TextKey":"%s came back from the journey.","Tick":20730,"Title":"Caravan returned","Until":0,"WandererSeed":0}]
+ 10 starts over
+ 10:03      2 families 36 gone true
+ 10:03      2 families 36 gone true
+ 10:020200000000000000      2 families 4 gone true
+ 10:020200000000000000      2 families 4 gone true
+ 10:020200000000000000 answers changes of 0, only whole 0, not 4
+ 67 starts over
+ 73:0200000000000000fa14000000000000 starts over
+103:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+112:010000000000000003000000000000000100000000000000ffffffffffffffff starts over
+ 68:00000000000000005451303103160001000000000000000d000000000000000035333a2d31160001000000000000000d000000000000000035303a2d3116000100000000000000ffffffffffffffff0035333a2d31 starts over
+103:01000000000000000d000000000000000100000000000000ffffffffffffffff starts over
+== quests start
+ 10 18446744073709551615 Expeditions.Letters []
+ 10 18446744073709551615 Expeditions.Quests []
+ 10 18446744073709551615 families c00 gone false
+ 10 answers changes of 0, only whole c00, not 0
+== a quest offered
+ 10 18446744073709551615 Expeditions.Letters [{"ChoiceKeys":[],"DefaultKey":"","Demand":false,"ID":1,"JoinPawnID":0,"Kind":"info","Provider":"","QuestID":1,"Request":0,"Source":"","TextArgs":["Outlaw camp"],"TextKey":"A new quest: %s. Open the Quests window to read it.","Tick":3200000,"Title":"Quest: Outlaw camp","Until":0,"WandererSeed":0}]
+ 10 18446744073709551615 Expeditions.Quests [{"AcceptBy":3560000,"AcceptedAt":0,"Chosen":-1,"Deadline":0,"Dismissed":false,"EndedAt":0,"Giver":2,"ID":1,"Kind":"camp","OfferLetterID":1,"OfferedAt":3200000,"Paid":false,"Parts":[{"At":0,"Count":0,"Done":false,"Kind":"site","Layout":0,"Lines":[],"Map":0,"Pawn":0,"Points":0,"Seed":16265488754120547481,"Threat":0,"Tile":388},{"At":0,"Count":0,"Done":false,"Kind":"threat","Layout":0,"Lines":[],"Map":0,"Pawn":0,"Points":29,"Seed":0,"Threat":0,"Tile":-1}],"Points":35,"Reason":"","Rewards":[{"Goodwill":0,"Lines":[{"Building":0,"Kind":"components","Quantity":2,"Value":28},{"Building":0,"Kind":"silver","Quantity":21,"Value":1}],"PawnSeed":0,"SiteLoot":false,"Value":77}],"Stars":1,"State":"offered","Target":5}]
+ 10 starts over
+== a quest accepted
+ 10 18446744073709551615 Expeditions.Quests [{"AcceptBy":3560000,"AcceptedAt":3200000,"Chosen":0,"Deadline":4220000,"Dismissed":false,"EndedAt":0,"Giver":2,"ID":1,"Kind":"camp","OfferLetterID":1,"OfferedAt":3200000,"Paid":false,"Parts":[{"At":0,"Count":0,"Done":false,"Kind":"site","Layout":0,"Lines":[],"Map":0,"Pawn":0,"Points":0,"Seed":16265488754120547481,"Threat":0,"Tile":388},{"At":0,"Count":0,"Done":false,"Kind":"threat","Layout":0,"Lines":[],"Map":0,"Pawn":0,"Points":29,"Seed":0,"Threat":0,"Tile":-1}],"Points":35,"Reason":"","Rewards":[{"Goodwill":0,"Lines":[{"Building":0,"Kind":"components","Quantity":2,"Value":28},{"Building":0,"Kind":"silver","Quantity":21,"Value":1}],"PawnSeed":0,"SiteLoot":false,"Value":77}],"Stars":1,"State":"active","Target":5}]
+ 10 starts over

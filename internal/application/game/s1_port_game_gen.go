@@ -171,6 +171,8 @@ func S1EnsureRooms(v *Game) { v.ensureRooms() }
 
 func S1Entities(v *Game) *entity.Allocator { return v.entities }
 
+func S1FactionOf(v *Game, a0 int) *faction.Faction { return v.factionOf(a0) }
+
 func S1FightsBack(v *Game, a0 entity.EntityID) bool { return v.fightsBack(a0) }
 
 func S1FillAnimalNeeds(v *Game, a0 *animalview.View, a1 animal.State) { v.fillAnimalNeeds(a0, a1) }
@@ -446,6 +448,8 @@ func S1Searcher(v *Game) *pathing.Searcher { return v.searcher() }
 func S1Season(v *Game, a0 uint64) string { return v.season(a0) }
 
 func S1SetMap(v *Game, m *mapState) { v.mapState = m }
+
+func S1SettlementFaction(v *Game, a0 int) int { return v.settlementFaction(a0) }
 
 func S1Shining(v *Game, a0 entity.EntityID, a1 construction.Building) (bool, int, float64) {
 	return v.shining(a0, a1)
