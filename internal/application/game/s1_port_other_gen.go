@@ -30,6 +30,7 @@ import (
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
+	"rimworld-go/internal/domain/pawn/pawngen"
 	"rimworld-go/internal/domain/pawn/social"
 	"rimworld-go/internal/domain/pawn/trait"
 	"rimworld-go/internal/domain/sim/entity"
@@ -63,6 +64,8 @@ func S1CommsSessionConsole(v *commsSession) entity.EntityID { return v.console }
 func S1CommsSessionOperator(v *commsSession) entity.EntityID { return v.operator }
 
 func S1CrateFrame(a0 *Game, a1 construction.Frame) bool { return crateFrame(a0, a1) }
+
+const S1DousedIntensity = dousedIntensity
 
 type S1Edge = edge
 
@@ -130,6 +133,8 @@ func S1IsLightSource(a0 construction.Kind) bool { return isLightSource(a0) }
 
 type S1ItemCounts = itemCounts
 
+func S1LastMealName(a0 *Game, a1 entity.EntityID) string { return lastMealName(a0, a1) }
+
 func S1LeftFound(a0 *item.Stack) bool { return leftFound(a0) }
 
 func S1MapByID(a0 *Game, a1 uint32) *mapState { return mapByID(a0, a1) }
@@ -184,6 +189,10 @@ func S1ParseFacingName(a0 string) construction.Facing { return parseFacingName(a
 
 func S1PawnStepCost(a0 Position, a1 Position) int { return pawnStepCost(a0, a1) }
 
+func S1PenCacheBits(v *penCache) []uint64 { return v.bits }
+
+func S1PenCacheEnclosed(v *penCache) bool { return v.enclosed }
+
 func S1PowerCacheGraph(v *powerCache) *power.Graph { return &v.graph }
 
 func S1PowerCacheIds(v *powerCache) []entity.EntityID { return v.ids }
@@ -211,6 +220,8 @@ func S1RoomIndexRooms(v *roomIndex) *region.Rooms { return v.rooms }
 func S1RoomStatsContents(v *roomStats) *room.Contents { return &v.contents }
 
 func S1SenseOf(a0 *Game) *sense.Sense { return senseOf(a0) }
+
+func S1SkillStateBios(v *skillState) map[entity.EntityID]pawngen.Pawn { return v.bios }
 
 func S1SkillStateContent(v *skillState) *Content { return &v.content }
 
@@ -254,6 +265,8 @@ func S1TraitsOf(a0 *Game) trait.Book { return traitsOf(a0) }
 
 func S1TroughFeeds(a0 uint8, a1 item.Kind) bool { return troughFeeds(a0, a1) }
 
+func S1TroughFilterNames() *[3]string { return &troughFilterNames }
+
 func S1WeaponDefOf(a0 *Game, a1 entity.EntityID) weapon.Def { return weaponDefOf(a0, a1) }
 
 func S1WeaponOf(a0 *Game, a1 entity.EntityID) weapon.Kind { return weaponOf(a0, a1) }
@@ -295,3 +308,7 @@ func S1WorldStateQuests(v *worldState) *gamequest.Quests { return v.quests }
 func S1WorldStateSense(v *worldState) *sense.Sense { return v.sense }
 
 func S1WorldStateStashed(v *worldState) []stashRec { return v.stashed }
+
+func S1WorldStateVisitGroups(v *worldState) []visit.Group { return v.visitGroups }
+
+func S1WorldStateVisitors(v *worldState) []visit.Rec { return v.visitors }

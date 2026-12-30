@@ -282,6 +282,13 @@ func (q *nativeBuildingBillSelection) next(after uint64) (uint64, bool) {
 	return nativeObservationNextRoster(q.ids, after)
 }
 
+func (q *nativeBuildingBillSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if _, ok := slices.BinarySearch(q.ids, entity.EntityID(id)); !ok {
+		return nil, false
+	}
+	return observationFacilityFieldsBuildings(g, m, nativeObsBuildingFacet, id, mask)
+}
+
 const nativeObsFrameFacet = modapi.ObservationFacetConstruction
 
 const nativeObsBuildingFacet = modapi.ObservationFacetBuildings
@@ -474,6 +481,116 @@ func observationFacilityFieldsBuildingDetails(g *game.Game, m *game.S1MapState, 
 	return fields, true
 }
 
+// The common native field dispatcher joins PF4 fields with the existing
+// construction row; PF84 uses this same current building directly.
+func observationFacilityFieldsBuildings(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	b, ok := game.S1MapBldgs(m).Get(entity.EntityID(id))
+	if !ok || !observationConstructionVisible(m, b.X, b.Y) {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	{
+		if mask&nativeObsFacilityBills != 0 {
+			var rows []behavior.Bill
+			if construction.DefOf(b.Kind).Bench {
+				readBehaviorConstructionRooms(g, func() { rows = BehaviorBillRows(game.S1Craft(g).Bills, entity.EntityID(id)) })
+			}
+			fields["Bills"] = rows
+		}
+		if mask&nativeObsFacilityDurability != 0 {
+			work, ready := BehaviorBuildingRepairFacts(g, id)
+			fields["HP"], fields["MaxHP"], fields["RepairWork"], fields["RepairReady"] = b.HP(), construction.MaxHP(b.Kind, b.Stuff), work, ready
+		}
+		if mask&nativeObsFacilityBench != 0 {
+			analyzer := uint64(0)
+			// Native research cache links only the electric research bench.
+			if b.Kind == construction.ElectricResearchBench {
+				analyzer = uint64(game.S1Lab(g).Analyzer(entity.EntityID(id)))
+			}
+			fields["Bench"], fields["Analyzer"], fields["NoDefaultBills"] = construction.DefOf(b.Kind).Bench, analyzer, false
+		}
+		if mask&nativeObsFacilityTrough != 0 {
+			fill, cap := 0, 0
+			filter := ""
+			if b.Kind == construction.FeedingTrough {
+				fill, cap = game.S1TroughFill(g, entity.EntityID(id)), construction.TroughCapacity
+				filter = (*game.S1TroughFilterNames())[min(int(game.S1Troughs(g)[entity.EntityID(id)].Filter), len((*game.S1TroughFilterNames()))-1)]
+			}
+			fields["TroughFill"], fields["TroughCap"], fields["TroughFilter"] = fill, cap, filter
+		}
+		if mask&nativeObsFacilityGrave != 0 {
+			name, filled := "", false
+			if b.Kind == construction.Grave || b.Kind == construction.Sarcophagus {
+				rec, ok := game.S1Graves(g)[entity.EntityID(id)]
+				name, filled = rec.Name, ok
+			}
+			fields["Occupant"], fields["GraveFilled"] = name, filled
+		}
+		if mask&nativeObsFacilityDoor != 0 {
+			open, held := false, false
+			if b.Kind.IsDoor() {
+				open = BehaviorDoorOpen(g, id)
+				held = game.S1MapCombat(game.S1CurrentMap(g)).Doors.Held(entity.EntityID(id))
+			}
+			fields["DoorOpen"], fields["DoorHeld"] = open, held
+		}
+		if mask&nativeObsFacilityFuel != 0 {
+			pct, burner := game.S1FuelPct(g, entity.EntityID(id), b)
+			burner = burner && b.Kind != construction.FishTank
+			burning := false
+			if burner {
+				if nativeFacilityWeatherBurner(b) && game.S1Fuel(g)[entity.EntityID(id)] > 0 && game.S1MapWeather(game.S1CurrentMap(g)).Kind.Falling() && game.S1MapWeather(game.S1CurrentMap(g)).Intensity >= game.S1DousedIntensity {
+					readBehaviorConstructionRooms(g, func() { burning = game.S1Burning(g, entity.EntityID(id), b) })
+				} else {
+					burning = game.S1Burning(g, entity.EntityID(id), b)
+				}
+			} else {
+				pct = 0
+			}
+			if b.Kind == construction.Pyre || b.Kind == construction.ElectricCrematorium {
+				burning = game.S1Cremating(g, entity.EntityID(id))
+			}
+			fields["Burner"], fields["Burning"], fields["FuelPct"] = burner, burning, pct
+			fields["NoAutoRefuel"], fields["NeedsFuel"] = burner && b.NoAutoRefuel, behaviorFuelWanted(g, entity.EntityID(id), b)
+		}
+		if mask&(nativeObsFacilityPower|nativeObsFacilityTemperature) != 0 {
+			spec := power.SpecOf(b.Kind)
+			electric := spec.Role == power.Consumer && !b.Hostile && !b.OffGrid
+			if mask&nativeObsFacilityPower != 0 {
+				powered := b.OffGrid
+				if electric {
+					powered = game.S1Powered(g, entity.EntityID(id))
+				}
+				fields["Electric"], fields["Powered"] = electric, powered
+			}
+			if mask&nativeObsFacilityTemperature != 0 {
+				thermostat := electric && spec.Thermostat()
+				target := 0
+				if thermostat {
+					target = game.S1ThermoTarget(g, entity.EntityID(id))
+				}
+				fields["Thermostat"], fields["HasThermostat"] = target, thermostat
+			}
+		}
+		if mask&nativeObsFacilityBed != 0 {
+			bed := nativeFacilityBed(b)
+			var spot *behavior.Cell
+			if bed.hasSpot {
+				p := bed.spot
+				spot = &p
+			}
+			fields["Bed"], fields["Medical"] = bed.bed, bed.medical
+			fields["BedSpotKnown"], fields["BedSpot"] = bed.spotKnown, spot
+			fields["Claimant"], fields["Claimant2"] = bed.claimant, bed.claimant2
+			fields["ForPrisoners"], fields["Claimed"], fields["Sleepers"] = bed.prisoners, bed.claimed, bed.sleepers
+		}
+	}
+	return fields, true
+}
+
 func nativeFacilityWeatherBurner(b construction.Building) bool {
 	_, fuel := industry.FuelSpec(b.Kind)
 	return fuel && b.Kind != construction.WoodGenerator && b.Kind != construction.ChemfuelGenerator && b.Kind != construction.FishTank
@@ -553,6 +670,55 @@ func (q *nativeFacilityDetailSelection) fields(g *game.Game, m *game.S1MapState,
 }
 
 var nativeObsFacilityBills = nativeObservationFamily(modapi.ObservationFacetBuildings, "Bills")
+
+func observationWorkFoodFullFieldsConfiguration(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || mask == 0 || mask&^nativeObservationWorkFoodFullMask(facet) != 0 {
+		return nil, false
+	}
+	if nativeObservationWorkFoodFullRowMask(m, facet, id, mask) != mask {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+
+	return observationFacilityFullConfig(g, m, id, mask)
+
+}
+
+func observationWorkFoodFieldsConfiguration(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if facet == modapi.ObservationFacetConfiguration && id == nativeObsConfigMutationID {
+		if mask&nativeObsConfigMutations == 0 {
+			return nil, false
+		}
+		return map[string]any{"Mutations": slices.Clone(game.S1MapConfigEdits(m))}, true
+	}
+
+	b, ok := game.S1MapBldgs(m).Get(entity.EntityID(id))
+	if !ok || !construction.DefOf(b.Kind).Bench {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsConfigBenchIdentity != 0 {
+		fields["Benches.ID"], fields["Benches.Kind"], fields["Benches.X"], fields["Benches.Y"] = id, b.Kind, b.X, b.Y
+	}
+	if mask&nativeObsConfigBenchEdit != 0 {
+		fields["Benches.LastEdit"] = coreview.BillEditStamp(game.S1Craft(g).Bills, entity.EntityID(id))
+	}
+	if mask&nativeObsConfigBenchSpot != 0 {
+		_, spot, has := construction.Footprint(b.Kind, b.Facing, b.X, b.Y)
+		fields["Benches.WorkSpot"], fields["Benches.HasWorkSpot"] = spot, has
+	}
+	if mask&nativeObsConfigBenchRows != 0 {
+		previous := game.S1CurrentMap(g)
+		game.S1SetMap(g, m)
+		defer func() { game.S1SetMap(g, previous) }()
+		rows, _ := game.S1Craft(g).Bills.Configuration(entity.EntityID(id))
+		fields["Benches.Bills"], fields["Benches.NoDefaultBills"], fields["Benches.InvalidGuardedRows"] = rows, false, []uint64(nil)
+	}
+	return fields, true
+
+}
 
 func behaviorFacilityRoomsReadOnly(g *game.Game) (out []game.RoomView) {
 	readBehaviorConstructionRooms(g, func() { out = game.S1RoomViews(g) })

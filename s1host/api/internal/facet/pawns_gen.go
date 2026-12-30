@@ -396,29 +396,6 @@ func BehaviorDefaultSchedule(g *game.Game) []string {
 	return grid
 }
 
-// BehaviorItemsReadOnly returns the COMPLETE original Native ItemView rows
-// without letting a cold stack-temperature lookup rebuild saved RoomGrid,
-// roof or thermo state. ItemView.RotRate -> temperatureAt -> roomAt is an
-// actual original read writer on unsettled maps. The same detached Native
-// shadow already used for Pawn reads prevents a passive source observation
-// from changing Game.StateHash/Save while preserving all fields verbatim.
-func BehaviorItemsReadOnly(g *game.Game) []game.ItemView {
-	if g == nil || game.S1CurrentMap(g) == nil {
-		return nil
-	}
-	if !game.S1MapRoomDirty(game.S1CurrentMap(g)) && game.S1MapRoomGrid(game.S1CurrentMap(g)) != nil {
-		return BehaviorReadItems(g)
-	}
-	var result []game.ItemView
-	game.S1ReadRooms(g, func() { result = BehaviorReadItems(g) })
-	return result
-}
-
-func BehaviorReadItems(g *game.Game) []game.ItemView {
-	var counts game.S1ItemCounts
-	return game.S1AppendItemViews(g, nil, &counts)
-}
-
 func BehaviorRecreationJobs(g *game.Game, ids []uint64) ([]behavior.RecreationJobFact, bool) {
 	out := make([]behavior.RecreationJobFact, 0, len(ids))
 	if !eachBehaviorRecreationJob(g, ids, func(row behavior.RecreationJobFact) bool {

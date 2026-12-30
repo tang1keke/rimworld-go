@@ -78,7 +78,10 @@
 		},
 		"rimworld-go/internal/application/behaviorhost": {
 			"to": "rimworld-go/api/behaviorhost",
-			"move": true
+			"move": true,
+			"files": [
+				"^(host|modules|systems|facts|commands|external_arrival|readview|readview_public|content|production)\\.go$"
+			]
 		},
 		"rimworld-go/internal/adapters/outbound/wasmhost": {
 			"to": "rimworld-go/api/internal/wasm",
@@ -90,7 +93,10 @@
 		},
 		"rimworld-go/pkg/wasmhost": {
 			"to": "rimworld-go/api/wasmhost",
-			"move": true
+			"move": true,
+			"files": [
+				"^(host|fleet)\\.go$"
+			]
 		},
 		"rimworld-go/api/headless": {
 			"to": "rimworld-go/api/headless",
@@ -100,17 +106,14 @@
 			"to": "rimworld-go/internal/application/game"
 		},
 		"rimworld-go/internal/application/scripting": {
-			"to": "rimworld-go/api/scripting",
-			"move": true,
-			"files": [
-				"^(building_facts|dispatch|external_feed|external_port|queries_adapter|state|systems|world_adapter)\\.go$"
-			]
+			"to": "rimworld-go/api/internal/scripting",
+			"move": true
 		},
 		"rimworld-go/internal/application/game/savefmt": {
 			"to": "rimworld-go/api/internal/hostsave",
 			"move": true,
 			"files": [
-				"^(trusted_modules|legacy)\\.go$"
+				"^trusted_modules\\.go$"
 			]
 		},
 		"rimworld-go/internal/domain/building/construction": {
@@ -143,6 +146,17 @@
 		"rimworld-go/internal/application/game/raidindex": {
 			"to": "rimworld-go/api/internal/raidindex",
 			"move": true
+		},
+		"rimworld-go/internal/adapters/outbound/wasmhost/wasmtest": {
+			"to": "rimworld-go/api/internal/wasm/wasmtest",
+			"move": true
+		},
+		"rimworld-go/internal/platform/digest": {
+			"to": "rimworld-go/api/internal/digest",
+			"move": true,
+			"files": [
+				"^xxh3\\.go$"
+			]
 		}
 	},
 	"objects": {
@@ -398,6 +412,210 @@
 		"Game.reachableSpot": {
 			"call": "{@Game.reachableSpot}($g, $1, $2, $3)"
 		},
+		"rimworld-go/internal/domain/sim/command.Command": {
+			"to": "rimworld-go/pkg/behavior.Command"
+		},
+		"rimworld-go/internal/domain/sim/command.AttackPawn": {
+			"to": "rimworld-go/pkg/behavior.AttackPawn"
+		},
+		"rimworld-go/internal/domain/sim/command.RetreatRaidGroup": {
+			"to": "rimworld-go/pkg/behavior.RetreatRaidGroup"
+		},
+		"rimworld-go/internal/domain/sim/command.BehaviorCrops": {
+			"to": "rimworld-go/pkg/behavior.BehaviorCrops"
+		},
+		"rimworld-go/internal/domain/sim/command.BehaviorInfrastructure": {
+			"to": "rimworld-go/pkg/behavior.BehaviorInfrastructure"
+		},
+		"rimworld-go/internal/domain/sim/command.BehaviorAssignPatient": {
+			"to": "rimworld-go/pkg/behavior.BehaviorAssignPatient"
+		},
+		"rimworld-go/internal/domain/sim/command.ModCommand": {
+			"to": "rimworld-go/pkg/behavior.ModCommand"
+		},
+		"rimworld-go/internal/domain/sim/command.BehaviorStorage": {
+			"to": "rimworld-go/pkg/behavior.BehaviorStorage"
+		},
+		"rimworld-go/internal/domain/sim/command.FireIncident": {
+			"to": "rimworld-go/pkg/behavior.FireIncident"
+		},
+		"rimworld-go/internal/domain/sim/command.OfferJoin": {
+			"to": "rimworld-go/pkg/behavior.OfferJoin"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferOut": {
+			"to": "rimworld-go/pkg/behavior.TransferOut"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferIn": {
+			"to": "rimworld-go/pkg/behavior.TransferIn"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferRestore": {
+			"to": "rimworld-go/pkg/behavior.TransferRestore"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferRelease": {
+			"to": "rimworld-go/pkg/behavior.TransferRelease"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferTakeStack": {
+			"to": "rimworld-go/pkg/behavior.TransferTakeStack"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferPlaceStack": {
+			"to": "rimworld-go/pkg/behavior.TransferPlaceStack"
+		},
+		"rimworld-go/internal/domain/sim/command.TransferRestoreStack": {
+			"to": "rimworld-go/pkg/behavior.TransferRestoreStack"
+		},
+		"rimworld-go/internal/domain/sim/command.DamageBuilding": {
+			"to": "rimworld-go/pkg/behavior.DamageBuilding"
+		},
+		"rimworld-go/internal/domain/sim/command.InjurePawn": {
+			"to": "rimworld-go/pkg/behavior.InjurePawn"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnStashedPawn": {
+			"to": "rimworld-go/pkg/behavior.ReturnStashedPawn"
+		},
+		"rimworld-go/internal/domain/sim/command.PostChoiceLetter": {
+			"to": "rimworld-go/pkg/behavior.PostChoiceLetter"
+		},
+		"rimworld-go/internal/domain/sim/command.SetRaidStealCap": {
+			"to": "rimworld-go/pkg/behavior.SetRaidStealCap"
+		},
+		"rimworld-go/internal/domain/sim/command.SetRaidDamageCap": {
+			"to": "rimworld-go/pkg/behavior.SetRaidDamageCap"
+		},
+		"rimworld-go/internal/domain/sim/command.SetFatalGuard": {
+			"to": "rimworld-go/pkg/behavior.SetFatalGuard"
+		},
+		"rimworld-go/internal/domain/sim/command.StashPawn": {
+			"to": "rimworld-go/pkg/behavior.StashPawn"
+		},
+		"rimworld-go/internal/domain/sim/command.HealPawn": {
+			"to": "rimworld-go/pkg/behavior.HealPawn"
+		},
+		"rimworld-go/internal/domain/sim/command.TendPawn": {
+			"to": "rimworld-go/pkg/behavior.TendPawn"
+		},
+		"rimworld-go/internal/domain/sim/command.AddMoodMemory": {
+			"to": "rimworld-go/pkg/behavior.AddMoodMemory"
+		},
+		"rimworld-go/internal/domain/sim/command.SetBiologicalAge": {
+			"to": "rimworld-go/pkg/behavior.SetBiologicalAge"
+		},
+		"rimworld-go/internal/domain/sim/command.SetPawnTrait": {
+			"to": "rimworld-go/pkg/behavior.SetPawnTrait"
+		},
+		"rimworld-go/internal/domain/sim/command.RemovePawnConditions": {
+			"to": "rimworld-go/pkg/behavior.RemovePawnConditions"
+		},
+		"rimworld-go/internal/domain/sim/command.ScriptPlacePlant": {
+			"to": "rimworld-go/pkg/behavior.ScriptPlacePlant"
+		},
+		"rimworld-go/internal/domain/sim/command.DesignateModBuild": {
+			"to": "rimworld-go/pkg/behavior.DesignateModBuild"
+		},
+		"rimworld-go/internal/domain/sim/command.BuildWithoutDefaultBills": {
+			"to": "rimworld-go/pkg/behavior.BuildWithoutDefaultBills"
+		},
+		"rimworld-go/internal/domain/sim/command.GuardOff": {
+			"to": "rimworld-go/pkg/behavior.GuardOff"
+		},
+		"rimworld-go/internal/domain/sim/command.GuardDown": {
+			"to": "rimworld-go/pkg/behavior.GuardDown"
+		},
+		"rimworld-go/internal/domain/sim/command.GuardStash": {
+			"to": "rimworld-go/pkg/behavior.GuardStash"
+		},
+		"rimworld-go/internal/domain/sim/command.HealWounds": {
+			"to": "rimworld-go/pkg/behavior.HealWounds"
+		},
+		"rimworld-go/internal/domain/sim/command.HealParts": {
+			"to": "rimworld-go/pkg/behavior.HealParts"
+		},
+		"rimworld-go/internal/domain/sim/command.HealIllness": {
+			"to": "rimworld-go/pkg/behavior.HealIllness"
+		},
+		"rimworld-go/internal/domain/sim/command.HealNeeds": {
+			"to": "rimworld-go/pkg/behavior.HealNeeds"
+		},
+		"rimworld-go/internal/domain/sim/command.HealMind": {
+			"to": "rimworld-go/pkg/behavior.HealMind"
+		},
+		"rimworld-go/internal/domain/sim/command.HealRevive": {
+			"to": "rimworld-go/pkg/behavior.HealRevive"
+		},
+		"rimworld-go/internal/domain/sim/command.PrioritizeResumeWork": {
+			"to": "rimworld-go/pkg/behavior.PrioritizeResumeWork"
+		},
+		"rimworld-go/internal/domain/sim/command.PrioritizeMixedHaul": {
+			"to": "rimworld-go/pkg/behavior.PrioritizeMixedHaul"
+		},
+		"rimworld-go/internal/domain/sim/command.PrioritizePackedHaul": {
+			"to": "rimworld-go/pkg/behavior.PrioritizePackedHaul"
+		},
+		"rimworld-go/internal/domain/sim/command.DeleteZoneGuarded": {
+			"to": "rimworld-go/pkg/behavior.DeleteZoneGuarded"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnRequireHomeReach": {
+			"to": "rimworld-go/pkg/behavior.ReturnRequireHomeReach"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnKeepHomeArea": {
+			"to": "rimworld-go/pkg/behavior.ReturnKeepHomeArea"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnSafeAir": {
+			"to": "rimworld-go/pkg/behavior.ReturnSafeAir"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnAvoidThreats": {
+			"to": "rimworld-go/pkg/behavior.ReturnAvoidThreats"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnNearest": {
+			"to": "rimworld-go/pkg/behavior.ReturnNearest"
+		},
+		"rimworld-go/internal/domain/sim/command.ReturnDestinationMask": {
+			"to": "rimworld-go/pkg/behavior.ReturnDestinationMask"
+		},
+		"rimworld-go/internal/domain/sim/command.AssignBedOwnerGuarded": {
+			"to": "rimworld-go/pkg/behavior.AssignBedOwnerGuarded"
+		},
+		"rimworld-go/internal/domain/sim/command.AssignBedOwnerGuardedUncovered": {
+			"to": "rimworld-go/pkg/behavior.AssignBedOwnerGuardedUncovered"
+		},
+		"rimworld-go/internal/domain/sim/command.Kind.IsTransfer": {
+			"to": "rimworld-go/pkg/behavior.IsTransfer"
+		},
+		"rimworld-go/internal/application/game/configview.Configuration": {
+			"to": "rimworld-go/pkg/behavior.Configuration"
+		},
+		"rimworld-go/internal/application/game/configview.BenchConfig": {
+			"to": "rimworld-go/pkg/behavior.BenchConfig"
+		},
+		"rimworld-go/internal/application/game/configview.PenConfig": {
+			"to": "rimworld-go/pkg/behavior.NativePenConfig"
+		},
+		"rimworld-go/internal/application/game/configview.TroughConfig": {
+			"to": "rimworld-go/pkg/behavior.TroughConfig"
+		},
+		"PhaseBehavior": {
+			"to": "rimworld-go/api/behaviorhost.PhaseBehavior"
+		},
+		"MapOpen": {
+			"to": "rimworld-go/api/internal/facet.MapOpen"
+		},
+		"ScriptItemKnown": {
+			"to": "S1ScriptItem"
+		},
+		"EqualModuleIDs": {
+			"to": "rimworld-go/api/internal/hostsave.EqualModuleIDs"
+		},
+		"ErrModuleMismatch": {
+			"to": "rimworld-go/api/internal/hostsave.ErrModuleMismatch"
+		},
+		"application/behaviorhost.Runner": {
+			"to": "rimworld-go/api/behaviorhost.Runner"
+		},
+		"application/behaviorhost.nativeReadView": {
+			"to": "rimworld-go/api/behaviorhost.nativeReadView"
+		},
+		"application/behaviorhost.mapRead": {
+			"to": "rimworld-go/api/behaviorhost.mapRead"
+		},
 		"vetNeeded": {
 			"call": "{@Game.needsVet}($1, $3, $4, $5)"
 		},
@@ -408,7 +626,7 @@
 			"call": "{rimworld-go/internal/application/game}.S1AgeRate($r, $1)"
 		},
 		"Game.commsViewRead": {
-			"call": "$r.CommsView()"
+			"call": "behaviorCommsViewOK($r.CommsView())"
 		},
 		"observedStandingWalker": {
 			"call": "{@Game.standingWalker}($1, $2)"
@@ -489,7 +707,13 @@
 			"call": "{@application/game/combat.Strikes.melee}(s, id, $1, d, $2, $3, $4, $5)"
 		},
 		"application/game/craft.Bills.AppendObservationViews": {
-			"to": "application/game/craft.Bills.AppendViews"
+			"call": "$r, $2"
+		},
+		"application/game/craft.Bills.EditStamp": {
+			"call": "{rimworld-go/api/internal/coreview}.BillEditStamp($r, $1)"
+		},
+		"application/game/craft.Bills.InvalidGuardedRows": {
+			"call": "[]uint64(nil)"
 		},
 		"application/game/craft.Shop.ReadyRead": {
 			"call": "{rimworld-go/api/internal/coreview}.BillReady($r, func(id, bench {rimworld-go/internal/domain/sim/entity}.EntityID) bool { return workFoodBillPostponedRead(g, id, bench) })"
@@ -538,6 +762,21 @@
 		},
 		"PawnFactsReadContext.opinionRows": {
 			"call": "{rimworld-go/api/internal/rosterread}.OpinionRows($1, $2)"
+		},
+		"domain/economy/trade.SettlePhysical": {
+			"call": "{rimworld-go/internal/domain/economy/trade}.SettlePhysical($1, $2, $3, $4, $5, $6, $7)"
+		},
+		"domain/economy/trade.GiftIndividual": {
+			"call": "{rimworld-go/internal/domain/economy/trade}.GiftIndividual($2)"
+		},
+		"tradeQuoteFingerprint": {
+			"call": "tradeQuoteFingerprint($1, $2)"
+		},
+		"application/game/behavior.CommsPreviewWitness.Preview": {
+			"call": "$r.Preview"
+		},
+		"application/game/behavior.TradeCommsReadModel.TradeStatus": {
+			"call": "$r.TradeStatus"
 		}
 	},
 	"split": {
@@ -558,7 +797,83 @@
 		"domain/sim/component.Store.Observe": "slice 5",
 		"nativeObservationTracker": "the old journal",
 		"mapState.observation": "the old journal",
-		"Game.nativeFatalGuard": "slice 23"
+		"Game.nativeFatalGuard": "slice 23",
+		"application/behaviorhost.New": "the new host has its own",
+		"application/behaviorhost.NewWithModules": "the new host has its own",
+		"application/behaviorhost.NewColony": "the new host has its own",
+		"application/behaviorhost.NewColonyWithModules": "the new host has its own",
+		"application/behaviorhost.LoadContent": "the new host has its own",
+		"application/behaviorhost.LoadContentWithModules": "the new host has its own",
+		"application/behaviorhost.AttachModules": "the new host has its own",
+		"application/behaviorhost.AttachModulesTo": "the new host has its own",
+		"application/behaviorhost.Runner.World": "the new host has its own",
+		"application/behaviorhost.Runner.Probe": "the new host has its own",
+		"application/behaviorhost.moduleHost.MapClosed": "the new host has its own",
+		"application/behaviorhost.moduleHost.MapCloseOwner": "the new host has its own",
+		"application/behaviorhost.Runner.DeliverRecordedModInput": "the new host has its own",
+		"application/behaviorhost.Runner.deliverFacts": "the new host has its own",
+		"application/behaviorhost.Runner.initReadView": "the new host has its own",
+		"application/behaviorhost.nativeReadView.refreshScope": "the new host has its own",
+		"application/behaviorhost.Runner.EventObserver": "the new host has its own",
+		"application/behaviorhost.Runner.UseQueryObserver": "the new host has its own",
+		"application/behaviorhost.attachModules": "the new host has its own",
+		"application/behaviorhost.LoadWithModules": "the new host has its own",
+		"application/behaviorhost.ecologyRead": "the new host has its own",
+		"application/behaviorhost.colonyRead": "the new host has its own",
+		"application/behaviorhost.tacticalRead": "the new host has its own",
+		"application/behaviorhost.wornOf": "a facet slice brings it",
+		"application/behaviorhost.inventoryOf": "a facet slice brings it",
+		"application/behaviorhost.recipeProduction": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.pawnValue": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.pawnSourceValue": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.loadPawns": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Pawn": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Pawns": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.loadBuildings": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.BuildingIDs": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.buildingValue": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Building": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Buildings": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.WorldPawns": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Colonists": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.Expeditions": "a facet slice brings it",
+		"application/behaviorhost.nativeReadView.ApparelPolicies": "a facet slice brings it",
+		"application/behaviorhost.ContentOf": "the new host has its own",
+		"application/behaviorhost.Runner": "the new host has its own",
+		"application/behaviorhost.Runner.ApplyModCommand": "the new host has its own",
+		"application/behaviorhost.Runner.CancelPendingProviderCommands": "the new host has its own",
+		"application/behaviorhost.Runner.ExportModuleStates": "the new host has its own",
+		"application/behaviorhost.Runner.ModuleIDs": "the new host has its own",
+		"application/behaviorhost.Runner.ModuleIdentities": "the new host has its own",
+		"application/behaviorhost.Runner.ModuleState": "the new host has its own",
+		"application/behaviorhost.Runner.emit": "the new host has its own",
+		"application/behaviorhost.Runner.invalidateTickProbe": "the new host has its own",
+		"application/behaviorhost.Runner.newReadView": "the new host has its own",
+		"application/behaviorhost.Runner.read": "the new host has its own",
+		"application/behaviorhost.Runner.readForTick": "the new host has its own",
+		"application/behaviorhost.Runner.releaseMap": "the new host has its own",
+		"application/behaviorhost.Runner.standingRaiders": "the new host has its own",
+		"application/behaviorhost.mapRead": "the new host has its own",
+		"application/behaviorhost.nativeReadView": "the new host has its own",
+		"application/behaviorhost.nativeReadView.BeginObservationAcquisition": "the new host has its own",
+		"application/behaviorhost.nativeReadView.ChangesSince": "the new host has its own",
+		"application/behaviorhost.nativeReadView.ChangesSinceBudgeted": "the new host has its own",
+		"application/behaviorhost.nativeReadView.ChangesSinceTyped": "the new host has its own",
+		"application/behaviorhost.nativeReadView.PawnIDs": "the new host has its own",
+		"application/behaviorhost.nativeReadView.Probe": "the new host has its own",
+		"application/behaviorhost.nativeReadView.itemValue": "the new host has its own",
+		"application/behaviorhost.nativeReadView.loadMaps": "the new host has its own",
+		"application/behaviorhost.nativeReadView.valid": "the new host has its own",
+		"application/behaviorhost.nativeReadView.withMap": "the new host has its own",
+		"application/behaviorhost.originalItemValue": "the new host has its own",
+		"rimworld-go/pkg/wasmhost.Select": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Select": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.NewColony": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.Load": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.installOrderedScripts": "no caller; headless selects",
+		"adapters/outbound/wasmhost.Selection.Close": "no caller; headless selects",
+		"rimworld-go/pkg/wasmhost.Selection": "no caller; headless selects"
 	},
 	"groups": [
 		{
@@ -718,21 +1033,26 @@
 			]
 		},
 		{
-			"name": "facts",
-			"roots": [
-				"package:rimworld-go/internal/application/game/facts"
-			]
-		},
-		{
 			"name": "runner",
 			"roots": [
-				"package:rimworld-go/internal/application/behaviorhost"
+				"package:rimworld-go/internal/application/behaviorhost",
+				"Game.BehaviorVisitGroups",
+				"creationReadHost",
+				"Game.tacticalControlRefusal",
+				"Game.autonomousMineRefusal",
+				"Game.boundTameCancellationRefusal",
+				"PawnCadenceHasDue",
+				"PawnCadenceEachDue",
+				"Game.boundHuntRefusal"
 			]
 		},
 		{
 			"name": "wasm",
 			"roots": [
-				"package:rimworld-go/internal/adapters/outbound/wasmhost"
+				"package:rimworld-go/internal/adapters/outbound/wasmhost",
+				"package:rimworld-go/internal/adapters/outbound/wasmhost/wasmtest",
+				"package:rimworld-go/internal/adapters/outbound/wasmhost/wasmrewrite",
+				"package:rimworld-go/pkg/wasmhost"
 			]
 		},
 		{
@@ -750,6 +1070,7 @@
 		"*rimworld-go/internal/application/game/cellmarks.Set": "map[[2]int]bool"
 	},
 	"judged": {
+		"application/game/maps.Fleet.At": "same",
 		"domain/world/mining.YieldAmount": "same: the core's own amount for a miner's yield",
 		"application/game/combat.Strikes.downed": "core: the question at a tick is the same one",
 		"application/game/craft.Bills.AppendObservationViews": "core: its own views, all of them at once",
@@ -1066,9 +1387,15 @@
 		"^careBeds\\.ShelteredSleepCell$",
 		"^Game\\.safeThermalCell$",
 		"^behaviorSafeSleepDemand$",
-		"^raid\\.ShipParts\\.BlightsDuringGrow$"
+		"^raid\\.ShipParts\\.BlightsDuringGrow$",
+		"^application/behaviorhost\\.",
+		"^rimworld-go/pkg/wasmhost\\."
+	],
+	"renumbered": [
+		"^domain/sim/command\\."
 	],
 	"unknown": {
-		"nativeObsSafeSleep": "where a cell is safe to sleep: with the PR on cold and heat"
+		"nativeObsSafeSleep": "where a cell is safe to sleep: with the PR on cold and heat",
+		"nativeObsWorldTradeSession": "the host counts trade sessions in slice 22"
 	}
 }

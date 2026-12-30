@@ -72,9 +72,7 @@ func load(sources ...source) (*tree, error) {
 		}
 	}
 	for _, p := range order {
-		// What the host wrote by hand needs the generated files, which are set
-		// aside now: checkFiles looks at it with the new ones.
-		if q := t.pkgs[p]; q.own && !strings.HasPrefix(p, ownPrefix+"api/") && len(q.errs) > 0 {
+		if q := t.pkgs[p]; q.own && len(q.errs) > 0 {
 			return nil, fmt.Errorf("%s does not type-check: %s", p, q.errs[0])
 		}
 	}
@@ -118,12 +116,17 @@ func (t *tree) load(path string) (*pkg, error) {
 	if p := t.pkgs[path]; p != nil {
 		return p, nil
 	}
-	if t.meta[path] == nil && !isOwn(path) && len(t.dirs) > 0 {
-		if _, err := t.list(source{t.dirs[0], []string{path}}); err != nil {
-			return nil, err
-		}
+	var err error
+	for i := 0; i < len(t.dirs) && t.meta[path] == nil && !isOwn(path); i++ {
+		_, err = t.list(source{t.dirs[i], []string{path}})
 	}
 	l := t.meta[path]
+	if l == nil && err != nil {
+		return nil, err
+	}
+	if l == nil && len(t.dirs) > 0 && strings.HasPrefix(path, ownPrefix+"api/") {
+		return t.loadHand(path)
+	}
 	if l == nil {
 		return nil, fmt.Errorf("package %s is not listed", path)
 	}
@@ -139,6 +142,31 @@ func (t *tree) load(path string) (*pkg, error) {
 		names = append(names, full)
 	}
 	return t.check(path, l.Dir, names, src)
+}
+
+// loadHand loads a package of the host that nothing is written into. The go
+// command cannot list one while the generated packages it imports are not
+// written yet; those are checked before it.
+func (t *tree) loadHand(path string) (*pkg, error) {
+	dir := filepath.Join(t.dirs[0], dirOf(path))
+	names, err := handFiles(dir)
+	if err != nil {
+		return nil, err
+	}
+	if len(names) == 0 {
+		return nil, fmt.Errorf("package %s is not written", path)
+	}
+	src := map[string][]byte{}
+	for _, n := range names {
+		if src[n], err = os.ReadFile(n); err != nil {
+			return nil, err
+		}
+	}
+	p, err := t.check(path, dir, names, src)
+	if err == nil && len(p.errs) > 0 {
+		err = fmt.Errorf("%s does not type-check: %s", path, p.errs[0])
+	}
+	return p, err
 }
 
 // check parses and type-checks one package from the given texts.

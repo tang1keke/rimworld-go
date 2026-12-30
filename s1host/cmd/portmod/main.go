@@ -21,6 +21,7 @@ import (
 	"flag"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/format"
 	"go/parser"
 	"go/token"
@@ -70,14 +71,14 @@ func run(oldDir, newDir, tab, report string, doWrite, clean bool, slicesWanted [
 	}
 	new, err := load(source{newDir, []string{"./internal/application/...", "./internal/domain/...", "./internal/platform/pool",
 		"./internal/adapters/outbound/wasmhost", "./pkg/..."}},
-		source{filepath.Join(newDir, "s1host/pkg"), []string{"./behavior", "./modapi", "./event", "./diag"}},
-		source{filepath.Join(newDir, "s1host/api"), []string{"./internal/observe"}})
+		source{filepath.Join(newDir, "s1host/pkg"), []string{"./behavior", "./modapi", "./event", "./diag"}})
 	if restoreErr := oldGen.restore(); err == nil {
 		err = restoreErr
 	}
 	if err != nil {
 		return err
 	}
+	new.dirs = append(new.dirs, filepath.Join(newDir, "s1host/api"))
 	p := newPort(c, newIndex(old), newIndex(new))
 	if err := p.plan(); err != nil {
 		return err
@@ -295,8 +296,10 @@ func (p *port) readHand(newDir string) error {
 	if p.c.Below != "" {
 		targets = append(targets, p.c.Below)
 	}
-	for _, k := range sortedKeys(p.moved) {
-		targets = append(targets, p.moved[k])
+	for _, k := range sortedKeys(p.c.Packages) {
+		if r := p.c.Packages[k]; r.Move {
+			targets = append(targets, r.To)
+		}
 	}
 	// Written by hand, but they too say which parts of the core have to open.
 	targets = append(targets, "rimworld-go/api/internal/watch", "rimworld-go/api/internal/observe", "rimworld-go/api/internal/facts")
@@ -349,7 +352,7 @@ func (p *port) needs(f *ast.File, name string) {
 	})
 }
 
-// handFiles are the package's files that no run has written.
+// handFiles are the files of a default build that no run has written.
 func handFiles(dir string) ([]string, error) {
 	names, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
@@ -361,7 +364,11 @@ func handFiles(dir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !strings.HasSuffix(n, "_test.go") && !strings.Contains(string(b), header) {
+		built, err := build.Default.MatchFile(dir, filepath.Base(n))
+		if err != nil {
+			return nil, err
+		}
+		if built && !strings.HasSuffix(n, "_test.go") && !strings.Contains(string(b), header) {
 			out = append(out, n)
 		}
 	}
@@ -528,6 +535,31 @@ func (p *port) generate() (map[string]*written, error) {
 	return out, nil
 }
 
+// leftOut: n does not move with its package.
+func (p *port) leftOut(q *pkg, n ast.Decl) bool {
+	if g, ok := n.(*ast.GenDecl); ok {
+		return len(g.Specs) > 0 && !slices.ContainsFunc(g.Specs, func(s ast.Spec) bool {
+			return !p.specLeftOut(q.path, s)
+		})
+	}
+	return p.namesByHand(q.path, declNames(n)) || p.c.Leave[declKey(q, n)] != ""
+}
+
+// specLeftOut: one spec of a moved package does not move.
+func (p *port) specLeftOut(path string, s ast.Spec) bool {
+	names := specNames(s)
+	hand := p.hand[p.c.Packages[path].To]
+	return len(names) > 0 && !slices.ContainsFunc(names, func(n string) bool {
+		return !hand[n] && p.c.Leave[path+"."+n] == ""
+	})
+}
+
+// namesByHand: all names are written by hand in the package that path moves to.
+func (p *port) namesByHand(path string, names []string) bool {
+	hand := p.hand[p.c.Packages[path].To]
+	return len(names) > 0 && !slices.ContainsFunc(names, func(s string) bool { return !hand[s] })
+}
+
 // movePackage rewrites a package that moves whole, a declaration at a time.
 func (p *port) movePackage(path string, out map[string]*written) error {
 	q := p.old.t.pkgs[path]
@@ -542,10 +574,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 			if g, ok := n.(*ast.GenDecl); ok && g.Tok == token.IMPORT {
 				continue
 			}
-			byHand := func(names []string) bool {
-				return len(names) > 0 && !slices.ContainsFunc(names, func(s string) bool { return !p.hand[p.moved[path]][s] })
-			}
-			if byHand(declNames(n)) || p.drop[declKey(q, n)] {
+			if p.leftOut(q, n) || p.drop[declKey(q, n)] {
 				continue
 			}
 			w := p.writer(q, i, declKey(q, n), p.moved[path])
@@ -565,7 +594,7 @@ func (p *port) movePackage(path string, out map[string]*written) error {
 				w.skip = map[ast.Node]bool{}
 				var kids []ast.Node
 				for _, s := range n.Specs {
-					w.skip[s] = byHand(specNames(s))
+					w.skip[s] = p.specLeftOut(path, s)
 					kids = append(kids, s)
 				}
 				body.WriteString(w.join(n.TokPos, n.End(), kids) + "\n\n")
@@ -703,6 +732,21 @@ func (p *port) checkFiles(newDir string, files map[string]*written) error {
 		}
 	}
 	imports := map[string][]string{}
+	for k := range byPkg {
+		names, err := handFiles(filepath.Join(newDir, dirOf(k)))
+		if err != nil {
+			return err
+		}
+		for _, n := range names {
+			f, err := parser.ParseFile(token.NewFileSet(), n, nil, parser.ImportsOnly)
+			if err != nil {
+				return err
+			}
+			for _, i := range f.Imports {
+				imports[k] = append(imports[k], strings.Trim(i.Path.Value, `"`))
+			}
+		}
+	}
 	for k := range affected {
 		if q := t.pkgs[k]; q != nil {
 			for _, i := range q.types.Imports() {

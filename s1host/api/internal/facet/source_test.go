@@ -46,9 +46,12 @@ func watchOver(c colony, groups ...observe.Group) *watched {
 	return w
 }
 
-func (w *watched) Command(game.MapID, command.Command) {}
-func (w *watched) Fact(game.S1Fact)                    {}
-func (w *watched) EndTick(uint64)                      { w.e.Announce(); w.take() }
+func (w *watched) Command(game.MapID, command.Command) bool { return false }
+func (w *watched) Due([]game.S1Due)                         {}
+func (w *watched) Done()                                    {}
+func (w *watched) Ordered(entity.EntityID, string)          {}
+func (w *watched) Fact(game.S1Fact)                         {}
+func (w *watched) EndTick(uint64)                           { w.e.Announce(); w.take() }
 func (w *watched) Fatal(entity.EntityID, health.Cause, entity.EntityID) bool {
 	return false
 }

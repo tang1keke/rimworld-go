@@ -19,7 +19,6 @@ import (
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/economy/item"
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -63,13 +62,6 @@ func localVisibleAnimalPosition(m *game.S1MapState, id entity.EntityID) (game.Po
 		return game.Position{}, false
 	}
 	return pos, true
-}
-
-func visibleAnimalHarvest(g *game.Game, id entity.EntityID, a animal.State, visible bool) behavior.AnimalHarvestFacts {
-	if !visible || a.Dead() {
-		return behavior.AnimalHarvestFacts{}
-	}
-	return animalHarvestFacts(g, id, a)
 }
 
 func BehaviorHuntTargetReadiness(g *game.Game, pairs []behavior.HuntTargetPair) ([]behavior.HuntTargetWitness, bool) {
@@ -159,50 +151,6 @@ func huntTargetWitness(g *game.Game, p behavior.HuntTargetPair) behavior.HuntTar
 	return row
 }
 
-// boundHuntRefusal is the Native late-command gate for an explicit
-// single target. The caller chooses the target and expected mark count;
-// the old rectangle operation (Target==0) is not restricted by this gate.
-func boundHuntRefusal(g *game.Game, c command.Command) string {
-	if c.Target == 0 || c.X != c.X2 || c.Y != c.Y2 || c.Count < 0 {
-		return "hunt_target_shape"
-	}
-	id := entity.EntityID(c.Target)
-	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(id)
-	pos, located := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
-	if !ok || !located || !observationEcologyAnimalVisible(game.S1CurrentMap(g), id, ok) || pos.X != c.X || pos.Y != c.Y || a.Dead() || a.Tame || a.Designated || a.TameMark {
-		return "hunt_target_changed"
-	}
-	if _, claimed := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(id); claimed {
-		return "hunt_target_reserved"
-	}
-	now := uint64(game.S1Clock(g).Now())
-	facts := observationHuntAnimal(g, id, a, pos, combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, id, now), a.Enraged(now), game.S1RevengePct(g, animal.DefOf(a.Species).Revenge), visibleAnimalHarvest(g, id, a, true))
-	if facts.Penned || facts.Bonded || facts.Hostile || facts.Manhunter || facts.Downed || facts.Mech || facts.Dormant || facts.Leaving || facts.Revenge != 0 || facts.TargetID != 0 || !facts.HarvestKnown || !facts.Edible || facts.Predator || facts.Explosive || facts.MeatPotential <= 0 {
-		return "hunt_target_unsafe"
-	}
-	occupied, marks := 0, 0
-	for _, other := range game.S1MapAnimalIDs(game.S1CurrentMap(g)) {
-		b, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(other)
-		p, positioned := game.S1MapPositions(game.S1CurrentMap(g)).Get(other)
-		if !ok || !positioned || game.S1Fogged(g, p.X, p.Y) {
-			continue
-		}
-		if p == pos {
-			occupied++
-		}
-		if b.Designated && !b.Tame {
-			marks++
-		}
-	}
-	if occupied != 1 {
-		return "hunt_target_cell_changed"
-	}
-	if marks != c.Count {
-		return "hunt_mark_count_changed"
-	}
-	return ""
-}
-
 // nativeAnimalTameChance is the original public/native taming probability.
 // The task-admission predicate, retry, rage and available feed are independent.
 func nativeAnimalTameChance(best int, a animal.State) int {
@@ -269,19 +217,6 @@ var nativeObsEcologyLivestockTask = nativeObservationFamily(nativeObsEcologyAnim
 var nativeObsEcologyLivestockWork = nativeObservationFamily(nativeObsEcologyAnimalFacet, "Animals.RopeHandler")
 
 var nativeObsEcologyHuntAnimal = nativeObservationFamily(nativeObsEcologyAnimalFacet, "HuntAnimal")
-
-// observationHuntAnimal is the one compact physical projection used by
-// both the visible census and an exact current selected hunt target.
-func observationHuntAnimal(g *game.Game, e entity.EntityID, a animal.State, p game.Position, hostile, manhunter bool, revenge int, harvest behavior.AnimalHarvestFacts) behavior.ObservationHuntAnimal {
-	return behavior.ObservationHuntAnimal{
-		ID: uint64(e), X: p.X, Y: p.Y, Species: a.Species.String(), Tame: a.Tame, TameMark: a.TameMark, Designated: a.Designated,
-		Penned: animal.Penned(&a), Bonded: a.Tame && (a.Master != 0 || a.Bond != 0),
-		Hostile: hostile, Manhunter: manhunter, Downed: a.Downed, Mech: animal.IsMech(a.Species),
-		Dormant: a.Dormant, Leaving: a.Leaving || a.Mode == animal.Leave, Revenge: revenge, TargetID: uint64(game.S1RageOf(g).ChaseTarget(a)),
-		HarvestKnown: harvest.HarvestKnown, Edible: harvest.Edible, Predator: harvest.Predator, Explosive: harvest.Explosive,
-		MeatKind: harvest.MeatKind, MeatPotential: harvest.MeatPotential,
-	}
-}
 
 func nativeLivestockCaps(g *game.Game) (out []behavior.AnimalCap) {
 	game.S1HerdOf(g).Auto.Each(func(species string, c herd.Caps) {

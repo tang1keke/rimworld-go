@@ -250,38 +250,6 @@ func miningHomeAdjacentDistance(home *haulread.HomeReachCache, w, h, x, y int) i
 	return bestDistance
 }
 
-// A rock can be removed when every affected constructed roof retains an
-// actual boundary or column within the Native roof support radius.
-func minePreservesRoofSupport(g *game.Game, x, y int) bool {
-	w, h := game.S1MapGrid(game.S1CurrentMap(g)).Width(), game.S1MapGrid(game.S1CurrentMap(g)).Height()
-	const r = roof.SupportRange
-	cols := game.S1BuildingCells(g, construction.Column)
-	for ry := max(0, y-r); ry <= min(h-1, y+r); ry++ {
-		for rx := max(0, x-r); rx <= min(w-1, x+r); rx++ {
-			cell := game.S1RoofAt(g, rx, ry)
-			if cell&(roof.Built|roof.PlanBuild) == 0 || cell.Has(roof.Natural) {
-				continue
-			}
-			supported := false
-			for sy := max(0, ry-r); sy <= min(h-1, ry+r) && !supported; sy++ {
-				for sx := max(0, rx-r); sx <= min(w-1, rx+r); sx++ {
-					if sx == x && sy == y || game.S1MapMines(game.S1CurrentMap(g))[[2]int{sx, sy}] {
-						continue
-					}
-					if game.S1IsBoundary(g, sx, sy) || game.S1TileSetHas(cols, sy*w+sx) {
-						supported = true
-						break
-					}
-				}
-			}
-			if !supported {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // miningPawnHost lives for a single read-only projection. Equal area refs
 // and movement components can reuse the already detached output masks.
 // The caller still owns a distinct mask for each pawn.

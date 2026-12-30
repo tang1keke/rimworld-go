@@ -8,6 +8,7 @@ import (
 
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/letters"
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/combat/cover"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/body"
@@ -92,4 +93,18 @@ func S1OpenLetters(g *Game) []letters.Letter {
 		return list
 	}
 	return slices.DeleteFunc(slices.Clone(list), refused)
+}
+
+// S1ReadAreaBypass runs read with the area-path bypass startJob would grant
+// rec, restoring pathFree afterwards.
+func S1ReadAreaBypass(g *Game, id entity.EntityID, rec job.Record, read func()) {
+	if g.worldSt == nil {
+		read()
+		return
+	}
+	old := g.worldSt.pathFree
+	if g.areaBypass(id, rec) {
+		defer func() { g.worldSt.pathFree = old }()
+	}
+	read()
 }
