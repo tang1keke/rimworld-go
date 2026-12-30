@@ -3,5 +3,6 @@
 
 package game
 
-// S1MapRoofVer is the counter that advances whenever any roof cell on v changes.
+// S1MapRoofVer is the counter that advances whenever any tile's roofed state on
+// v changes.
 func S1MapRoofVer(v *mapState) uint64 { return v.roofx.ver }
