@@ -152,8 +152,8 @@ func all(f modapi.FacetID, read Read) (map[uint64]map[string]any, error) {
 			return nil, fmt.Errorf("facet %d: epoch %d, unknown %v", f, at.Epoch, at.Unknown)
 		}
 		for _, r := range at.Rows {
-			var fields map[string]any
-			if err := decoder.Unmarshal(r.Fields, &fields); err != nil {
+			fields, err := decode(r.Fields)
+			if err != nil {
 				return nil, err
 			}
 			if out[r.ID] == nil {

@@ -110,8 +110,8 @@ func changes(lane modapi.FacetFamilies, at *modapi.ChangeBatch, known map[string
 				delete(known, row)
 				continue
 			}
-			var now map[string]any
-			if err := decoder.Unmarshal(r.Fields, &now); err != nil {
+			now, err := decode(r.Fields)
+			if err != nil {
 				return lines, err
 			}
 			if known[row] == nil {
@@ -145,11 +145,28 @@ func changes(lane modapi.FacetFamilies, at *modapi.ChangeBatch, known map[string
 	return lines, nil
 }
 
-var decoder = func() cbor.DecMode {
-	opts := cbor.DecOptions{DefaultMapType: reflect.TypeFor[map[string]any]()}
-	mode, err := opts.DecMode()
-	if err != nil {
-		panic(err)
+// decode reads a row. The keys of the maps in it become text, as JSON wants them.
+func decode(row []byte) (map[string]any, error) {
+	var fields map[string]any
+	err := cbor.Unmarshal(row, &fields)
+	for path, v := range fields {
+		fields[path] = named(v)
 	}
-	return mode
-}()
+	return fields, err
+}
+
+func named(v any) any {
+	switch v := v.(type) {
+	case map[any]any:
+		out := make(map[string]any, len(v))
+		for k, e := range v {
+			out[fmt.Sprint(k)] = named(e)
+		}
+		return out
+	case []any:
+		for i, e := range v {
+			v[i] = named(e)
+		}
+	}
+	return v
+}

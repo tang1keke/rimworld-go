@@ -30,7 +30,8 @@ func groundCellSelector(cells ...[2]int) []byte {
 // Cells plays the scene of facets 8, 14, 90, 94 and 106: a stockpile, its
 // filter, a stack on it, a grow zone, an allowed area, the home area changed,
 // a fire that grows and is put out, walls that close the way home, a floor, a
-// roof removed, a chosen cell that gets a stack, a building, and a pawn's claim.
+// roof removed, a chosen cell that gets a stack, a building, who may cut and
+// mine there, and a pawn's claim.
 func Cells(out io.Writer, content game.Content, attach func(g *game.Game) Read) error {
 	g := game.New(game.Config{Seed: 7, Width: 40, Height: 30, Content: content})
 	g.ClearPlants(0, 0, 39, 29)
@@ -52,6 +53,12 @@ func Cells(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 			}
 		}
 	}
+	if !g.SetGround(8, 20, 8, 20, "rock", "granite", "steel") {
+		return fmt.Errorf("ore")
+	}
+	if _, err := g.SpawnPlantSpecies("tree", 5, 20, plant.DefOf(plant.Tree).GrowTicks); err != nil {
+		return err
+	}
 	if _, err := g.SpawnPlantSpecies("berry_bush", 13, 12, plant.DefOf(plant.BerryBush).GrowTicks); err != nil {
 		return err
 	}
@@ -71,6 +78,7 @@ func Cells(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 
 	outdoorSel := groundCellSelector([2]int{12, 12}, [2]int{13, 12})
 	mixedSel := groundCellSelector([2]int{24, 22}, [2]int{26, 12})
+	workSel := groundCellSelector([2]int{5, 20}, [2]int{8, 20}) // a tree and a wall with ore
 
 	s := tell(out, g, attach(g),
 		Whole(modapi.ObservationFacetAreas),
@@ -79,6 +87,7 @@ func Cells(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 		Whole(modapi.ObservationFacetFireCells),
 		Whole(modapi.ObservationFacetCurrentGroundFacts, outdoorSel...),
 		Whole(modapi.ObservationFacetCurrentGroundFacts, mixedSel...),
+		Whole(modapi.ObservationFacetCurrentGroundFacts, workSel...),
 	)
 	look, do, add := s.look, s.do, s.add
 	look("start")
@@ -151,6 +160,12 @@ func Cells(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 	// Pawn claims chosen cell (24, 22) to sow.
 	g.SetNeeds(who, 1<<20, 1<<20)
 	do("grow zone on chosen cell", command.Command{Kind: command.DesignateGrowZone, X: 24, Y: 22, X2: 24, Y2: 22, Build: uint8(plant.Rice)})
+	// Who may cut the tree and mine the ore.
+	g.SetWork(who, work.Mine, true)
+	g.SetWork(who, work.PlantCut, true)
+	look("may cut and mine")
+	g.SetWork(who, work.Mine, false)
+	g.SetWork(who, work.PlantCut, false)
 	do("pawn claim", command.Command{Kind: command.Prioritize, Pawn: uint64(who), Order: command.OrderSow, X: 24, Y: 22})
 
 	return s.failed
