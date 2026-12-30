@@ -166,27 +166,33 @@ func observationTradeQuoteFields(g *game.Game, m *game.S1MapState, req behavior.
 	return fields, len(fields) != 0
 }
 
-// PF67 requests are a global singleton. Their deadlines are absolute, so
-// advancing the clock without a queue mutation does not change the row.
-// Admission remains in the shared dispatcher until both writers are wired.
-const nativeObsWorldTradeRequests modapi.FamilyMask = 1 << 5
-
-func tradePendingAidViews(g *game.Game) []behavior.TradeRequestView {
-	var out []behavior.TradeRequestView
-	for _, a := range game.S1TradeStateAid(game.S1Trade(g)) {
-		out = append(out, behavior.TradeRequestView{Faction: a.Faction, At: a.At, Here: a.Here})
-	}
-	return out
-}
-
-// PF67 orbital includes ship presence, stock and actual purchased delivery rows.
-const nativeObsWorldTradeOrbital modapi.FamilyMask = 1 << 3
-
 const nativeObsWorldTradeInventory modapi.FamilyMask = 1 << 1
 
-const nativeObsWorldTradeCaravans modapi.FamilyMask = 1 << 2
-
 const nativeObsWorldTradeComms modapi.FamilyMask = 1 << 6
+
+// Project only the requested families from their existing native owners.
+// The shared dispatcher must intersect mask with proven writer coverage.
+func observationTradeStateFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	goods := tradeReadGoods(g)
+	fields := make(map[string]any)
+	if mask&nativeObsWorldTradeInventory != 0 {
+		fields["Inventory"] = tradeInventoryFromGoods(g, goods(false), goods(true))
+	}
+
+	if mask&nativeObsWorldTradeComms != 0 {
+		v, open := behaviorCommsViewOK(g.CommsView())
+		fields["Comms"], fields["CommsOpen"] = v, open
+		fields["RadioConsoleIDsKnown"], fields["RadioConsoleIDs"] = true, tradeRadioConsoleIDs(g)
+		fields["RadioFacilitiesKnown"], fields["RadioFacilities"] = true, tradeRadioFacilities(g)
+	}
+	return fields, true
+}
 
 const nativeObsWorldSelected modapi.FamilyMask = 1 << 0
 
@@ -435,6 +441,62 @@ func observationWorldPawnFields(g *game.Game, id uint64, mask modapi.FamilyMask)
 	if mask&nativeObsWorldPawnHealth != 0 {
 		fields["WorldPawns.Health"] = row.Health
 	}
+	return fields, true
+}
+
+func observationWorldFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	mask = nativeObservationWorldRowMask(id, mask)
+	if m == nil || mask == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	if id != nativeObsWorldAggregateID {
+		return observationWorldPawnFields(g, id, mask)
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsWorldVisits != 0 {
+		fields["Groups"] = behaviorVisitGroupsForMap(g, game.S1MapId(m))
+	}
+	if mask&nativeObsWorldLetters != 0 {
+		var out []behavior.Letter
+		for _, l := range game.S1OpenLetters(g) {
+			out = append(out, coreview.BehaviorLetter(l))
+		}
+		fields["Expeditions.Letters"] = out
+	}
+	if mask&nativeObsWorldSettlements != 0 {
+		var out []behavior.Settlement
+		for _, site := range g.WorldSites() {
+			f := game.S1FactionOf(g, game.S1SettlementFaction(g, site.Tile))
+			out = append(out, behavior.Settlement{Tile: site.Tile, Name: site.Name, Faction: site.Faction, Relation: site.Relation, Visitable: site.Visitable, Besieged: f != nil && f.Besieged})
+		}
+		fields["Expeditions.Settlements"] = out
+	}
+	if mask&nativeObsWorldQuests != 0 {
+		var out []behavior.Quest
+		queries := WorldQuestSources(g).Queries()
+		for id := range queries.QuestIDs() {
+			n, _ := queries.Quest(id)
+			out = append(out, n)
+		}
+		fields["Expeditions.Quests"] = out
+	}
+	if mask&nativeObsWorldSites != 0 {
+		var sites []behavior.SiteMap
+		var requests []behavior.MapRequest
+		if game.S1WorldSt(g) != nil {
+			for _, site := range game.S1WorldStateAtlas(game.S1WorldSt(g)).Maps {
+				sites = append(sites, coreview.BehaviorSiteMap(site))
+			}
+			for _, req := range game.S1WorldStateAtlas(game.S1WorldSt(g)).Queue {
+				requests = append(requests, coreview.BehaviorMapRequest(req))
+			}
+		}
+		fields["Expeditions.SiteMaps"], fields["Expeditions.MapRequests"] = sites, requests
+	}
+
 	return fields, true
 }
 

@@ -10,5 +10,11 @@
 				"Game.observationWorldNext"
 			]
 		}
-	]
+	],
+	"unknown": {
+		"nativeObsWorldCaravans": "what a caravan is about to do is kept by the host in slice 22",
+		"nativeObsWorldTradeCaravans": "who asked for a trade caravan is kept by the host in slice 22",
+		"nativeObsWorldTradeOrbital": "deliveries under way are kept by the host in slice 22",
+		"nativeObsWorldTradeRequests": "requests are kept by the host in slice 22"
+	}
 }

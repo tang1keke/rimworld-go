@@ -1,2 +1,2 @@
 # Read accessors for the world facets.
-lines rimworld-go/internal/application/game +2
+lines rimworld-go/internal/application/game +4
