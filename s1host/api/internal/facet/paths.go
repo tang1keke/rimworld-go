@@ -12,6 +12,7 @@ import (
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/room"
 	"rimworld-go/pkg/behavior"
+	"rimworld-go/pkg/modapi"
 )
 
 // behaviorPawnPaths are the ways the core would take for each request, with
@@ -166,4 +167,92 @@ func behaviorPawnPaths(g *game.Game, reqs []behavior.PawnPathRequest, prospectiv
 		read()
 	}
 	return out, true
+}
+
+// observationTacticalGeometryFields reads terrain, roof, cover and indoor walk
+// planes for one 16x16 tactical chunk without mutating core state.
+func observationTacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	return tacticalGeometryFields(g, m, id, mask, nil)
+}
+
+func tacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask, snap *coreview.SightSnapshot) (map[string]any, bool) {
+	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObsTacticalGeometry != 0 {
+		return nil, false
+	}
+	x, y, w, h, ok := nativeObservationTacticalChunkRect(m, id)
+	if !ok {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	if mask == nativeObsTacticalRoof {
+		plane := make([]byte, w*h)
+		read := func() {
+			game.S1EnsureRooms(g)
+			for j := range h {
+				for i := range w {
+					plane[j*w+i] = uint8(game.S1RoofAt(g, x+i, y+j))
+				}
+			}
+		}
+		if game.S1MapRoomDirty(m) || game.S1MapRoomGrid(m) == nil {
+			game.S1ReadRooms(g, read)
+		} else {
+			read()
+		}
+		return map[string]any{"Cells.Roof": plane}, true
+	}
+	var coverPlane []byte
+	if mask&nativeObsTacticalCover != 0 {
+		coverPlane = make([]byte, w*h)
+		for j := range h {
+			for i := range w {
+				if snap != nil {
+					coverPlane[j*w+i] = uint8(snap.CoverAt(x+i, y+j))
+				} else {
+					coverPlane[j*w+i] = uint8(game.S1CoverAt(g, x+i, y+j))
+				}
+			}
+		}
+		if mask == nativeObsTacticalCover {
+			return map[string]any{"Cells.CoverKind": coverPlane}, true
+		}
+	}
+	var cells behavior.TacticalCellPlanes
+	read := func() {
+		host := tacticalProbeSourceHost(g)
+		cells = behavior.NewTacticalCellPlanes(w * h)
+		if mask&nativeObsTacticalRoom != 0 {
+			cells.RoomWalk = make([]byte, (w*h+7)/8)
+		}
+		for j := range h {
+			for i := range w {
+				var kind uint8
+				if coverPlane != nil {
+					kind = coverPlane[j*w+i]
+				}
+				cells.SetCell(j*w+i, host.cellGeometry(x+i, y+j, kind))
+			}
+		}
+	}
+	if game.S1MapRoomDirty(m) || game.S1MapRoomGrid(m) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	f := make(map[string]any)
+	if mask&nativeObsTacticalTerrain != 0 {
+		f["Cells.Flags"] = cells.Flags
+	}
+	if mask&nativeObsTacticalRoof != 0 {
+		f["Cells.Roof"] = cells.Roof
+	}
+	if mask&nativeObsTacticalCover != 0 {
+		f["Cells.CoverKind"] = cells.CoverKind
+	}
+	if mask&nativeObsTacticalRoom != 0 {
+		f["Cells.RoomWalk"] = cells.RoomWalk
+	}
+	return f, true
 }

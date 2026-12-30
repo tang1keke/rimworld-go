@@ -12,11 +12,7 @@ import (
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/herdread"
 	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/herd"
-	"rimworld-go/internal/application/game/postpone"
-	"rimworld-go/internal/domain/ai/job"
-	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/animal/training"
 	"rimworld-go/internal/domain/economy/item"
@@ -63,93 +59,6 @@ func localVisibleAnimalPosition(m *game.S1MapState, id entity.EntityID) (game.Po
 		return game.Position{}, false
 	}
 	return pos, true
-}
-
-func BehaviorHuntTargetReadiness(g *game.Game, pairs []behavior.HuntTargetPair) ([]behavior.HuntTargetWitness, bool) {
-	if g == nil || game.S1CurrentMap(g) == nil || len(pairs) == 0 || len(pairs) > 32 {
-		return nil, false
-	}
-	seen := make(map[behavior.HuntTargetPair]bool, len(pairs))
-	for _, p := range pairs {
-		if p.Pawn == 0 || p.Animal == 0 || p.Pawn == p.Animal || seen[p] {
-			return nil, false
-		}
-		seen[p] = true
-	}
-	out := make([]behavior.HuntTargetWitness, 0, len(pairs))
-	read := func() {
-		for _, p := range pairs {
-			out = append(out, huntTargetWitness(g, p))
-		}
-	}
-	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
-		game.S1ReadRooms(g, read)
-	} else {
-		read()
-	}
-	return out, true
-}
-
-func huntTargetWitness(g *game.Game, p behavior.HuntTargetPair) behavior.HuntTargetWitness {
-	row := behavior.HuntTargetWitness{Pawn: p.Pawn, Animal: p.Animal}
-	id, aid := entity.EntityID(p.Pawn), entity.EntityID(p.Animal)
-	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(aid)
-	target, here := game.S1MapPositions(game.S1CurrentMap(g)).Get(aid)
-	if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !ok || a.Dead() || !here || game.S1Fogged(g, target.X, target.Y) {
-		return row
-	}
-	pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
-	row.Known = true
-	row.From = behavior.Cell{X: pos.X, Y: pos.Y}
-	row.TargetCell = behavior.Cell{X: target.X, Y: target.Y}
-	row.Marked = a.Designated
-	row.Wild = !a.Tame
-	now := uint64(game.S1Clock(g).Now())
-	facts := observationHuntAnimal(g, aid, a, target, combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, aid, now), a.Enraged(now), game.S1RevengePct(g, animal.DefOf(a.Species).Revenge), visibleAnimalHarvest(g, aid, a, true))
-	row.TargetFacts = &facts
-
-	row.WorkEnabled = game.S1PrioOf(g, id)[work.Hunt] != 0 && !game.S1IncapableWork(g, id).Enabled(work.Hunt)
-	row.WeaponEligible = combat.Hunter(game.S1WeaponOf(g, id))
-	j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
-	row.Idle = !(j.Forced || j.Active() && !j.Kind.IsIdle())
-	owner, _ := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(aid)
-	row.ReservedBy = uint64(owner)
-	// The same effective lookup as postponedFor, without synchronizing
-	// (deleting stale unreachable entries) or pruning expired saved entries.
-	k := postpone.Key{Pawn: id, Kind: job.Hunt, Target: aid}
-	if v, ok := game.S1MapPostponed(game.S1CurrentMap(g)).Get(k); ok {
-		row.Postponed = uint64(game.S1Clock(g).Now()) < v.Until && (!v.Unreach || game.S1MapPostponed(game.S1CurrentMap(g)).Rev == game.S1MapGrid(game.S1CurrentMap(g)).Version())
-	}
-	rec := job.Record{Kind: job.Hunt, Target: aid, TX: target.X, TY: target.Y}
-	row.AreaAllowed = !game.S1AreaRejects(g, id, rec)
-	if !game.S1StandingPawn(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 {
-		return row
-	}
-	// A route is useful even before designation. Use the original ordinary
-	// path search, not the job-start budget or a forced area bypass.
-	if row.AreaAllowed {
-		path, found := game.S1PathTo(g, id, target.X, target.Y)
-		row.RouteKnown = true
-		row.RouteFound = found
-		if found {
-			row.End = row.From
-			row.Path = make([]behavior.Cell, len(path))
-			for i, point := range path {
-				if game.S1Fogged(g, point.X, point.Y) {
-					row.RouteKnown, row.RouteFound = false, false
-					row.End = behavior.Cell{}
-					row.Path = nil
-					break
-				}
-				row.Path[i] = behavior.Cell{X: point.X, Y: point.Y}
-				row.End = row.Path[i]
-			}
-		}
-	}
-	row.Ready = row.Marked && row.Wild && row.WorkEnabled && row.WeaponEligible && row.Idle &&
-		row.ReservedBy == 0 && !row.Postponed && row.AreaAllowed && row.RouteKnown && row.RouteFound &&
-		!game.S1Drafted(g, id) && !game.S1Breaking(g, id) && !game.S1Care(g).Rest.On(id) && !game.S1Asleep(g, id)
-	return row
 }
 
 // nativeAnimalTameChance is the original public/native taming probability.

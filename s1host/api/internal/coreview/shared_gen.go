@@ -126,6 +126,14 @@ func AnimalAttackKind(species animal.Species) weapon.Kind {
 	return animal.DefOf(species).Attack
 }
 
+// AnimalLaunchesProjectiles describes the immutable native source
+// capability, not whether a projectile currently exists. A non-ranged
+// or instant attack never enters Shots.fire (Strikes.strikeMode).
+func AnimalLaunchesProjectiles(species animal.Species) bool {
+	d := weapon.DefOf(AnimalAttackKind(species))
+	return d.Ranged && d.Speed > 0
+}
+
 // ObserveAttackAt is the same conditional geometry at an explicitly
 // witnessed route endpoint; it does not relocate either creature.
 func (o *AttackObserver) ObserveAttackAt(id, target entity.EntityID, ax, ay, tx, ty int) AttackObservation {

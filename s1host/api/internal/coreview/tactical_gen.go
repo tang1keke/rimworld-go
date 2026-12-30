@@ -7,18 +7,8 @@ package coreview
 
 import (
 	"rimworld-go/internal/application/game/combat"
-	"rimworld-go/internal/domain/animal"
-	"rimworld-go/internal/domain/combat/weapon"
 	"rimworld-go/internal/domain/sim/entity"
 )
-
-// AnimalLaunchesProjectiles describes the immutable native source
-// capability, not whether a projectile currently exists. A non-ranged
-// or instant attack never enters Shots.fire (Strikes.strikeMode).
-func AnimalLaunchesProjectiles(species animal.Species) bool {
-	d := weapon.DefOf(AnimalAttackKind(species))
-	return d.Ranged && d.Speed > 0
-}
 
 // PreviewFlightAfterUndraft is a counterfactual observation, not an
 // actual flight, order, or automatic decision. Undraft interrupts the

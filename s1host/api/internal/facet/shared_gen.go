@@ -30,6 +30,7 @@ import (
 	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/application/game/orders"
 	"rimworld-go/internal/application/game/pathstage"
+	"rimworld-go/internal/application/game/postpone"
 	gameraid "rimworld-go/internal/application/game/raid"
 	"rimworld-go/internal/application/game/store"
 	"rimworld-go/internal/domain/ai/job"
@@ -38,6 +39,7 @@ import (
 	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
+	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/combat/armor"
 	"rimworld-go/internal/domain/combat/cover"
@@ -68,8 +70,61 @@ func visibleAnimalHarvest(g *game.Game, id entity.EntityID, a animal.State, visi
 	return animalHarvestFacts(g, id, a)
 }
 
+func readCombatPairFamilies(g *game.Game, reqs []behavior.CombatPairRequest, ctx *CombatEvidenceReadContext, fields combatread.PairRead) (out []behavior.CombatPairWitness, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || !combatread.ValidCombatPairs(reqs) || fields&^combatread.PairReadAll != 0 {
+		return nil, false
+	}
+	var observer *coreview.AttackObserver
+	attack := fields&(combatread.PairReadAttack|combatread.PairReadApproach) != 0
+	if attack {
+		observer = ctx.prepare(g)
+	}
+	read := func() {
+		h := combatPairHost{combatEvidenceRead{g}, observer}
+		flightPublic := fields&combatread.PairReadFlight != 0 && !hasUnexploredRouteTerrain(g)
+		out, ok = combatread.CombatPairFields(reqs, h, game.S1MapCombat(game.S1CurrentMap(g)).Shots, flightPublic, fields), true
+	}
+	if fields&(combatread.PairReadParticipants|combatread.PairReadAttack|combatread.PairReadApproach) != 0 && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, ok
+}
+
 // combatEvidenceRead is a synchronous native adapter, not a simulation.
 type combatEvidenceRead struct{ *game.Game }
+
+type combatPairHost struct {
+	combatEvidenceRead
+	observer *coreview.AttackObserver
+}
+
+func (g combatPairHost) PairEligible(p, t entity.EntityID) bool {
+	return visibleHomeResident(g.combatEvidenceRead.Game, p) && g.combatEvidenceVisible(p) && g.combatEvidenceVisible(t) &&
+		(game.S1MapAnimals(game.S1CurrentMap(g.combatEvidenceRead.Game)).Has(t) || game.S1IsRaider(g.combatEvidenceRead.Game, t) || localMentalThreat(g.combatEvidenceRead.Game, t))
+}
+
+func (g combatPairHost) Participant(id entity.EntityID) behavior.CombatParticipant {
+	return g.combatParticipant(id)
+}
+
+func (g combatPairHost) Attack(p, t entity.EntityID, actor behavior.CombatParticipant) behavior.CombatAttackFact {
+	return g.combatAttackFact(g.observer, p, t, actor)
+}
+
+func (g combatPairHost) Approach(p, t entity.EntityID, actor behavior.CombatParticipant, observed behavior.CombatAttackFact) (*behavior.CombatApproach, *behavior.CombatAttackFact) {
+	return g.combatApproach(g.observer, p, t, actor, observed)
+}
+
+func (g combatPairHost) NoProjectileSource(id entity.EntityID) bool {
+	a := game.S1MapAnimals(game.S1CurrentMap(g.combatEvidenceRead.Game)).Ref(id)
+	return a != nil && !coreview.AnimalLaunchesProjectiles(a.Species)
+}
+
+func (g combatPairHost) PublicCell(x, y int) bool {
+	return game.S1MapGrid(game.S1CurrentMap(g.combatEvidenceRead.Game)).InBounds(x, y) && !game.S1Fogged(g.combatEvidenceRead.Game, x, y)
+}
 
 func (g combatEvidenceRead) combatEvidenceVisible(id entity.EntityID) bool {
 	pos, ok := game.S1MapPositions(game.S1CurrentMap(g.Game)).Get(id)
@@ -761,6 +816,93 @@ func exitAccessWitness(g *game.Game, r behavior.PawnPathRequest, ids []uint64) b
 	return row
 }
 
+func BehaviorHuntTargetReadiness(g *game.Game, pairs []behavior.HuntTargetPair) ([]behavior.HuntTargetWitness, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || len(pairs) == 0 || len(pairs) > 32 {
+		return nil, false
+	}
+	seen := make(map[behavior.HuntTargetPair]bool, len(pairs))
+	for _, p := range pairs {
+		if p.Pawn == 0 || p.Animal == 0 || p.Pawn == p.Animal || seen[p] {
+			return nil, false
+		}
+		seen[p] = true
+	}
+	out := make([]behavior.HuntTargetWitness, 0, len(pairs))
+	read := func() {
+		for _, p := range pairs {
+			out = append(out, huntTargetWitness(g, p))
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
+func huntTargetWitness(g *game.Game, p behavior.HuntTargetPair) behavior.HuntTargetWitness {
+	row := behavior.HuntTargetWitness{Pawn: p.Pawn, Animal: p.Animal}
+	id, aid := entity.EntityID(p.Pawn), entity.EntityID(p.Animal)
+	a, ok := game.S1MapAnimals(game.S1CurrentMap(g)).Get(aid)
+	target, here := game.S1MapPositions(game.S1CurrentMap(g)).Get(aid)
+	if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !ok || a.Dead() || !here || game.S1Fogged(g, target.X, target.Y) {
+		return row
+	}
+	pos, _ := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+	row.Known = true
+	row.From = behavior.Cell{X: pos.X, Y: pos.Y}
+	row.TargetCell = behavior.Cell{X: target.X, Y: target.Y}
+	row.Marked = a.Designated
+	row.Wild = !a.Tame
+	now := uint64(game.S1Clock(g).Now())
+	facts := observationHuntAnimal(g, aid, a, target, combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, aid, now), a.Enraged(now), game.S1RevengePct(g, animal.DefOf(a.Species).Revenge), visibleAnimalHarvest(g, aid, a, true))
+	row.TargetFacts = &facts
+
+	row.WorkEnabled = game.S1PrioOf(g, id)[work.Hunt] != 0 && !game.S1IncapableWork(g, id).Enabled(work.Hunt)
+	row.WeaponEligible = combat.Hunter(game.S1WeaponOf(g, id))
+	j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+	row.Idle = !(j.Forced || j.Active() && !j.Kind.IsIdle())
+	owner, _ := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(aid)
+	row.ReservedBy = uint64(owner)
+	// The same effective lookup as postponedFor, without synchronizing
+	// (deleting stale unreachable entries) or pruning expired saved entries.
+	k := postpone.Key{Pawn: id, Kind: job.Hunt, Target: aid}
+	if v, ok := game.S1MapPostponed(game.S1CurrentMap(g)).Get(k); ok {
+		row.Postponed = uint64(game.S1Clock(g).Now()) < v.Until && (!v.Unreach || game.S1MapPostponed(game.S1CurrentMap(g)).Rev == game.S1MapGrid(game.S1CurrentMap(g)).Version())
+	}
+	rec := job.Record{Kind: job.Hunt, Target: aid, TX: target.X, TY: target.Y}
+	row.AreaAllowed = !game.S1AreaRejects(g, id, rec)
+	if !game.S1StandingPawn(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 {
+		return row
+	}
+	// A route is useful even before designation. Use the original ordinary
+	// path search, not the job-start budget or a forced area bypass.
+	if row.AreaAllowed {
+		path, found := game.S1PathTo(g, id, target.X, target.Y)
+		row.RouteKnown = true
+		row.RouteFound = found
+		if found {
+			row.End = row.From
+			row.Path = make([]behavior.Cell, len(path))
+			for i, point := range path {
+				if game.S1Fogged(g, point.X, point.Y) {
+					row.RouteKnown, row.RouteFound = false, false
+					row.End = behavior.Cell{}
+					row.Path = nil
+					break
+				}
+				row.Path[i] = behavior.Cell{X: point.X, Y: point.Y}
+				row.End = row.Path[i]
+			}
+		}
+	}
+	row.Ready = row.Marked && row.Wild && row.WorkEnabled && row.WeaponEligible && row.Idle &&
+		row.ReservedBy == 0 && !row.Postponed && row.AreaAllowed && row.RouteKnown && row.RouteFound &&
+		!game.S1Drafted(g, id) && !game.S1Breaking(g, id) && !game.S1Care(g).Rest.On(id) && !game.S1Asleep(g, id)
+	return row
+}
+
 // boundHuntRefusal is the Native late-command gate for an explicit
 // single target. The caller chooses the target and expected mark count;
 // the old rectangle operation (Target==0) is not restricted by this gate.
@@ -803,6 +945,114 @@ func boundHuntRefusal(g *game.Game, c behavior.Command) string {
 		return "hunt_mark_count_changed"
 	}
 	return ""
+}
+
+// BehaviorLightRooms returns native room membership in row-major order.
+// It uses the room index, with the engine's reference path when regions
+// are disabled. Hidden or oversized rooms cannot establish full coverage.
+func BehaviorLightRooms(g *game.Game, rooms []int) (out []behavior.LightRoomWitness, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || !behavior.ValidLightRooms(rooms) {
+		return nil, false
+	}
+	read := func() {
+		game.S1EnsureRooms(g)
+		w := game.S1MapGrid(game.S1CurrentMap(g)).Width()
+		walk := game.S1ColonistGrid(g)
+		for _, id := range rooms {
+			row := behavior.LightRoomWitness{Room: id}
+			if id >= len(game.S1MapRooms(game.S1CurrentMap(g))) || game.S1RoomStatsContents(&game.S1MapRooms(game.S1CurrentMap(g))[id]).Cells > 512 || game.S1RoomStatsContents(&game.S1MapRooms(game.S1CurrentMap(g))[id]).Cells <= 0 {
+				out = append(out, row)
+				continue
+			}
+			indices := make([]int, 0, game.S1RoomStatsContents(&game.S1MapRooms(game.S1CurrentMap(g))[id]).Cells)
+			if rs := game.S1RoomIndexRooms(game.S1RegionStateRooms(game.S1MapRegs(game.S1CurrentMap(g)))); !game.S1NoRegions(g) && rs != nil && id < rs.Count() {
+				rs.EachCell(id, func(i int) { indices = append(indices, i) })
+			} else {
+				for i, r := range game.S1MapRoomGrid(game.S1CurrentMap(g)) {
+					if r == id {
+						indices = append(indices, i)
+					}
+				}
+			}
+			slices.Sort(indices)
+			if len(indices) != game.S1RoomStatsContents(&game.S1MapRooms(game.S1CurrentMap(g))[id]).Cells {
+				out = append(out, row)
+				continue
+			}
+			row.Known = true
+			row.Cells = make([]behavior.LightRoomCell, 0, len(indices))
+			for _, i := range indices {
+				x, y := i%w, i/w
+				if game.S1Fogged(g, x, y) {
+					row.Known = false
+					row.Cells = nil
+					break
+				}
+				row.Cells = append(row.Cells, behavior.LightRoomCell{Cell: behavior.Cell{X: x, Y: y}, Roofed: game.S1RoofAt(g, x, y).Roofed(), Walkable: walk.Walkable(x, y), InHome: game.S1InHome(g, i)})
+			}
+			out = append(out, row)
+		}
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
+}
+
+// Same native fixture and visibility authority for both the full witness
+// and an observation family. Origin/visibility are real dependencies;
+// output and line-of-sight are not evaluated unless requested.
+func behaviorLightSamplesRequested(g *game.Game, s behavior.LightSampleSelection, mask modapi.FamilyMask) (out []behavior.LightSampleWitness, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || !behavior.ValidLightSampleSelection(s, g.Width(), g.Height()) {
+		return nil, false
+	}
+	read := func() {
+		visible := true
+		for _, c := range s.Cells {
+			if game.S1Fogged(g, c.X, c.Y) {
+				visible = false
+				break
+			}
+		}
+		for _, r := range s.Requests {
+			row := behavior.LightSampleWitness{Request: r}
+			if mask&nativeObsLightGeometry != 0 {
+				row.Cells = slices.Clone(s.Cells)
+			}
+			if visible {
+				if r.Fixture != 0 {
+					if b, found := game.S1MapBldgs(game.S1CurrentMap(g)).Get(entity.EntityID(r.Fixture)); found && game.S1IsLightSource(b.Kind) && !game.S1Fogged(g, b.X, b.Y) {
+						row.Origin = behavior.Cell{X: b.X, Y: b.Y}
+						if mask&nativeObsLightOutput != 0 {
+							row.Output = BehaviorShining(g, r.Fixture)
+						}
+						row.Known = true
+					}
+				} else if k, found := construction.Parse(r.Build); found && k.String() == r.Build && game.S1IsLightSource(k) && !game.S1Fogged(g, r.Origin.X, r.Origin.Y) {
+					row.Origin = r.Origin
+					if mask&nativeObsLightOutput != 0 {
+						row.Output = BehaviorLightStats(g, r.Build)
+					}
+					row.Known = true
+				}
+			}
+			if row.Known && mask&nativeObsLightGeometry != 0 {
+				row.Sight = make([]bool, len(s.Cells))
+				for i, c := range s.Cells {
+					row.Sight[i] = BehaviorSightLine(g, row.Origin.X, row.Origin.Y, c.X, c.Y)
+				}
+			}
+			out = append(out, row)
+		}
+	}
+	if mask&(nativeObsLightOutput|nativeObsLightGeometry) != 0 {
+		readBehaviorConstructionRooms(g, read)
+	} else {
+		read()
+	}
+	return out, true
 }
 
 // BehaviorMaterialFacts uses the existing native free-stock admission,
@@ -1477,10 +1727,42 @@ func BehaviorItemsReadOnly(g *game.Game) []game.ItemView {
 	return result
 }
 
+func powerPlanWitness(g *game.Game, r behavior.PowerPlanRequest) behavior.PowerPlanWitness {
+	row := behavior.PowerPlanWitness{ConsumerID: r.ConsumerID, ConsumerPart: r.ConsumerPart, Anchor: r.Anchor, Parts: slices.Clone(r.Parts)}
+	target := r.ConsumerID
+	if r.ConsumerPart != 0 {
+		_, _, base := (planHost{powerGenHost{g}}).Dims()
+		target = base + uint64(r.ConsumerPart-1)
+		if target < base || target == 0 {
+			return row
+		}
+	} else {
+		b, ok := game.S1MapBldgs(game.S1CurrentMap(g)).Get(entity.EntityID(r.ConsumerID))
+		if !ok || power.SpecOf(b.Kind).Role != power.Consumer || b.Hostile || b.OffGrid || game.S1Fogged(g, b.X, b.Y) {
+			return row
+		}
+	}
+	for _, p := range r.Parts {
+		k, _ := construction.Parse(p.Build)
+		cells, _, _ := construction.Footprint(k, game.S1ParseFacingName(p.Facing), r.Anchor.X+p.X, r.Anchor.Y+p.Y)
+		for _, c := range cells {
+			if game.S1Fogged(g, c[0], c[1]) {
+				return row
+			}
+		}
+	}
+	row.Known = true
+	row.Budget, row.Connected = BehaviorPlannedPower(g, target, r.Parts, r.Anchor.X, r.Anchor.Y)
+	return row
+}
+
 func BehaviorReadItems(g *game.Game) []game.ItemView {
 	var counts game.S1ItemCounts
 	return game.S1AppendItemViews(g, nil, &counts)
 }
+
+// BehaviorReadRevision changes when an authoritative game or map view changes.
+func BehaviorReadRevision(g *game.Game) uint64 { return game.S1ViewGen(g) }
 
 // The power projection evaluates live generators, which may consult cold
 // room/roof facts. Keep that derived work on the existing detached shadow.
@@ -1568,6 +1850,34 @@ func nativeBiography(g *game.Game, id entity.EntityID) (bool, int, int32, []stri
 		}
 	}
 	return true, int(p.AgeDays), game.S1AgeRate(g, id), keys
+}
+
+// BehaviorBurialDestination projects the native candidate graveFor selects
+// for one real loose corpse and on-map colonist. The same original grave
+// filters, occupied-grave state, tile reservations, priorities and path
+// decide the answer; this passive read neither starts nor claims a job.
+func BehaviorBurialDestination(g *game.Game, worker, corpse uint64) (grave uint64, x, y int, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || worker == 0 || corpse == 0 {
+		return 0, 0, 0, false
+	}
+	pawn := entity.EntityID(worker)
+	target := entity.EntityID(corpse)
+	st, found := game.S1MapStacks(game.S1CurrentMap(g)).Get(target)
+	if !game.S1Colonist(g, pawn) || !game.S1StandingPawn(g, pawn) || !game.S1OnMap(g, pawn) ||
+		!found || st.Qty <= 0 || st.Carrier != 0 || st.Forbidden ||
+		!game.S1IsBody(st.Kind) && st.Kind != item.CorpseAnimal {
+		return 0, 0, 0, false
+	}
+	// assignBury only considers bodies with no reservation at all, even
+	// one already held by this worker's different native job.
+	if _, taken := game.S1MapReserve(game.S1CurrentMap(g)).EntityOwner(target); taken {
+		return 0, 0, 0, false
+	}
+	if !game.S1Reachable(g, pawn, st.X, st.Y) || !game.S1AreaAllows(g, pawn, st.X, st.Y) {
+		return 0, 0, 0, false
+	}
+	dest, x, y, ok := game.S1GraveFor(g, pawn, st)
+	return uint64(dest), x, y, ok
 }
 
 func clinicSurgeries(g *game.Game, id entity.EntityID) []behavior.Surgery {
@@ -2268,6 +2578,122 @@ type nativeFacilityRoomRead struct {
 	roomMaps []*game.S1MapState
 }
 
+var nativeObsBurialSelection = nativeObservationFamily(modapi.ObservationFacetBurialDestinations, "Worker")
+
+var nativeObsBurialDestination = nativeObservationFamily(modapi.ObservationFacetBurialDestinations, "Grave")
+
+var nativeObsExitSelection = nativeObservationFamily(modapi.ObservationFacetExitAccess, "Pawn")
+
+var nativeObsExitRoute = nativeObservationFamily(modapi.ObservationFacetExitAccess, "Known")
+
+var nativeObsExitObstruction = nativeObservationFamily(modapi.ObservationFacetExitAccess, "Route")
+
+var nativeObsOptionsSelection = nativeObservationFamily(modapi.ObservationFacetConstructionOptions, "Build")
+
+var nativeObsOptions = nativeObservationFamily(modapi.ObservationFacetConstructionOptions, "Materials")
+
+var nativeObsBedDemandSelection = nativeObservationFamily(modapi.ObservationFacetBedDemand, "Protected")
+
+var nativeObsBedDemand = nativeObservationFamily(modapi.ObservationFacetBedDemand, "Demand")
+
+var nativeObsStorageSelection = nativeObservationFamily(modapi.ObservationFacetStorageDestinations, "Pawn")
+
+var nativeObsStorageKnown = nativeObservationFamily(modapi.ObservationFacetStorageDestinations, "Known")
+
+var nativeObsStorageLoose = nativeObservationFamily(modapi.ObservationFacetStorageDestinations, "FirstLoose")
+
+var nativeObsStorageRoute = nativeObservationFamily(modapi.ObservationFacetStorageDestinations, "Storage")
+
+var nativeObsPowerSelection = nativeObservationFamily(modapi.ObservationFacetPowerPlanBudget, "ConsumerID")
+
+var nativeObsPowerConnectivity = nativeObservationFamily(modapi.ObservationFacetPowerPlanBudget, "Known")
+
+var nativeObsPowerBudget = nativeObservationFamily(modapi.ObservationFacetPowerPlanBudget, "Budget")
+
+var nativeObsLightRoomSelection = nativeObservationFamily(modapi.ObservationFacetLightRooms, "Room")
+
+var nativeObsLightRoomCells = nativeObservationFamily(modapi.ObservationFacetLightRooms, "Cells")
+
+var nativeObsLightSelection = nativeObservationFamily(modapi.ObservationFacetLightSamples, "Request")
+
+var nativeObsLightOutput = nativeObservationFamily(modapi.ObservationFacetLightSamples, "Output")
+
+var nativeObsLightGeometry = nativeObservationFamily(modapi.ObservationFacetLightSamples, "Sight")
+
+type nativeFacilityStoragePair struct{ Pawn, Stack uint64 }
+
+type nativeFacilityProbeSelection struct {
+	nativeFacilityRoomRead
+	protected   []uint64
+	builds      []string
+	exit        behavior.ExitAccessSelection
+	exitRows    map[int]behavior.ExitAccessWitness
+	facet       modapi.FacetID
+	storage     []nativeFacilityStoragePair
+	storageMemo haulread.ZoneMemo // Same native read, shared capacity only.
+	power       []behavior.PowerPlanRequest
+	rooms       []int
+	light       behavior.LightSampleSelection
+	// Detached per-call answers, only for emitted rows.
+	loose     map[uint64]behavior.StackFirstLooseFact
+	powerRows map[int]behavior.PowerPlanWitness
+	roomRows  map[int]behavior.LightRoomWitness
+	lightRows map[int]nativeFacilityLightRow
+}
+
+type nativeFacilityLightRow struct {
+	value behavior.LightSampleWitness
+	mask  modapi.FamilyMask
+}
+
+func (q *nativeFacilityProbeSelection) count() int {
+	if q == nil {
+		return 0
+	}
+	switch q.facet {
+	case modapi.ObservationFacetStorageDestinations, modapi.ObservationFacetBurialDestinations:
+		return len(q.storage)
+	case modapi.ObservationFacetPowerPlanBudget:
+		return len(q.power)
+	case modapi.ObservationFacetLightRooms:
+		return len(q.rooms)
+	case modapi.ObservationFacetLightSamples:
+		return len(q.light.Requests)
+	case modapi.ObservationFacetExitAccess:
+		return len(q.exit.Requests)
+	case modapi.ObservationFacetConstructionOptions:
+		return len(q.builds)
+	case modapi.ObservationFacetBedDemand, modapi.ObservationFacetMaterialFacts:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func (q *nativeFacilityProbeSelection) next(after uint64) (uint64, bool) {
+	if after < uint64(q.count()) {
+		return after + 1, true
+	}
+	return 0, false
+}
+
+// Exact selected stack, actual public visibility and actual loose
+// ordering. The shared Native cell index is reused; duplicate requested
+// stack IDs across pawn pairs share only a detached per-call answer.
+func nativeFacilityFirstLoose(g *game.Game, id uint64) behavior.StackFirstLooseFact {
+	out := behavior.StackFirstLooseFact{Stack: id}
+	st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(entity.EntityID(id))
+	if !ok || st.Qty <= 0 || st.Carrier != 0 || !game.S1MapGrid(game.S1CurrentMap(g)).InBounds(st.X, st.Y) || game.S1Fogged(g, st.X, st.Y) {
+		return out
+	}
+	ids := game.S1IndexesGround(game.S1MapIdx(game.S1CurrentMap(g))).Loose((*game.S1NewHaulHostG(g)), st.X, st.Y)
+	if len(ids) > 0 && slices.Contains(ids, entity.EntityID(id)) {
+		out.Known = true
+		out.FirstLoose = uint64(ids[0])
+	}
+	return out
+}
+
 // Shared physical storage projection. StockSource membership includes
 // fogged and carried stacks, unlike PF3; this helper does not widen that
 // visibility policy or read unrelated stack quantities and corpse fields.
@@ -2333,6 +2759,43 @@ func observationFacilityMaterialFields(g *game.Game, m *game.S1MapState, mask mo
 			rows = append(rows, row)
 		}
 		fields["Frames"] = rows
+	}
+	return fields, true
+}
+
+// Only the requested ordinal is evaluated by the existing physical read.
+// Inapplicable food-only fields and unavailable computed evidence are absent,
+// never fabricated as a known refusal. The shared dispatcher owns row IDs,
+// pagination, and the selector-verified warm family completeness rule.
+func observationGuestCareFields(g *game.Game, m *game.S1MapState, pair behavior.TradeOrderPair, mask modapi.FamilyMask) (map[string]any, bool) {
+	const facet = modapi.ObservationFacetGuestCare
+	selection := nativeObservationFamily(facet, "Pawn")
+	computed := nativeObservationFamily(facet, "Known")
+	if g == nil || m == nil || game.S1MapGrid(m) == nil || game.S1MapByID(g, game.S1MapId(m)) != m ||
+		mask == 0 || mask&^(selection|computed) != 0 || pair.Pawn == 0 || pair.Pawn == pair.Target {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&selection != 0 {
+		fields["Pawn"], fields["Target"] = pair.Pawn, pair.Target
+	}
+	if mask&computed == 0 {
+		return fields, true
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	rows, ok := BehaviorGuestCare(g, []behavior.TradeOrderPair{pair})
+	if !ok || len(rows) != 1 {
+		return fields, true
+	}
+	row := rows[0]
+	if row.Pawn != pair.Pawn || row.Target != pair.Target || !row.Known {
+		return fields, true
+	}
+	fields["Known"], fields["Found"], fields["X"], fields["Y"] = row.Known, row.Found, row.X, row.Y
+	if pair.Target != 0 {
+		fields["Free"], fields["FoodTargetKnown"], fields["FirstLoose"] = row.Free, row.FoodTargetKnown, row.FirstLoose
 	}
 	return fields, true
 }
@@ -2506,6 +2969,24 @@ func observationLivestockManaged(s coreview.ObservationState, positioned bool) b
 
 const nativeObsTacticalPursuit modapi.FamilyMask = 1 << 17
 
+const nativeObsCombatSelection modapi.FamilyMask = 1 << 0
+
+func nativeObservationCombatPairRequests(selector []byte) ([]behavior.CombatPairRequest, bool) {
+	if len(selector) == 0 || len(selector)%24 != 0 || len(selector)/24 > 32 {
+		return nil, false
+	}
+	out := make([]behavior.CombatPairRequest, 0, len(selector)/24)
+	for len(selector) != 0 {
+		p, t, a := binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:]), binary.LittleEndian.Uint64(selector[16:])
+		if a > 1 {
+			return nil, false
+		}
+		out = append(out, behavior.CombatPairRequest{Pawn: p, Target: t, Approach: a == 1})
+		selector = selector[24:]
+	}
+	return out, combatread.ValidCombatPairs(out)
+}
+
 const nativeObsTacticalFighterFamilies modapi.FamilyMask = (1 << 9) - (1 << 2)
 
 const nativeObsTacticalThreatFamilies modapi.FamilyMask = (1 << 13) - (1 << 9)
@@ -2586,6 +3067,221 @@ func observationTacticalPawnView(g *game.Game, id entity.EntityID, mask modapi.F
 		p.WorkClean, p.WorkFirefight = l.Enabled(work.Clean), l.Enabled(work.Firefight)
 	}
 	return p, true
+}
+
+const nativeObsCombatComputed modapi.FamilyMask = (1 << 6) - 2
+
+const nativeObsTimedPathAll modapi.FamilyMask = (1 << 6) - 1
+
+const nativeObsPawnSightAll modapi.FamilyMask = (1 << 2) - 1
+
+// Projection availability and writer coverage are separate. The shared
+// ChangesSince dispatcher may publish a family only once all of its actual
+// writers are connected. A selected batch is computed once on demand.
+func nativeObservationTimedPathRequests(selector []byte) ([]behavior.PawnPathRequest, int, bool) {
+	if len(selector) < 20 || (len(selector)-4)%16 != 0 || (len(selector)-4)/16 > 32 {
+		return nil, 0, false
+	}
+	reach := int(binary.LittleEndian.Uint32(selector))
+	if reach > 32 {
+		return nil, 0, false
+	}
+	selector = selector[4:]
+	out := make([]behavior.PawnPathRequest, 0, len(selector)/16)
+	seen := make(map[behavior.PawnPathRequest]bool, len(selector)/16)
+	for len(selector) != 0 {
+		r := behavior.PawnPathRequest{Pawn: binary.LittleEndian.Uint64(selector), Destination: behavior.Cell{X: int(binary.LittleEndian.Uint32(selector[8:])), Y: int(binary.LittleEndian.Uint32(selector[12:]))}}
+		if r.Pawn == 0 || seen[r] {
+			return nil, 0, false
+		}
+		seen[r] = true
+		out = append(out, r)
+		selector = selector[16:]
+	}
+	return out, reach, true
+}
+
+func nativeObservationSightRequests(selector []byte) ([][2]uint64, bool) {
+	if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
+		return nil, false
+	}
+	out := make([][2]uint64, 0, len(selector)/16)
+	seen := make(map[[2]uint64]bool, len(selector)/16)
+	for len(selector) != 0 {
+		p := [2]uint64{binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:])}
+		if p[0] == 0 || p[1] == 0 || p[0] == p[1] || seen[p] {
+			return nil, false
+		}
+		seen[p] = true
+		out = append(out, p)
+		selector = selector[16:]
+	}
+	return out, true
+}
+
+// Read the already validated typed endpoints at the actual page horizon.
+// The existing Native bulk readers share their physical attack observer,
+// cold room projection, mover query and prospective foe roster here.
+func (q *nativeTacticalPageSelection) read(g *game.Game, m *game.S1MapState, start, end int, mask modapi.FamilyMask) ([]map[string]any, bool) {
+	if !q.valid || m == nil || game.S1MapGrid(m) == nil || start < 0 || end <= start || end > q.count || mask == 0 || mask&^q.mask != 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	switch q.facet {
+	case modapi.ObservationFacetCombatPairs:
+		reqs := q.combat[start:end]
+		out := make([]map[string]any, len(reqs))
+		// Selector identity is immutable. Never issue a combat probe to
+		// produce those three fields alone.
+		if mask&nativeObsCombatComputed == 0 {
+			for i, r := range reqs {
+				out[i] = map[string]any{"Pawn": r.Pawn, "Target": r.Target, "ApproachRequested": r.Approach}
+			}
+			return out, true
+		}
+		rows, ok := readCombatPairFamilies(g, reqs, nil, combatread.PairRead(mask)&combatread.PairReadAll)
+		if !ok || len(rows) != len(reqs) {
+			return nil, false
+		}
+		for i, r := range rows {
+			f := make(map[string]any)
+			if mask&1 != 0 {
+				f["Pawn"], f["Target"], f["ApproachRequested"] = r.Pawn, r.Target, r.ApproachRequested
+			}
+			if mask&2 != 0 {
+				f["Known"] = r.Known
+			}
+			if mask&4 != 0 {
+				f["Actor"], f["Other"] = r.Actor, r.Other
+			}
+			if mask&8 != 0 {
+				f["Outgoing"], f["Incoming"] = r.Outgoing, r.Incoming
+			}
+			if mask&16 != 0 {
+				f["OutgoingFlight"], f["IncomingFlight"] = r.OutgoingFlight, r.IncomingFlight
+			}
+			if mask&32 != 0 {
+				f["Support"], f["Contact"], f["SupportAttack"], f["ContactAttack"] = r.Support, r.Contact, r.SupportAttack, r.ContactAttack
+			}
+			out[i] = f
+		}
+		return out, true
+	case modapi.ObservationFacetTimedPawnPaths:
+		reqs, reach := q.paths[start:end], q.reach
+		rows, ok := BehaviorTimedPawnPaths(g, reqs, reach)
+		if !ok || len(rows) != len(reqs) {
+			return nil, false
+		}
+		out := make([]map[string]any, len(rows))
+		for i, r := range rows {
+			f := make(map[string]any)
+			if mask&1 != 0 {
+				f["Pawn"], f["From"], f["Destination"] = r.Pawn, r.From, r.Destination
+			}
+			if mask&2 != 0 {
+				f["Known"], f["Found"], f["Path"] = r.Known, r.Found, r.Path
+			}
+			if mask&4 != 0 {
+				f["DestinationRoomKnown"], f["DestinationRoom"], f["DestinationRoomWalkable"] = r.DestinationRoomKnown, r.DestinationRoom, r.DestinationRoomWalkable
+			}
+			if mask&8 != 0 {
+				f["GuardClearance"] = r.GuardClearance
+			}
+			if mask&16 != 0 {
+				f["Timing"] = r.Timing
+			}
+			if mask&32 != 0 {
+				f["AfterUndraftGuardClearance"] = r.AfterUndraftGuardClearance
+			}
+			out[i] = f
+		}
+		return out, true
+	case modapi.ObservationFacetPawnSight:
+		reqs := q.sight[start:end]
+		out := make([]map[string]any, len(reqs))
+		visible := func(raw uint64) (behavior.Cell, bool) {
+			id := entity.EntityID(raw)
+			source := observationPawnSource(g, m, id)
+			vital, vk := game.S1Vital(g).Get(id)
+			if !source.visible(m) || !vk || vital.Status == health.Dead || !source.positioned || game.S1Fogged(g, source.pos.X, source.pos.Y) {
+				return behavior.Cell{}, false
+			}
+			return behavior.Cell{X: source.pos.X, Y: source.pos.Y}, true
+		}
+		for i, r := range reqs {
+			f := make(map[string]any)
+			from, fk := visible(r[0])
+			to, tk := visible(r[1])
+			known := fk && tk
+			if !known {
+				from, to = behavior.Cell{}, behavior.Cell{}
+			}
+			if mask&1 != 0 {
+				f["Pawn"], f["Target"], f["From"], f["To"] = r[0], r[1], from, to
+			}
+			if mask&2 != 0 {
+				f["Known"], f["Visible"] = known, known && BehaviorSightLine(g, from.X, from.Y, to.X, to.Y)
+			}
+			out[i] = f
+		}
+		return out, true
+	}
+	return nil, false
+}
+
+// A selected tactical scope is validated once, at acquisition. Its bounded
+// Native batch owns only this page's detached witness fields. Neither the
+// selected request nor its values live in the tracker or a saved cursor.
+type nativeTacticalPageSelection struct {
+	facet  modapi.FacetID
+	mask   modapi.FamilyMask
+	count  int
+	combat []behavior.CombatPairRequest
+	paths  []behavior.PawnPathRequest
+	reach  int
+	sight  [][2]uint64
+	valid  bool
+	rows   []map[string]any
+}
+
+func nativeTacticalPage(m *game.S1MapState, facet modapi.FacetID, selector []byte) *nativeTacticalPageSelection {
+	if m == nil || game.S1MapGrid(m) == nil {
+		return nil
+	}
+	q := &nativeTacticalPageSelection{facet: facet, valid: true}
+	switch facet {
+	case modapi.ObservationFacetCombatPairs:
+		reqs, ok := nativeObservationCombatPairRequests(selector)
+		if !ok {
+			return nil
+		}
+		q.combat, q.count, q.mask = reqs, len(reqs), nativeObsCombatSelection|nativeObsCombatComputed
+	case modapi.ObservationFacetTimedPawnPaths:
+		reqs, reach, ok := nativeObservationTimedPathRequests(selector)
+		if !ok {
+			return nil
+		}
+		q.paths, q.reach, q.count, q.mask = reqs, reach, len(reqs), nativeObsTimedPathAll
+		// Preserve the original whole-selector coordinate validation: no valid
+		// prefix may certify a malformed later destination.
+		for _, req := range reqs {
+			if !game.S1MapGrid(m).InBounds(req.Destination.X, req.Destination.Y) {
+				q.valid = false
+				break
+			}
+		}
+	case modapi.ObservationFacetPawnSight:
+		reqs, ok := nativeObservationSightRequests(selector)
+		if !ok {
+			return nil
+		}
+		q.sight, q.count, q.mask = reqs, len(reqs), nativeObsPawnSightAll
+	default:
+		return nil
+	}
+	return q
 }
 
 const nativeObsVisiblePlantsFacet = modapi.ObservationFacetVisiblePlants

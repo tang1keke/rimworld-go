@@ -1,0 +1,21 @@
+{
+	"groups": [
+		{
+			"name": "cells",
+			"roots": [
+				"nativeMiningSelection"
+			]
+		},
+		{
+			"name": "paths",
+			"roots": [
+				"nativeObservationDirect",
+				"Game.observationPawnOpinionFields",
+				"decodeNativeFacilityProbe"
+			]
+		}
+	],
+	"stay": [
+		"^nativeMiningScope\\.(membershipChanged|next)$"
+	]
+}

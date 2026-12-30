@@ -6,10 +6,14 @@
 package facet
 
 import (
+	"encoding/binary"
+	cbor "github.com/fxamacker/cbor/v2"
+
 	"rimworld-go/api/internal/rosterread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
+	"rimworld-go/pkg/modapi"
 )
 
 // BehaviorExitAccess binds the original current route and exitroute
@@ -68,4 +72,361 @@ func BehaviorProspectivePawnPaths(g *game.Game, reqs []behavior.PawnPathRequest,
 		return nil, false
 	}
 	return behaviorPawnPaths(g, reqs, reach, false, true, true)
+}
+
+var nativeFacilitySelectorDecoder = func() cbor.DecMode {
+	d, e := (cbor.DecOptions{DupMapKey: cbor.DupMapKeyEnforcedAPF, MaxArrayElements: modapi.ObservationFacilityMaxRows, MaxMapPairs: 16, MaxNestedLevels: 8, IndefLength: cbor.IndefLengthForbidden, TagsMd: cbor.TagsForbidden, ExtraReturnErrors: cbor.ExtraDecErrorUnknownField}).DecMode()
+	if e != nil {
+		panic(e)
+	}
+	return d
+}()
+
+func decodeNativeFacilityProbe(m *game.S1MapState, facet modapi.FacetID, selector []byte) *nativeFacilityProbeSelection {
+	if m == nil || (len(selector) == 0 && facet != modapi.ObservationFacetBedDemand) || len(selector) > 16384 {
+		return nil
+	}
+	q := &nativeFacilityProbeSelection{facet: facet}
+	switch facet {
+	case modapi.ObservationFacetStorageDestinations, modapi.ObservationFacetBurialDestinations:
+		if len(selector)%16 != 0 || len(selector)/16 > 512 {
+			return nil
+		}
+		seen := make(map[nativeFacilityStoragePair]bool, len(selector)/16)
+		for len(selector) > 0 {
+			p := nativeFacilityStoragePair{binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:])}
+			selector = selector[16:]
+			if p.Stack == 0 || seen[p] || (facet == modapi.ObservationFacetBurialDestinations && p.Pawn == 0) {
+				return nil
+			}
+			seen[p] = true
+			q.storage = append(q.storage, p)
+		}
+	case modapi.ObservationFacetPowerPlanBudget:
+		if nativeFacilitySelectorDecoder.Unmarshal(selector, &q.power) != nil || !behavior.ValidPowerPlanRequests(q.power, game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()) {
+			return nil
+		}
+	case modapi.ObservationFacetLightRooms:
+		if nativeFacilitySelectorDecoder.Unmarshal(selector, &q.rooms) != nil || !behavior.ValidLightRooms(q.rooms) {
+			return nil
+		}
+	case modapi.ObservationFacetLightSamples:
+		if nativeFacilitySelectorDecoder.Unmarshal(selector, &q.light) != nil || !behavior.ValidLightSampleSelection(q.light, game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()) {
+			return nil
+		}
+	case modapi.ObservationFacetExitAccess:
+		if nativeFacilitySelectorDecoder.Unmarshal(selector, &q.exit) != nil || !behavior.ValidExitAccessSelection(q.exit, game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()) {
+			return nil
+		}
+	case modapi.ObservationFacetConstructionOptions:
+		if nativeFacilitySelectorDecoder.Unmarshal(selector, &q.builds) != nil || len(q.builds) == 0 || len(q.builds) > 32 {
+			return nil
+		}
+		seen := make(map[string]bool, len(q.builds))
+		for _, name := range q.builds {
+			if len(name) == 0 || len(name) > 96 || seen[name] {
+				return nil
+			}
+			seen[name] = true
+		}
+	case modapi.ObservationFacetBedDemand:
+		if len(selector)%8 != 0 || len(selector)/8 > 512 {
+			return nil
+		}
+		seen := make(map[uint64]bool, len(selector)/8)
+		for len(selector) > 0 {
+			id := binary.LittleEndian.Uint64(selector)
+			selector = selector[8:]
+			if id == 0 || seen[id] {
+				return nil
+			}
+			seen[id] = true
+			q.protected = append(q.protected, id)
+		}
+	default:
+		return nil
+	}
+	return q
+}
+
+// The selector is ordered pairs of little-endian uint64 IDs. Zero Target
+// requests a warm spot; nonzero Target requests that exact food stack.
+func nativeObservationGuestCareRequests(selector []byte) ([]behavior.TradeOrderPair, bool) {
+	const pairBytes = 16
+	if len(selector) == 0 || len(selector)%pairBytes != 0 || len(selector)/pairBytes > 32 {
+		return nil, false
+	}
+	pairs := make([]behavior.TradeOrderPair, 0, len(selector)/pairBytes)
+	for len(selector) != 0 {
+		pairs = append(pairs, behavior.TradeOrderPair{
+			Pawn: binary.LittleEndian.Uint64(selector), Target: binary.LittleEndian.Uint64(selector[8:]),
+		})
+		selector = selector[pairBytes:]
+	}
+	if !behavior.ValidGuestCarePairs(pairs) {
+		return nil, false
+	}
+	return pairs, true
+}
+
+var nativeObsPawnOpinionSelection = nativeObservationFamily(modapi.ObservationFacetPawnOpinions, "Pawn")
+
+var nativeObsPawnOpinionValue = nativeObservationFamily(modapi.ObservationFacetPawnOpinions, "Opinion")
+
+// Selected opinion rows are not a global all-pairs census. Both endpoints
+// must satisfy the original live visible resident predicate. Selection
+// alone does not compute any social opinion. W15 owns the actual ordered
+// pair-selector cursor; neither family is advertised until its exact
+// membership/dependency writer is connected.
+func observationPawnOpinionFields(g *game.Game, m *game.S1MapState, pair behavior.PawnOpinionPair, mask modapi.FamilyMask) (map[string]any, bool) {
+	if g == nil || m == nil || game.S1MapGrid(m) == nil || game.S1MapByID(g, game.S1MapId(m)) != m ||
+		pair.Pawn == 0 || pair.Other == 0 || pair.Pawn == pair.Other ||
+		mask == 0 || mask&^(nativeObsPawnOpinionSelection|nativeObsPawnOpinionValue) != 0 {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	// The selector echo is immutable; an unavailable physical opinion
+	// must not erase it or manufacture an opinion of zero.
+	if mask&nativeObsPawnOpinionSelection != 0 {
+		fields["Pawn"] = pair.Pawn
+	}
+	if mask&nativeObsPawnOpinionValue == 0 {
+		return fields, true
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	rows, ok := BehaviorPawnOpinions(g, []behavior.PawnOpinionPair{pair})
+	if !ok || len(rows) != 1 || rows[0].Pawn != pair.Pawn || rows[0].Opinion.Other != pair.Other {
+		return fields, len(fields) != 0
+	}
+	fields["Opinion"] = rows[0].Opinion
+	return fields, true
+}
+
+// nativeObservationDirectSelection decodes only the requested endpoints.
+// Pair rows use two LE uint64 IDs; current paths use a pawn and two LE
+// uint32 coordinates; prospective paths additionally carry LE uint32 reach.
+// Full enumeration follows the validated selector order, never a map census.
+type nativeObservationDirectSelection struct {
+	facet    modapi.FacetID
+	pairs    []behavior.TradeOrderPair
+	paths    []behavior.PawnPathRequest
+	reach    int
+	tactical *nativeTacticalPageSelection
+	// Physical rows for this bounded read page only.
+	loaded    bool
+	pageStart int
+	pathRows  []behavior.PawnPathWitness
+	huntRows  []behavior.HuntTargetWitness
+}
+
+func nativeObservationDirect(m *game.S1MapState, facet modapi.FacetID, selector []byte) (*nativeObservationDirectSelection, modapi.FamilyMask) {
+	q := &nativeObservationDirectSelection{facet: facet}
+	switch facet {
+	case modapi.ObservationFacetCombatPairs, modapi.ObservationFacetTimedPawnPaths, modapi.ObservationFacetPawnSight:
+		q.tactical = nativeTacticalPage(m, facet, selector)
+		if q.tactical == nil {
+			return nil, 0
+		}
+	case modapi.ObservationFacetPawnPaths, modapi.ObservationFacetProspectivePawnPaths:
+		raw := selector
+		if facet == modapi.ObservationFacetPawnPaths {
+			if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
+				return nil, 0
+			}
+			raw = append([]byte{0, 0, 0, 0}, selector...)
+		}
+		paths, reach, ok := nativeObservationTimedPathRequests(raw)
+		if !ok || (facet == modapi.ObservationFacetProspectivePawnPaths && reach == 0) {
+			return nil, 0
+		}
+		for _, p := range paths {
+			if m == nil || !game.S1MapGrid(m).InBounds(p.Destination.X, p.Destination.Y) {
+				return nil, 0
+			}
+		}
+		q.paths, q.reach = paths, reach
+	case modapi.ObservationFacetGuestCare:
+		pairs, ok := nativeObservationGuestCareRequests(selector)
+		if m == nil || !ok {
+			return nil, 0
+		}
+		q.pairs = pairs
+	case modapi.ObservationFacetHuntTargetReadiness, modapi.ObservationFacetPawnOpinions:
+		if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
+			return nil, 0
+		}
+		seen := make(map[behavior.TradeOrderPair]bool, len(selector)/16)
+		for len(selector) > 0 {
+			p := behavior.TradeOrderPair{Pawn: binary.LittleEndian.Uint64(selector), Target: binary.LittleEndian.Uint64(selector[8:])}
+			if p.Pawn == 0 || p.Pawn == p.Target || p.Target == 0 || seen[p] {
+				return nil, 0
+			}
+			seen[p] = true
+			q.pairs = append(q.pairs, p)
+			selector = selector[16:]
+		}
+	default:
+		return nil, 0
+	}
+	return q, q.fullMask()
+}
+
+func (q *nativeObservationDirectSelection) fullMask() modapi.FamilyMask {
+	if q.tactical != nil {
+		return q.tactical.mask
+	}
+	return modapi.ObservationFamilyMask(q.facet)
+}
+
+// loadPage returns the number of physically sampled candidates. Charge
+// the entire actual native batch, including any row deferred by byte limits.
+func (q *nativeObservationDirectSelection) loadPage(g *game.Game, m *game.S1MapState, after uint64, budget uint32, mask modapi.FamilyMask) uint32 {
+	if q == nil || q.loaded || m == nil || budget == 0 || after >= uint64(q.count()) {
+		return 0
+	}
+	q.loaded = true
+	q.pageStart = int(after)
+	end := min(q.pageStart+int(budget), q.count())
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	switch q.facet {
+	case modapi.ObservationFacetCombatPairs, modapi.ObservationFacetTimedPawnPaths, modapi.ObservationFacetPawnSight:
+		if !q.tactical.valid {
+			return 0
+		}
+		q.tactical.rows, _ = q.tactical.read(g, m, q.pageStart, end, mask)
+		return uint32(end - q.pageStart)
+	case modapi.ObservationFacetPawnPaths, modapi.ObservationFacetProspectivePawnPaths:
+		reqs := q.paths[q.pageStart:end]
+		var rows []behavior.PawnPathWitness
+		var ok bool
+		room := mask&nativeObservationFamily(q.facet, "DestinationRoomKnown") != 0
+		guard := mask&nativeObservationFamily(q.facet, "GuardClearance") != 0
+		reach := 0
+		if q.facet == modapi.ObservationFacetProspectivePawnPaths && mask&nativeObservationFamily(q.facet, "ProspectiveReach") != 0 {
+			reach = q.reach
+		}
+		rows, ok = behaviorPawnPaths(g, reqs, reach, false, room, guard)
+		if ok && len(rows) == len(reqs) {
+			q.pathRows = rows
+		}
+		return uint32(end - q.pageStart)
+	case modapi.ObservationFacetHuntTargetReadiness:
+		if mask&^nativeObservationFamily(q.facet, "Pawn") == 0 {
+			return 0
+		}
+		pairs := make([]behavior.HuntTargetPair, 0, end-q.pageStart)
+		for _, p := range q.pairs[q.pageStart:end] {
+			pairs = append(pairs, behavior.HuntTargetPair{Pawn: p.Pawn, Animal: p.Target})
+		}
+		if rows, ok := BehaviorHuntTargetReadiness(g, pairs); ok && len(rows) == len(pairs) {
+			q.huntRows = rows
+		}
+		return uint32(end - q.pageStart)
+	}
+	return 0
+}
+
+func (q *nativeObservationDirectSelection) count() int {
+	if q.tactical != nil {
+		return q.tactical.count
+	}
+	if len(q.paths) != 0 {
+		return len(q.paths)
+	}
+	return len(q.pairs)
+}
+
+func (q *nativeObservationDirectSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if q == nil || m == nil || id == 0 || id > uint64(q.count()) {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	i := int(id - 1)
+	fields := make(map[string]any)
+	switch q.facet {
+	case modapi.ObservationFacetCombatPairs, modapi.ObservationFacetTimedPawnPaths, modapi.ObservationFacetPawnSight:
+		if !q.tactical.valid {
+			return nil, false
+		}
+		if !q.loaded {
+			// A retained selector-only Delta can use this same owner
+			// without executing an unrelated page or changing its mask.
+			rows, ok := q.tactical.read(g, m, i, i+1, mask)
+			if !ok || len(rows) != 1 {
+				return nil, false
+			}
+			return rows[0], true
+		}
+		at := i - q.pageStart
+		if at < 0 || at >= len(q.tactical.rows) {
+			return nil, false
+		}
+		return q.tactical.rows[at], true
+	case modapi.ObservationFacetPawnPaths, modapi.ObservationFacetProspectivePawnPaths:
+		at := i - q.pageStart
+		if at < 0 || at >= len(q.pathRows) {
+			return nil, false
+		}
+		r := q.pathRows[at]
+		req := q.paths[i]
+		if r.Pawn != req.Pawn || r.Destination != req.Destination {
+			return nil, false
+		}
+		if mask&nativeObservationFamily(q.facet, "Pawn") != 0 {
+			fields["Pawn"], fields["From"], fields["Destination"] = r.Pawn, r.From, r.Destination
+		}
+		if mask&nativeObservationFamily(q.facet, "Path") != 0 {
+			fields["Known"], fields["Found"], fields["Path"] = r.Known, r.Found, r.Path
+		}
+		if mask&nativeObservationFamily(q.facet, "DestinationRoomKnown") != 0 {
+			fields["DestinationRoomKnown"], fields["DestinationRoom"], fields["DestinationRoomWalkable"] = r.DestinationRoomKnown, r.DestinationRoom, r.DestinationRoomWalkable
+		}
+		if mask&nativeObservationFamily(q.facet, "GuardClearance") != 0 {
+			fields["GuardClearance"] = r.GuardClearance
+		}
+		if q.facet == modapi.ObservationFacetProspectivePawnPaths && mask&nativeObservationFamily(q.facet, "ProspectiveReach") != 0 {
+			fields["ProspectiveReach"], fields["ProspectiveClearance"] = r.ProspectiveReach, r.ProspectiveClearance
+		}
+	case modapi.ObservationFacetHuntTargetReadiness:
+		p := q.pairs[i]
+		fields["Pawn"], fields["Animal"] = p.Pawn, p.Target
+		if mask&^nativeObservationFamily(q.facet, "Pawn") == 0 {
+			return fields, true
+		}
+		at := i - q.pageStart
+		if at < 0 || at >= len(q.huntRows) {
+			return fields, true
+		}
+		r := q.huntRows[at]
+		if r.Pawn != p.Pawn || r.Animal != p.Target || !r.Known {
+			return fields, true
+		}
+		fields["Marked"], fields["Wild"], fields["ReservedBy"] = r.Marked, r.Wild, r.ReservedBy
+		fields["TargetFacts"] = r.TargetFacts
+		fields["WorkEnabled"], fields["WeaponEligible"], fields["Idle"], fields["Postponed"], fields["AreaAllowed"] = r.WorkEnabled, r.WeaponEligible, r.Idle, r.Postponed, r.AreaAllowed
+		fields["RouteKnown"], fields["RouteFound"], fields["From"], fields["TargetCell"], fields["End"], fields["Path"] = r.RouteKnown, r.RouteFound, r.From, r.TargetCell, r.End, r.Path
+		fields["Known"], fields["Ready"] = r.Known, r.Ready
+	case modapi.ObservationFacetGuestCare:
+		p := q.pairs[i]
+		values, ok := observationGuestCareFields(g, m, p, mask)
+		if !ok {
+			return nil, false
+		}
+		// The validated pair determines warm-row applicability even for a
+		// computed-only request. Family filtering removes the unrequested echo.
+		values["Target"] = p.Target
+		return values, true
+	case modapi.ObservationFacetPawnOpinions:
+		p := q.pairs[i]
+		return observationPawnOpinionFields(g, m, behavior.PawnOpinionPair{Pawn: p.Pawn, Other: p.Target}, mask)
+	default:
+		return nil, false
+	}
+	return fields, true
 }

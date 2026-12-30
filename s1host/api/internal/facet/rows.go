@@ -11,6 +11,13 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
+// single is a group of one facet.
+func single(id modapi.FacetID, open func(observe.Site, *observe.Log) observe.Source) observe.Group {
+	return observe.Group{Facets: []modapi.FacetID{id}, Open: func(at observe.Site, logs []*observe.Log) []observe.Source {
+		return []observe.Source{open(at, logs[0])}
+	}}
+}
+
 // current is a facet of which nothing is kept: every read works its rows out
 // from the selector.
 type current func(selector []byte, families modapi.FamilyMask) observe.Scope
