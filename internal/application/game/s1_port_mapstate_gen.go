@@ -25,6 +25,7 @@ import (
 	"rimworld-go/internal/domain/world/geology"
 	"rimworld-go/internal/domain/world/grid"
 	"rimworld-go/internal/domain/world/plant"
+	"rimworld-go/internal/domain/world/roof"
 	"rimworld-go/internal/domain/world/temperature"
 	"rimworld-go/internal/domain/world/terrain"
 	"rimworld-go/internal/domain/world/weather"
@@ -109,6 +110,8 @@ func S1MapRaiders(v *mapState) map[entity.EntityID]gameraid.Raider { return v.ra
 func S1MapRegs(v *mapState) *regionState { return &v.regs }
 
 func S1MapReserve(v *mapState) *reservation.Table { return v.reserve }
+
+func S1MapRoofs(v *mapState) []roof.Cell { return v.roofs }
 
 func S1MapRoomDirty(v *mapState) bool { return v.roomDirty }
 

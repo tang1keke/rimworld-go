@@ -85,6 +85,8 @@ func S1EdgeRival(v *edge) *[2]bool { return &v.rival }
 
 func S1ExposureView(a0 *Game, a1 entity.EntityID) (int, int, int) { return exposureView(a0, a1) }
 
+func S1FenceIndexGen(v *fenceIndex) uint64 { return v.gen }
+
 func S1FillDietView(a0 *Game, a1 *WorldView) { fillDietView(a0, a1) }
 
 func S1FillDormantView(a0 *animalview.View, a1 animal.State) { fillDormantView(a0, a1) }
@@ -203,6 +205,10 @@ func S1PenCacheBits(v *penCache) []uint64 { return v.bits }
 
 func S1PenCacheEnclosed(v *penCache) bool { return v.enclosed }
 
+func S1PenCacheX(v *penCache) int { return v.x }
+
+func S1PenCacheY(v *penCache) int { return v.y }
+
 func S1PeopleRegistryIds(v *peopleRegistry) []entity.EntityID { return v.ids }
 
 func S1PowerCacheGraph(v *powerCache) *power.Graph { return &v.graph }
@@ -244,6 +250,10 @@ func S1SocialStateEdges(v *socialState) map[pairKey]*edge { return v.edges }
 func S1SocialStateLogs(v *socialState) map[entity.EntityID][]socialLogEntry { return v.logs }
 
 const S1SolarMaxW = solarMaxW
+
+const S1SowMaxTemp = sowMaxTemp
+
+const S1SowMinTemp = sowMinTemp
 
 func S1StashCmp(a0 stashRec, a1 entity.EntityID) int { return stashCmp(a0, a1) }
 

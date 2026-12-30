@@ -12,5 +12,5 @@ mkdir -p "$here/.tree/internal/scene" "$here/.tree/cmd/scene"
 cp "$here"/../*.go "$here/.tree/internal/scene/"
 rm "$here/.tree/internal/scene/random.go" # reads through accessors that the old core has not got
 cp "$here/main.go.txt" "$here/.tree/cmd/scene/main.go"
-RGO_LANE=${RGO_LANE:-spark} RGO_PATHS="${here#"$root"/}" "${RGO_RUN:-$HOME/.local/share/rgo-tools/rgo-run}" "$root" "cd '${here#"$root"/}/.tree' && go run ./cmd/scene $scene" > "$to.new"
+RGO_PATHS="${here#"$root"/}" "${RGO_RUN:-$HOME/.local/share/rgo-tools/rgo-run}" "$root" "cd '${here#"$root"/}/.tree' && go run ./cmd/scene $scene" > "$to.new"
 mv "$to.new" "$to"
