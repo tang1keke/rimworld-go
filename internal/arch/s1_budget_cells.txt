@@ -1,0 +1,2 @@
+# Read accessors for the cell facets.
+lines rimworld-go/internal/application/game +19

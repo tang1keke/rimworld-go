@@ -24,7 +24,6 @@ import (
 	"rimworld-go/internal/domain/world/area"
 	"rimworld-go/internal/domain/world/biome"
 	"rimworld-go/internal/domain/world/geology"
-	"rimworld-go/internal/domain/world/grid"
 	"rimworld-go/internal/domain/world/mining"
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/internal/domain/world/region"
@@ -458,6 +457,67 @@ func (q *nativeFacilityGroundSelection) next(after uint64) (uint64, bool) {
 	return q.ids[i], true
 }
 
+func (q *nativeFacilityGroundSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if q == nil {
+		return nil, false
+	}
+	i, found := slices.BinarySearch(q.ids, id)
+	if !found {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsGroundPosition != 0 {
+		fields["Cell"] = q.cells[i]
+	}
+	if mask&^nativeObsGroundPosition != 0 {
+		if !q.load(g, m, i, mask&^nativeObsGroundPosition) {
+			return nil, false
+		}
+		row := q.rows[i].value
+		r := row.Ground
+		if mask&nativeObsGroundTerrain != 0 {
+			fields["Ground.Terrain"], fields["Ground.Walkable"], fields["Ground.Rock"], fields["Ground.Water"] = r.Terrain, r.Walkable, r.Rock, r.Water
+			fields["Ground.TerrainWalkable"], fields["Ground.Fogged"], fields["Ground.Smoothable"] = r.TerrainWalkable, r.Fogged, r.Smoothable
+		}
+		if mask&nativeObsGroundArea != 0 {
+			fields["Ground.InHome"], fields["Ground.Zone"], fields["Ground.ZoneID"] = r.InHome, r.Zone, r.ZoneID
+		}
+		if mask&nativeObsGroundFertility != 0 {
+			fields["Ground.Fertility"], fields["Ground.SeasonGrowable"], fields["Ground.Growable"] = r.Fertility, r.SeasonGrowable, r.Growable
+		}
+		if mask&nativeObsGroundTemperature != 0 {
+			fields["Temperature"] = row.Temperature
+		}
+		if mask&nativeObsGroundOccupancy != 0 {
+			fields["FirstLoose"], fields["Plant"], fields["PlantBlocksPlacement"] = row.FirstLoose, row.Plant, row.PlantBlocksPlacement
+		}
+		if mask&nativeObservationFamily(modapi.ObservationFacetCurrentGroundFacts, "Wood") != 0 {
+			fields["Wood"], fields["GrowCutAllowed"], fields["WoodCutWorkers"] = row.Wood, row.GrowCutAllowed, row.WoodCutWorkers
+		}
+		if mask&nativeObservationFamily(modapi.ObservationFacetCurrentGroundFacts, "MiningSite") != 0 {
+			fields["MiningSite"], fields["MiningHome"], fields["MiningWorkers"], fields["MiningRoof"], fields["MiningRoofSafe"] = row.MiningSite, row.MiningHome, row.MiningWorkers, row.MiningRoof, row.MiningRoofSafe
+		}
+		if mask&nativeObsGroundPenMembership != 0 {
+			fields["PenProtected"] = row.PenProtected
+		}
+		if mask&nativeObservationFamily(modapi.ObservationFacetCurrentGroundFacts, "WorkPawns") != 0 {
+			fields["WorkPawns"], fields["TileReserved"] = row.WorkPawns, row.TileReserved
+		}
+		if mask&nativeObsGroundZoneEligibility != 0 {
+			fields["GrowRefusal"], fields["StockpileRefusal"], fields["DumpRefusal"], fields["PenRefusal"] = row.GrowRefusal, row.StockpileRefusal, row.DumpRefusal, row.PenRefusal
+		}
+
+		if mask&nativeObsGroundRoof != 0 {
+			fields["Ground.Roofed"], fields["Ground.RoofSupported"] = r.Roofed, r.RoofSupported
+			fields["Ground.RoofPlanBuild"], fields["Ground.RoofPlanRemove"], fields["Ground.RoofNoAuto"] = r.RoofPlanBuild, r.RoofPlanRemove, r.RoofNoAuto
+		}
+		if mask&nativeObsGroundRoom != 0 {
+			fields["Ground.Room"] = r.Room
+		}
+	}
+	return fields, true
+}
+
 var nativeObsAreaStockpileIdentity = nativeObservationFamily(modapi.ObservationFacetAreas, "Stockpiles.ID")
 
 var nativeObsAreaStockpileGeometry = nativeObservationFamily(modapi.ObservationFacetAreas, "Stockpiles.Cells")
@@ -635,21 +695,6 @@ func (q *nativeFacilityAreaSelection) fields(g *game.Game, m *game.S1MapState, i
 		}
 		return q.names.Names(f)
 	})
-}
-
-// Derived map-owned colonist walk geometry. The grid version changes on
-// physical walkability edits; the existing fence generation also covers
-// animal flaps/enemy doors, which are not necessarily blocked in that grid.
-// Landing coordinates are the actual resource-reach origin, not a Home bed.
-type nativeObservationHomeReachKey struct {
-	grid                                           *grid.Grid
-	gridVersion, structureVersion, fenceGeneration uint64
-	x, y                                           int
-}
-
-type nativeObservationHomeReachCache struct {
-	key  nativeObservationHomeReachKey
-	bits []byte
 }
 
 const (
@@ -954,11 +999,323 @@ func nativeResourceHomeBitsFlood(g *game.Game) []byte {
 	return out
 }
 
+func observationResourceDomainFieldsClimate(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+
+	mask = nativeObservationResourceDomainRowMask(facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+
+	switch facet {
+	case nativeResourceMiningFacet:
+		if id == nativeResourceAuxID {
+			if mask&nativeResourceMineAnchor != 0 {
+				x, y := game.S1Home(g)
+				fields["HomeX"], fields["HomeY"] = x, y
+			}
+			if mask&(nativeResourceMineOre|nativeResourceMineWorkers) != 0 {
+				ores := behaviorMiningOreYields(g)
+				if mask&nativeResourceMineOre != 0 {
+					fields["OreYields"] = ores
+				}
+				if mask&nativeResourceMineWorkers != 0 {
+					fields["Workers"] = nativeResourceMiningWorkers(g, ores)
+				}
+			}
+			break
+		}
+		w := game.S1MapGrid(m).Width()
+		if id == 0 || id > uint64(w*game.S1MapGrid(m).Height()) {
+			return nil, false
+		}
+		i := int(id - 1)
+		x, y := i%w, i/w
+		if !nativeResourceMiningPresent(m, x, y) {
+			return nil, false
+		}
+		r := nativeResourceMineInput(g, nil, x, y, mask).row(x, y)
+		if mask&nativeResourceMinePosition != 0 {
+			fields["Rows.X"], fields["Rows.Y"] = r.X, r.Y
+		}
+		if mask&nativeResourceMineRock != 0 {
+			fields["Rows.Stone"], fields["Rows.Ore"], fields["Rows.RockWall"], fields["Rows.RoofFlags"], fields["Rows.Smoothed"], fields["Rows.Visible"] = r.Stone, r.Ore, r.RockWall, r.RoofFlags, r.Smoothed, r.Visible
+		}
+		if mask&nativeResourceMineDesignation != 0 {
+			fields["Rows.MineMarked"], fields["Rows.ClaimOwner"] = r.MineMarked, r.ClaimOwner
+		}
+		if mask&nativeResourceMineAccess != 0 {
+			fields["Rows.HomeDistance"] = r.HomeDistance
+		}
+		if mask&nativeResourceMineYield != 0 {
+			fields["Rows.WorkTicks"], fields["Rows.ChunkKind"], fields["Rows.ChunkCount"], fields["Rows.ChunkChanceDenominator"] = r.WorkTicks, r.ChunkKind, r.ChunkCount, r.ChunkChanceDenominator
+		}
+	case nativeResourceClimateFacet:
+		if mask&nativeResourceClimate != 0 {
+			fields["Climate"] = BehaviorReadClimate(g)
+		}
+		if mask&nativeResourceMean != 0 {
+			fields["DailyMean"] = BehaviorMeanForecast(g, 20)
+		}
+	case modapi.ObservationFacetEnvironment:
+		fields["OutdoorTemp"] = int(game.S1MapClimate(m).Outdoor(game.S1Clock(g).Now()))
+	case nativeResourceHomeFacet:
+		if mask&nativeResourceHomeBounds != 0 {
+			fields["Width"], fields["Height"] = game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()
+		}
+		if mask&nativeResourceHomeReach != 0 {
+			fields["Bits"] = nativeResourceHomeBitsFlood(g)
+		}
+	}
+	return fields, len(fields) != 0
+
+}
+
+func observationResourceDomainFieldsEnvironment(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+
+	mask = nativeObservationResourceDomainRowMask(facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+
+	switch facet {
+	case nativeResourceMiningFacet:
+		if id == nativeResourceAuxID {
+			if mask&nativeResourceMineAnchor != 0 {
+				x, y := game.S1Home(g)
+				fields["HomeX"], fields["HomeY"] = x, y
+			}
+			if mask&(nativeResourceMineOre|nativeResourceMineWorkers) != 0 {
+				ores := behaviorMiningOreYields(g)
+				if mask&nativeResourceMineOre != 0 {
+					fields["OreYields"] = ores
+				}
+				if mask&nativeResourceMineWorkers != 0 {
+					fields["Workers"] = nativeResourceMiningWorkers(g, ores)
+				}
+			}
+			break
+		}
+		w := game.S1MapGrid(m).Width()
+		if id == 0 || id > uint64(w*game.S1MapGrid(m).Height()) {
+			return nil, false
+		}
+		i := int(id - 1)
+		x, y := i%w, i/w
+		if !nativeResourceMiningPresent(m, x, y) {
+			return nil, false
+		}
+		r := nativeResourceMineInput(g, nil, x, y, mask).row(x, y)
+		if mask&nativeResourceMinePosition != 0 {
+			fields["Rows.X"], fields["Rows.Y"] = r.X, r.Y
+		}
+		if mask&nativeResourceMineRock != 0 {
+			fields["Rows.Stone"], fields["Rows.Ore"], fields["Rows.RockWall"], fields["Rows.RoofFlags"], fields["Rows.Smoothed"], fields["Rows.Visible"] = r.Stone, r.Ore, r.RockWall, r.RoofFlags, r.Smoothed, r.Visible
+		}
+		if mask&nativeResourceMineDesignation != 0 {
+			fields["Rows.MineMarked"], fields["Rows.ClaimOwner"] = r.MineMarked, r.ClaimOwner
+		}
+		if mask&nativeResourceMineAccess != 0 {
+			fields["Rows.HomeDistance"] = r.HomeDistance
+		}
+		if mask&nativeResourceMineYield != 0 {
+			fields["Rows.WorkTicks"], fields["Rows.ChunkKind"], fields["Rows.ChunkCount"], fields["Rows.ChunkChanceDenominator"] = r.WorkTicks, r.ChunkKind, r.ChunkCount, r.ChunkChanceDenominator
+		}
+	case nativeResourceClimateFacet:
+		if mask&nativeResourceClimate != 0 {
+			fields["Climate"] = BehaviorReadClimate(g)
+		}
+		if mask&nativeResourceMean != 0 {
+			fields["DailyMean"] = BehaviorMeanForecast(g, 20)
+		}
+	case modapi.ObservationFacetEnvironment:
+		fields["OutdoorTemp"] = int(game.S1MapClimate(m).Outdoor(game.S1Clock(g).Now()))
+	case nativeResourceHomeFacet:
+		if mask&nativeResourceHomeBounds != 0 {
+			fields["Width"], fields["Height"] = game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()
+		}
+		if mask&nativeResourceHomeReach != 0 {
+			fields["Bits"] = nativeResourceHomeBitsFlood(g)
+		}
+	}
+	return fields, len(fields) != 0
+
+}
+
+func observationResourceDomainFieldsHomeReach(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+
+	mask = nativeObservationResourceDomainRowMask(facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+
+	switch facet {
+	case nativeResourceMiningFacet:
+		if id == nativeResourceAuxID {
+			if mask&nativeResourceMineAnchor != 0 {
+				x, y := game.S1Home(g)
+				fields["HomeX"], fields["HomeY"] = x, y
+			}
+			if mask&(nativeResourceMineOre|nativeResourceMineWorkers) != 0 {
+				ores := behaviorMiningOreYields(g)
+				if mask&nativeResourceMineOre != 0 {
+					fields["OreYields"] = ores
+				}
+				if mask&nativeResourceMineWorkers != 0 {
+					fields["Workers"] = nativeResourceMiningWorkers(g, ores)
+				}
+			}
+			break
+		}
+		w := game.S1MapGrid(m).Width()
+		if id == 0 || id > uint64(w*game.S1MapGrid(m).Height()) {
+			return nil, false
+		}
+		i := int(id - 1)
+		x, y := i%w, i/w
+		if !nativeResourceMiningPresent(m, x, y) {
+			return nil, false
+		}
+		r := nativeResourceMineInput(g, nil, x, y, mask).row(x, y)
+		if mask&nativeResourceMinePosition != 0 {
+			fields["Rows.X"], fields["Rows.Y"] = r.X, r.Y
+		}
+		if mask&nativeResourceMineRock != 0 {
+			fields["Rows.Stone"], fields["Rows.Ore"], fields["Rows.RockWall"], fields["Rows.RoofFlags"], fields["Rows.Smoothed"], fields["Rows.Visible"] = r.Stone, r.Ore, r.RockWall, r.RoofFlags, r.Smoothed, r.Visible
+		}
+		if mask&nativeResourceMineDesignation != 0 {
+			fields["Rows.MineMarked"], fields["Rows.ClaimOwner"] = r.MineMarked, r.ClaimOwner
+		}
+		if mask&nativeResourceMineAccess != 0 {
+			fields["Rows.HomeDistance"] = r.HomeDistance
+		}
+		if mask&nativeResourceMineYield != 0 {
+			fields["Rows.WorkTicks"], fields["Rows.ChunkKind"], fields["Rows.ChunkCount"], fields["Rows.ChunkChanceDenominator"] = r.WorkTicks, r.ChunkKind, r.ChunkCount, r.ChunkChanceDenominator
+		}
+	case nativeResourceClimateFacet:
+		if mask&nativeResourceClimate != 0 {
+			fields["Climate"] = BehaviorReadClimate(g)
+		}
+		if mask&nativeResourceMean != 0 {
+			fields["DailyMean"] = BehaviorMeanForecast(g, 20)
+		}
+	case modapi.ObservationFacetEnvironment:
+		fields["OutdoorTemp"] = int(game.S1MapClimate(m).Outdoor(game.S1Clock(g).Now()))
+	case nativeResourceHomeFacet:
+		if mask&nativeResourceHomeBounds != 0 {
+			fields["Width"], fields["Height"] = game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()
+		}
+		if mask&nativeResourceHomeReach != 0 {
+			fields["Bits"] = nativeResourceHomeBitsFlood(g)
+		}
+	}
+	return fields, len(fields) != 0
+
+}
+
 func observationResourceDomainFieldsMasks(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
 	if m == nil {
 		return nil, false
 	}
 	return observationMaskFields(g, m, id, mask)
+
+}
+
+func observationResourceDomainFieldsMiningSites(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+
+	mask = nativeObservationResourceDomainRowMask(facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+
+	switch facet {
+	case nativeResourceMiningFacet:
+		if id == nativeResourceAuxID {
+			if mask&nativeResourceMineAnchor != 0 {
+				x, y := game.S1Home(g)
+				fields["HomeX"], fields["HomeY"] = x, y
+			}
+			if mask&(nativeResourceMineOre|nativeResourceMineWorkers) != 0 {
+				ores := behaviorMiningOreYields(g)
+				if mask&nativeResourceMineOre != 0 {
+					fields["OreYields"] = ores
+				}
+				if mask&nativeResourceMineWorkers != 0 {
+					fields["Workers"] = nativeResourceMiningWorkers(g, ores)
+				}
+			}
+			break
+		}
+		w := game.S1MapGrid(m).Width()
+		if id == 0 || id > uint64(w*game.S1MapGrid(m).Height()) {
+			return nil, false
+		}
+		i := int(id - 1)
+		x, y := i%w, i/w
+		if !nativeResourceMiningPresent(m, x, y) {
+			return nil, false
+		}
+		r := nativeResourceMineInput(g, nil, x, y, mask).row(x, y)
+		if mask&nativeResourceMinePosition != 0 {
+			fields["Rows.X"], fields["Rows.Y"] = r.X, r.Y
+		}
+		if mask&nativeResourceMineRock != 0 {
+			fields["Rows.Stone"], fields["Rows.Ore"], fields["Rows.RockWall"], fields["Rows.RoofFlags"], fields["Rows.Smoothed"], fields["Rows.Visible"] = r.Stone, r.Ore, r.RockWall, r.RoofFlags, r.Smoothed, r.Visible
+		}
+		if mask&nativeResourceMineDesignation != 0 {
+			fields["Rows.MineMarked"], fields["Rows.ClaimOwner"] = r.MineMarked, r.ClaimOwner
+		}
+		if mask&nativeResourceMineAccess != 0 {
+			fields["Rows.HomeDistance"] = r.HomeDistance
+		}
+		if mask&nativeResourceMineYield != 0 {
+			fields["Rows.WorkTicks"], fields["Rows.ChunkKind"], fields["Rows.ChunkCount"], fields["Rows.ChunkChanceDenominator"] = r.WorkTicks, r.ChunkKind, r.ChunkCount, r.ChunkChanceDenominator
+		}
+	case nativeResourceClimateFacet:
+		if mask&nativeResourceClimate != 0 {
+			fields["Climate"] = BehaviorReadClimate(g)
+		}
+		if mask&nativeResourceMean != 0 {
+			fields["DailyMean"] = BehaviorMeanForecast(g, 20)
+		}
+	case modapi.ObservationFacetEnvironment:
+		fields["OutdoorTemp"] = int(game.S1MapClimate(m).Outdoor(game.S1Clock(g).Now()))
+	case nativeResourceHomeFacet:
+		if mask&nativeResourceHomeBounds != 0 {
+			fields["Width"], fields["Height"] = game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()
+		}
+		if mask&nativeResourceHomeReach != 0 {
+			fields["Bits"] = nativeResourceHomeBitsFlood(g)
+		}
+	}
+	return fields, len(fields) != 0
 
 }
 
