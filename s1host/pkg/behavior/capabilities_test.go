@@ -14,6 +14,7 @@ func TestCommandKindsUseNativeCapability(t *testing.T) {
 		command.DraftPawn:         ControlTactics,
 		command.SetThreatResponse: ControlTactics,
 		command.AssignBedOwner:    ManageBuilding,
+		command.SetAutoRefuel:     ManageBuilding,
 		command.MovePawn:          ControlTactics,
 		AttackPawn:                ControlTactics,
 		RetreatRaidGroup:          ControlTactics,

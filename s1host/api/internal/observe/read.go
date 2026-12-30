@@ -17,6 +17,7 @@ type spec struct {
 	rows         Rows
 	has          func(uint64) bool // nil: every row of the facet
 	facet        *facet            // nil: no source
+	log          *Log
 }
 
 // ChangesSince reads with the ordinary page limits.
@@ -75,6 +76,9 @@ func (t *tracker) resolve(reads []modapi.FacetFamilies) ([]spec, *scope) {
 			panic("observe: a scope follows families it cannot read")
 		}
 		s.known, s.delta, s.rows = sc.Full&r.Families, sc.Delta&r.Families, sc.Rows
+		if s.log = sc.Log; s.log == nil {
+			s.log = s.facet.log
+		}
 		if sub, ok := sc.Rows.(Subset); ok {
 			s.has = sub.Has
 		}
@@ -84,7 +88,8 @@ func (t *tracker) resolve(reads []modapi.FacetFamilies) ([]spec, *scope) {
 		if s := &specs[i]; s.facet != nil {
 			// Whoever has read an announced family hears of it from now on, also
 			// after its cursor is gone: it waits for the news, it does not ask.
-			s.facet.log.tell |= s.known & modapi.ObservationNotificationFamilies(s.id, reads[i].Selector)
+			s.log.tell |= s.known & modapi.ObservationNotificationFamilies(s.id, reads[i].Selector)
+			s.facet.told |= s.log.tell
 			s.facet.follow(s.delta)
 		}
 	}
@@ -208,7 +213,7 @@ func kept(p position, specs []spec) bool {
 		if p.delta && i < p.read {
 			floor = p.target
 		}
-		if s := &specs[i]; s.delta != 0 && floor < newest(&s.facet.log.lost, s.delta) {
+		if s := &specs[i]; s.delta != 0 && floor < newest(&s.log.lost, s.delta) {
 			return false
 		}
 	}
@@ -217,13 +222,13 @@ func kept(p position, specs []spec) bool {
 
 func (t *tracker) newer(rev uint64, specs []spec) bool {
 	return slices.ContainsFunc(specs, func(s spec) bool {
-		return s.delta != 0 && newest(&s.facet.log.latest, s.delta) > rev
+		return s.delta != 0 && newest(&s.log.latest, s.delta) > rev
 	})
 }
 
 func (t *tracker) pending(rev uint64, specs []spec) bool {
 	return slices.ContainsFunc(specs, func(s spec) bool {
-		return s.delta != 0 && s.facet.log.pending(rev, s.delta, s.has)
+		return s.delta != 0 && s.log.pending(rev, s.delta, s.has)
 	})
 }
 
@@ -267,10 +272,10 @@ func (w *pageWriter) delta(p *position, specs []spec) {
 	}
 	for ; p.read < len(specs); p.read, p.after = p.read+1, p.base {
 		s := &specs[p.read]
-		if s.delta == 0 || newest(&s.facet.log.latest, s.delta) <= p.after {
+		if s.delta == 0 || newest(&s.log.latest, s.delta) <= p.after {
 			continue
 		}
-		for _, c := range s.facet.log.changed(p.base, p.after, p.target, s.delta, s.has) {
+		for _, c := range s.log.changed(p.base, p.after, p.target, s.delta, s.has) {
 			if w.budget == 0 {
 				return
 			}

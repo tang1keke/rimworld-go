@@ -53,6 +53,9 @@ type Scope struct {
 	// holds one of its families starts over.
 	Binds []Bind
 	Rows  Rows
+	// Log is where the changes of a selection are written that rows can leave
+	// while the facet still has them: there, that is an end. Nil: the facet's.
+	Log *Log
 }
 
 // Bind ties families to a value outside their rows.
