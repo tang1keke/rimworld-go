@@ -51,6 +51,10 @@ type compared struct {
 	// read must return values that nothing changes later.
 	read  func(id uint64, families modapi.FamilyMask) (map[string]any, bool)
 	gates []gate
+	// roster moves whenever rows may have come or gone without a touch; nil
+	// when they never do.
+	roster     func() any
+	lastRoster any
 	// listen starts what calls touch and gone, while somebody follows.
 	listen func() (stop []func())
 
@@ -60,11 +64,12 @@ type compared struct {
 	touched  []uint64
 }
 
-// gate is a value that moves whenever one of its families may have changed in
-// a row that was not touched; without one, touched rows are all there is.
+// gate says when its families may have changed in rows that were not touched:
+// now moves then, or rows names them. With neither, touched rows are all there is.
 type gate struct {
 	families modapi.FamilyMask
 	now      func() any
+	rows     func() []uint64 // those that may have changed since the last call
 	last     any
 }
 
@@ -75,6 +80,16 @@ func (g *gate) moved() bool {
 	now := g.now()
 	was := g.last
 	g.last = now
+	return was != now
+}
+
+func (c *compared) rosterMoved() bool {
+	if c.roster == nil {
+		return false
+	}
+	now := c.roster()
+	was := c.lastRoster
+	c.lastRoster = now
 	return was != now
 }
 
@@ -113,12 +128,16 @@ func (c *compared) Follow(families modapi.FamilyMask) {
 		if c.listen != nil {
 			c.stop = c.listen()
 		}
+		c.rosterMoved()
 	}
 	added, dropped := families&^c.followed, c.followed&^families
 	c.followed = families
 	for i := range c.gates {
-		if c.gates[i].families&added != 0 {
-			c.gates[i].moved()
+		if g := &c.gates[i]; g.families&added != 0 {
+			g.moved()
+			if g.rows != nil {
+				g.rows()
+			}
 		}
 	}
 	if dropped != 0 {
@@ -166,12 +185,21 @@ func (c *compared) Refresh(families modapi.FamilyMask) {
 	}
 	due = (due | families&^gated) & c.followed
 	c.compareTouched(gated & c.followed)
-	if due == 0 {
+	for i := range c.gates {
+		if g := &c.gates[i]; g.rows != nil && g.families&c.followed != 0 {
+			for _, id := range g.rows() {
+				c.compare(id, g.families&c.followed)
+			}
+		}
+	}
+	if moved := c.rosterMoved(); due == 0 && !moved {
 		return
 	}
 	ids := c.ids()
 	for _, id := range ids {
-		c.compare(id, due)
+		if due != 0 || c.kept[id] == nil {
+			c.compare(id, due)
+		}
 	}
 	if len(c.kept) == len(ids) {
 		return
@@ -253,14 +281,18 @@ func (r *comparedRows) Next(after uint64) (uint64, bool) {
 	if r.ids == nil {
 		r.ids = r.c.ids()
 	}
-	i, found := slices.BinarySearch(r.ids, after)
+	return nextID(r.ids, after)
+}
+
+func nextID(ids []uint64, after uint64) (uint64, bool) {
+	i, found := slices.BinarySearch(ids, after)
 	if found {
 		i++
 	}
-	if i == len(r.ids) {
+	if i == len(ids) {
 		return 0, false
 	}
-	return r.ids[i], true
+	return ids[i], true
 }
 
 func (r *comparedRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMask {

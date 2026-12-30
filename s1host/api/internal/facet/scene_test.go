@@ -47,10 +47,10 @@ func onTheOldCore(t *testing.T, name string) string {
 // which scene/old/run.sh wrote. The values of each step must be the same, and
 // so must the families that came, except where the old core started over and
 // sent every row. differences are lines of the old core and what the
-// new one says instead; each must have a reason in its comment.
+// new one says instead, "" for nothing; each must have a reason in its comment.
 func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differences [][2]string) {
 	t.Helper()
-	was, now := steps(onTheOldCore(t, name)), steps(onTheNewCore(t, name, groups))
+	was, now := steps(withoutDropped(onTheOldCore(t, name))), steps(onTheNewCore(t, name, groups))
 	used := make([]bool, len(differences))
 	if len(was) != len(now) || len(now) < 10 {
 		t.Fatalf("%d steps, the old core has %d", len(now), len(was))
@@ -70,7 +70,12 @@ func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differenc
 		}
 		a, b := slices.DeleteFunc(was[i], skip), slices.DeleteFunc(now[i], skip)
 		for k, d := range differences {
-			if j := slices.Index(a, d[0]); j >= 0 && slices.Contains(b, d[1]) {
+			j := slices.Index(a, d[0])
+			switch {
+			case j < 0:
+			case d[1] == "":
+				a, used[k] = slices.Delete(a, j, j+1), true
+			case slices.Contains(b, d[1]):
 				a[j], used[k] = d[1], true
 			}
 		}
@@ -90,6 +95,16 @@ func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differenc
 			t.Errorf("no step differs in %q", d[0])
 		}
 	}
+}
+
+// withoutDropped takes the items and trees that only the old core has out of
+// its lists.
+func withoutDropped(text string) string {
+	for _, name := range slices.Concat(scene.Dropped, []string{"oak_tree", "cocoa_tree"}) {
+		name = `"` + name + `"`
+		text = strings.NewReplacer(name+":true,", "", ","+name+":true", "", name+":false,", "", ","+name+":false", "", ","+name, "").Replace(text)
+	}
+	return text
 }
 
 func TestStockSceneAsOnTheOldCore(t *testing.T) {
