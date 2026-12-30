@@ -215,6 +215,7 @@
   3      6 X 13
   3      6 Y 8
   3      6 families 3ff gone false
+  3 answers changes of 3ff, only whole 0, not 0
  74      1 Carrier 0
  74      1 Fogged false
  74      1 Forbidden false
@@ -335,6 +336,7 @@
  74      6 X 13
  74      6 Y 8
  74      6 families 3f gone false
+ 74 answers changes of 3f, only whole 0, not 0
  82      1 AvailableToPawn 30
  82      1 CarriedCount 0
  82      1 Carrier 0
@@ -521,10 +523,12 @@
  82      6 X 13
  82      6 Y 8
  82      6 families 7f gone false
+ 82 answers changes of 7f, only whole 0, not 0
  98      1 FrameDemand []
  98      1 Frames []
  98      1 FreeStock [{"Free":1,"Material":"animal corpse"},{"Free":4,"Material":"herbal medicine"},{"Free":1,"Material":"machine pistol"},{"Free":6,"Material":"meal"},{"Free":1,"Material":"parka"},{"Free":30,"Material":"wood"}]
  98      1 families 7 gone false
+ 98 answers changes of 6, only whole 1, not 0
 == a new stack
   3      7 Carried false
   3      7 Carrier 0

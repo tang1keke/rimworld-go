@@ -5,7 +5,6 @@ package facet
 
 import (
 	"encoding/json"
-	"io"
 	"maps"
 	"os"
 	"reflect"
@@ -14,16 +13,17 @@ import (
 	"testing"
 
 	"rimworld-go/api/internal/facet/scene"
+	"rimworld-go/api/internal/observe"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/pkg/modapi"
 )
 
-func onTheNewCore(t *testing.T, play func(io.Writer, game.Content, func(*game.Game) scene.Read) error) string {
+func onTheNewCore(t *testing.T, name string, groups []observe.Group) string {
 	t.Helper()
 	var out strings.Builder
-	err := play(&out, game.Content{Items: item.Core().WithPerKindStackLimits()}, func(g *game.Game) scene.Read {
-		w := watchOver(colony{t, g, game.S1CurrentMap(g)}, stockGroups()...)
+	err := scene.Scenes[name](&out, game.Content{Items: item.Core().WithPerKindStackLimits()}, func(g *game.Game) scene.Read {
+		w := watchOver(colony{t, g, game.S1CurrentMap(g)}, groups...)
 		return func(epoch, cursor uint64, reads []modapi.FacetFamilies, budget uint32) modapi.ChangeBatch {
 			return w.e.ChangesSince(0, epoch, cursor, reads, budget)
 		}
@@ -34,16 +34,24 @@ func onTheNewCore(t *testing.T, play func(io.Writer, game.Content, func(*game.Ga
 	return out.String()
 }
 
-// TestStockSceneAsOnTheOldCore plays the scene that testdata/stock_old.txt
-// tells of the old core (scene/old/run.sh). The values of each step must be the
-// same, and so must the families that came, except where one of the two cores
-// started over and sent every row.
-func TestStockSceneAsOnTheOldCore(t *testing.T) {
-	old, err := os.ReadFile("testdata/stock_old.txt")
+func onTheOldCore(t *testing.T, name string) string {
+	t.Helper()
+	old, err := os.ReadFile("testdata/" + name + "_old.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	was, now := steps(string(old)), steps(onTheNewCore(t, scene.Stock))
+	return string(old)
+}
+
+// asOnTheOldCore plays a scene and compares it with testdata/<name>_old.txt,
+// which scene/old/run.sh wrote. The values of each step must be the same, and
+// so must the families that came, except where one of the two cores started
+// over and sent every row. differences are lines of the old core and what the
+// new one says instead; each must have a reason in its comment.
+func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differences [][2]string) {
+	t.Helper()
+	was, now := steps(onTheOldCore(t, name)), steps(onTheNewCore(t, name, groups))
+	used := make([]bool, len(differences))
 	if len(was) != len(now) || len(now) < 10 {
 		t.Fatalf("%d steps, the old core has %d", len(now), len(was))
 	}
@@ -58,9 +66,9 @@ func TestStockSceneAsOnTheOldCore(t *testing.T) {
 			return len(l) > 3 && strings.Contains(over, l[:3]) && (strings.Contains(l, " families ") || strings.HasSuffix(l, " starts over"))
 		}
 		a, b := slices.DeleteFunc(was[i], skip), slices.DeleteFunc(now[i], skip)
-		for _, d := range knownDifferences {
+		for k, d := range differences {
 			if j := slices.Index(a, d[0]); j >= 0 && slices.Contains(b, d[1]) {
-				a[j] = d[1]
+				a[j], used[k] = d[1], true
 			}
 		}
 		for _, l := range a {
@@ -74,12 +82,18 @@ func TestStockSceneAsOnTheOldCore(t *testing.T) {
 			}
 		}
 	}
+	for k, d := range differences {
+		if !used[k] {
+			t.Errorf("no step differs in %q", d[0])
+		}
+	}
 }
 
-// knownDifferences are lines of the old core and what the new one says instead.
-var knownDifferences = [][2]string{
-	// The old core had no published limit for a meal and fell back to 1000.
-	{" 82      2 StackLimit 1000", " 82      2 StackLimit 10"},
+func TestStockSceneAsOnTheOldCore(t *testing.T) {
+	asOnTheOldCore(t, "stock", stockGroups(), [][2]string{
+		// The old core had no published limit for a meal and fell back to 1000.
+		{" 82      2 StackLimit 1000", " 82      2 StackLimit 10"},
+	})
 }
 
 func steps(text string) (out [][]string) {
@@ -92,11 +106,7 @@ func steps(text string) (out [][]string) {
 // TestKindsAsOnTheOldCore compares what both cores say of every kind of item, in
 // the open and in two kinds of storage, and of the site of every building.
 func TestKindsAsOnTheOldCore(t *testing.T) {
-	old, err := os.ReadFile("testdata/kinds_old.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
-	was, now := rowsOf(string(old)), rowsOf(onTheNewCore(t, scene.Kinds))
+	was, now := rowsOf(onTheOldCore(t, "kinds")), rowsOf(onTheNewCore(t, "kinds", stockGroups()))
 	if len(was) < 1000 {
 		t.Fatalf("only %d rows", len(was))
 	}

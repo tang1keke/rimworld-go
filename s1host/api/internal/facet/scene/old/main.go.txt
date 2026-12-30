@@ -14,9 +14,10 @@ import (
 )
 
 func main() {
-	play := scene.Stock
-	if len(os.Args) > 1 && os.Args[1] == "kinds" {
-		play = scene.Kinds
+	play := scene.Scenes[os.Args[1]]
+	if play == nil {
+		fmt.Fprintln(os.Stderr, "no scene", os.Args[1])
+		os.Exit(2)
 	}
 	err := play(os.Stdout, game.Content{}, func(g *game.Game) scene.Read {
 		return func(epoch, cursor uint64, reads []modapi.FacetFamilies, budget uint32) modapi.ChangeBatch {

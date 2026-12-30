@@ -384,7 +384,7 @@ func TestARevealShowsItsStacks(t *testing.T) {
 		t.Fatal("nobody opened the cave")
 	}
 	for _, s := range []*scope{items, source, stock} {
-		w.announced("a reveal", s.next(128))
+		w.announced("a reveal", nil, s.next(128))
 		s.agree("a reveal")
 	}
 	if items.rows[uint64(id)] == nil {
@@ -399,7 +399,7 @@ func TestABodyKnowsWhoseItWas(t *testing.T) {
 	w.g.Injure(who, 2*health.MaxHP)
 	w.g.Step(1)
 	rows := corpse.next(8)
-	w.announced("a death", rows)
+	w.announced("a death", nil, rows)
 	if !slices.ContainsFunc(rows, func(r modapi.ChangeRow) bool {
 		f := fieldsOf(t, r)
 		return f["CorpsePawn"] == uint64(who) && f["CorpseColonist"] == true

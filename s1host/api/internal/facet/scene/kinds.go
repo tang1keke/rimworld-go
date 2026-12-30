@@ -20,6 +20,8 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
+func init() { Scenes["kinds"] = Kinds }
+
 // Dropped are the items that only the old core has. They are left out, so that
 // all others lie in the same places.
 var Dropped = []string{"ambrosia", "chocolate", "devilstrand", "dye", "psychoid leaves"}

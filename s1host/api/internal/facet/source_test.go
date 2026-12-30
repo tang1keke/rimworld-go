@@ -75,7 +75,12 @@ type scope struct {
 
 func (w *watched) scope(facet modapi.FacetID, families modapi.FamilyMask) *scope {
 	w.Helper()
-	s := &scope{w: w, read: modapi.FacetFamilies{Facet: facet, Families: families}, rows: map[uint64]map[string]cbor.RawMessage{}}
+	return w.lane(modapi.FacetFamilies{Facet: facet, Families: families})
+}
+
+func (w *watched) lane(read modapi.FacetFamilies) *scope {
+	w.Helper()
+	s := &scope{w: w, read: read, rows: map[uint64]map[string]cbor.RawMessage{}}
 	s.next(128)
 	return s
 }
@@ -165,22 +170,14 @@ func (s *scope) agree(when string) {
 }
 
 // announced checks that every notified family in rows was told before.
-func (w *watched) announced(when string, rows []modapi.ChangeRow) {
+func (w *watched) announced(when string, selector []byte, rows []modapi.ChangeRow) {
 	w.Helper()
 	for _, r := range rows {
 		told := w.told[toldKey{r.Facet, r.ID}] | w.told[toldKey{r.Facet, 0}]
-		if missed := r.Families & modapi.ObservationNotificationFamilies(r.Facet, nil) &^ told; missed != 0 {
+		if missed := r.Families & modapi.ObservationNotificationFamilies(r.Facet, selector) &^ told; missed != 0 {
 			w.Fatalf("%s: facet %d row %d changed families %b that nobody was told of", when, r.Facet, r.ID, missed)
 		}
 	}
-}
-
-// deltaMask is every family of a facet whose changes the old journal had too.
-func deltaMask(facet modapi.FacetID) modapi.FamilyMask {
-	if facet == modapi.ObservationFacetMaterialFacts {
-		return nativeObsFacilityFrameDemand | nativeObsFacilityFrameMaterial
-	}
-	return modapi.ObservationFamilyMask(facet)
 }
 
 func landed(t *testing.T, seed uint64) colony {
@@ -191,8 +188,9 @@ func landed(t *testing.T, seed uint64) colony {
 // followRandomTicks is the shared test of a facet group: over many random
 // ticks the rows built from changes stay those of a read from the start, every
 // notified family is announced by the end of its tick, and reading changes
-// nothing.
-func followRandomTicks(t *testing.T, groups func() []observe.Group, facets ...modapi.FacetID) {
+// nothing. A lane reads only families whose changes reach the log. also, if
+// given, does what the group needs and no common command or event does.
+func followRandomTicks(t *testing.T, groups func() []observe.Group, also func(*game.Game, *randx.Rand), lanes ...modapi.FacetFamilies) {
 	for name, start := range map[string]func(t *testing.T) colony{
 		"landed": func(t *testing.T) colony { return landed(t, 11) },
 		"legacy": func(t *testing.T) colony {
@@ -206,8 +204,8 @@ func followRandomTicks(t *testing.T, groups func() []observe.Group, facets ...mo
 		t.Run(name, func(t *testing.T) {
 			w, plain := watchOver(start(t), groups()...), start(t)
 			var scopes []*scope
-			for _, f := range facets {
-				scopes = append(scopes, w.scope(f, deltaMask(f)))
+			for _, l := range lanes {
+				scopes = append(scopes, w.lane(l))
 			}
 			r, same := randx.New(77), randx.New(77)
 			changes := map[string]int{}
@@ -224,17 +222,20 @@ func followRandomTicks(t *testing.T, groups func() []observe.Group, facets ...mo
 					if c.r.IntN(5) == 0 {
 						scene.AnyEvent(c.g, c.r)
 					}
+					if also != nil {
+						also(c.g, c.r)
+					}
 					c.g.Step(n)
 				}
 				tick += n
 				when, budget := fmt.Sprint("tick ", tick), uint32(1+tick%128)
-				for _, s := range scopes {
-					if tick%7 == 0 && s.read.Facet != facets[0] {
+				for i, s := range scopes {
+					if tick%7 == 0 && i != 0 {
 						continue // a lane that is not due
 					}
 					rows := s.next(budget)
 					if s.at.From != 0 {
-						w.announced(when, rows)
+						w.announced(when, s.read.Selector, rows)
 					}
 					for _, row := range rows {
 						for _, f := range modapi.ObservationFamilies(row.Facet) {
@@ -264,9 +265,14 @@ func followRandomTicks(t *testing.T, groups func() []observe.Group, facets ...mo
 	}
 }
 
-func stockGroups() []observe.Group { return []observe.Group{Stock(), Material()} }
+// stockLanes read all of the stock facets but the free stock, which has no log.
+var stockLanes = []modapi.FacetFamilies{
+	{Facet: modapi.ObservationFacetItems, Families: modapi.ObservationFamilyMask(modapi.ObservationFacetItems)},
+	{Facet: modapi.ObservationFacetStockSource, Families: modapi.ObservationFamilyMask(modapi.ObservationFacetStockSource)},
+	{Facet: modapi.ObservationFacetMapStock, Families: modapi.ObservationFamilyMask(modapi.ObservationFacetMapStock)},
+	{Facet: modapi.ObservationFacetMaterialFacts, Families: materialWants},
+}
 
 func TestStockFollowsRandomTicks(t *testing.T) {
-	followRandomTicks(t, stockGroups, modapi.ObservationFacetItems, modapi.ObservationFacetStockSource,
-		modapi.ObservationFacetMapStock, modapi.ObservationFacetMaterialFacts)
+	followRandomTicks(t, stockGroups, nil, stockLanes...)
 }

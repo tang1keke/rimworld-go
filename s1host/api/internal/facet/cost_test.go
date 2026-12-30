@@ -30,8 +30,8 @@ func BenchmarkStockTick(b *testing.B) {
 				t := &testing.T{}
 				w = watchOver(colony{t, g, m}, stockGroups()...)
 				if mode != "nothing followed" {
-					for _, f := range []modapi.FacetID{modapi.ObservationFacetItems, modapi.ObservationFacetStockSource, modapi.ObservationFacetMapStock, modapi.ObservationFacetMaterialFacts} {
-						scopes = append(scopes, w.scope(f, deltaMask(f)))
+					for _, l := range stockLanes {
+						scopes = append(scopes, w.lane(l))
 					}
 				}
 			}

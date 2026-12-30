@@ -5,7 +5,6 @@ package facet
 
 import (
 	"cmp"
-	"reflect"
 	"slices"
 
 	"rimworld-go/api/internal/haulread"
@@ -30,6 +29,8 @@ const (
 )
 
 var stockIDs = [stockFacets]modapi.FacetID{modapi.ObservationFacetItems, modapi.ObservationFacetStockSource, modapi.ObservationFacetMapStock}
+
+func stockGroups() []observe.Group { return []observe.Group{Stock(), Material()} }
 
 // Stock is facets 3, 74 and 82.
 func Stock() observe.Group {
@@ -593,60 +594,33 @@ func (s *stock) compareHome(announced bool) {
 // Material is facet 98: one row with the free stock and the wants of frames.
 func Material() observe.Group {
 	return observe.Group{Facets: []modapi.FacetID{modapi.ObservationFacetMaterialFacts}, Open: func(at observe.Site, logs []*observe.Log) []observe.Source {
-		return []observe.Source{&material{at: at, log: logs[0]}}
+		looks := 0
+		return []observe.Source{&material{compared{
+			facet: modapi.ObservationFacetMaterialFacts, log: logs[0],
+			ids: func() []uint64 { return []uint64{1} },
+			read: func(_ uint64, families modapi.FamilyMask) (map[string]any, bool) {
+				return observationFacilityMaterialFields(at.G, at.M, families)
+			},
+			// The shares under way to a frame have no version of their own, so it
+			// moves at every look while there are frames.
+			gates: []gate{{families: materialWants, now: func() any {
+				if len(game.S1MapFrameIDs(at.M)) == 0 {
+					return 0
+				}
+				looks++
+				return looks
+			}}},
+		}}}
 	}}
 }
 
-// material compares its values at the read: the shares under way to a frame
-// have no version of their own.
-type material struct {
-	at    observe.Site
-	log   *observe.Log
-	last  map[string]any
-	empty bool
-}
+var materialWants = nativeObsFacilityFrameDemand | nativeObsFacilityFrameMaterial
 
-const materialRow uint64 = 1
+type material struct{ compared }
 
 func (m *material) Scope(selector []byte, _ modapi.FamilyMask) observe.Scope {
 	if len(selector) != 0 {
 		return observe.Scope{}
 	}
-	delta := nativeObsFacilityFrameDemand | nativeObsFacilityFrameMaterial
-	return observe.Scope{Full: delta | nativeObsFacilityMaterialStock, Delta: delta, Rows: materialRows{m.at}}
-}
-
-func (m *material) Follow(families modapi.FamilyMask) {
-	m.last, m.empty = nil, false
-	if families != 0 {
-		m.last, _ = observationFacilityMaterialFields(m.at.G, m.at.M, families)
-		m.empty = len(game.S1MapFrameIDs(m.at.M)) == 0
-	}
-}
-
-func (m *material) Refresh(families modapi.FamilyMask) {
-	empty := len(game.S1MapFrameIDs(m.at.M)) == 0
-	if empty && m.empty {
-		return
-	}
-	now, _ := observationFacilityMaterialFields(m.at.G, m.at.M, families)
-	var changed modapi.FamilyMask
-	for path, v := range now {
-		if !reflect.DeepEqual(v, m.last[path]) {
-			changed |= nativeObservationFamily(modapi.ObservationFacetMaterialFacts, path)
-			m.last[path] = v
-		}
-	}
-	m.empty = empty
-	m.log.Mark(materialRow, changed)
-}
-
-type materialRows struct{ at observe.Site }
-
-func (materialRows) Next(after uint64) (uint64, bool) { return materialRow, after < materialRow }
-
-func (materialRows) Families(_ uint64, asked modapi.FamilyMask) modapi.FamilyMask { return asked }
-
-func (r materialRows) Read(_ uint64, families modapi.FamilyMask) (map[string]any, bool) {
-	return observationFacilityMaterialFields(r.at.G, r.at.M, families)
+	return observe.Scope{Full: materialWants | nativeObsFacilityMaterialStock, Delta: materialWants, Rows: m.rows()}
 }

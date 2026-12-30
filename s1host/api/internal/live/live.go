@@ -16,6 +16,6 @@ import (
 // Of is the observation engine and the fact queue of g. A game has one pair.
 func Of(g *game.Game) (*observe.Engine, *facts.Hub) {
 	w, queue := watch.Of(g), &event.Queue{}
-	engine := observe.New(w, queue, facet.Stock(), facet.Material())
+	engine := observe.New(w, queue, facet.Groups()...)
 	return engine, facts.New(w, queue, engine)
 }

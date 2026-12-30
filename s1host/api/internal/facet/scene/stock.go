@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Arthur Rodrigues Xavier da Silva
 
-// Package scene plays a small story and writes down the observation rows after
-// each step. The same file is compiled into the old core (old/run.sh), so both
-// tell what they see of the same commands.
 package scene
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
-	"reflect"
-	"slices"
-
-	"github.com/fxamacker/cbor/v2"
 
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/building/construction"
@@ -23,43 +15,15 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
-// Read is ChangesSince of the home map.
-type Read func(epoch, cursor uint64, reads []modapi.FacetFamilies, budget uint32) modapi.ChangeBatch
+func init() { Scenes["stock"] = Stock }
 
-// Stock plays the scene of facets 3, 74, 82 and 98. content is what the
-// product plays with, attach gives the way to read g once the ground is ready.
+// Stock plays the scene of facets 3, 74, 82 and 98.
 func Stock(out io.Writer, content game.Content, attach func(g *game.Game) Read) error {
 	g := game.New(game.Config{Seed: 7, Width: 40, Height: 30, Content: content})
 	g.ClearPlants(0, 0, 39, 29)
-	read := attach(g)
-	facets := []modapi.FacetID{modapi.ObservationFacetItems, modapi.ObservationFacetStockSource, modapi.ObservationFacetMapStock, modapi.ObservationFacetMaterialFacts}
-	at := make([]modapi.ChangeBatch, len(facets))
-	known := make(map[string]map[string]any)
-	var failed error
-	look := func(what string) {
-		fmt.Fprintf(out, "== %s\n", what)
-		for i, f := range facets {
-			lines, err := changes(f, &at[i], known, read)
-			if err != nil && failed == nil {
-				failed = fmt.Errorf("%s: %w", what, err)
-			}
-			for _, l := range lines {
-				fmt.Fprintln(out, l)
-			}
-		}
-	}
-	do := func(what string, c command.Command) {
-		g.Enqueue(c)
-		g.ApplyPending()
-		look(what)
-	}
-	add := func(k item.Kind, qty, x, y int) uint64 {
-		id, err := g.SpawnStack(k, qty, x, y)
-		if err != nil && failed == nil {
-			failed = err
-		}
-		return uint64(id)
-	}
+	s := tell(out, g, attach(g), Whole(modapi.ObservationFacetItems), Whole(modapi.ObservationFacetStockSource),
+		Whole(modapi.ObservationFacetMapStock), Whole(modapi.ObservationFacetMaterialFacts))
+	look, do, add := s.look, s.do, s.add
 
 	wood := add(item.Wood, 30, 8, 8)
 	add(item.Meal, 6, 9, 8)
@@ -101,71 +65,8 @@ func Stock(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 	}
 	g.Injure(entity.EntityID(who), 1000)
 	look("a death")
-	if failed == nil {
-		failed = hauling(g, look, add(item.Steel, 12, 25, 20), 25, 20)
+	if s.failed == nil {
+		s.failed = hauling(g, look, add(item.Steel, 12, 25, 20), 25, 20)
 	}
-	return failed
+	return s.failed
 }
-
-// changes reads facet f to its end and tells, sorted, which families of which
-// row came and which values differ from the ones known. A read that starts over
-// sends every row: then only the values are told.
-func changes(f modapi.FacetID, at *modapi.ChangeBatch, known map[string]map[string]any, read Read) (lines []string, err error) {
-	reads := []modapi.FacetFamilies{{Facet: f, Families: modapi.ObservationFamilyMask(f)}}
-	first := at.To == 0
-	over := false
-	for {
-		*at = read(at.Epoch, at.To, reads, 16)
-		if at.Epoch == 0 || at.Unknown[0] != 0 {
-			return lines, fmt.Errorf("facet %d: epoch %d, unknown %v", f, at.Epoch, at.Unknown)
-		}
-		if at.From == 0 && !first {
-			over = true
-		}
-		for _, r := range at.Rows {
-			row := fmt.Sprintf("%3d %6d", f, r.ID)
-			if !over {
-				lines = append(lines, fmt.Sprintf("%s families %x gone %v", row, r.Families, r.Tombstone))
-			}
-			if r.Tombstone {
-				delete(known, row)
-				continue
-			}
-			var now map[string]any
-			if err := decoder.Unmarshal(r.Fields, &now); err != nil {
-				return lines, err
-			}
-			if known[row] == nil {
-				known[row] = make(map[string]any)
-			}
-			for path, v := range now {
-				if was, ok := known[row][path]; ok && reflect.DeepEqual(was, v) {
-					continue
-				}
-				known[row][path] = v
-				text, err := json.Marshal(v)
-				if err != nil {
-					return lines, err
-				}
-				lines = append(lines, fmt.Sprintf("%s %s %s", row, path, text))
-			}
-		}
-		if !at.More {
-			break
-		}
-	}
-	if over {
-		lines = append(lines, fmt.Sprintf("%3d starts over", f))
-	}
-	slices.Sort(lines) // the order of one step is not compared
-	return lines, nil
-}
-
-var decoder = func() cbor.DecMode {
-	opts := cbor.DecOptions{DefaultMapType: reflect.TypeFor[map[string]any]()}
-	mode, err := opts.DecMode()
-	if err != nil {
-		panic(err)
-	}
-	return mode
-}()
