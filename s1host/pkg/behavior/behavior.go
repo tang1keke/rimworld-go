@@ -1107,7 +1107,7 @@ func capabilitiesOf(k command.Kind) []Capability {
 		return []Capability{ManagePots}
 	case command.DesignateSmooth, command.CancelFrame, command.DesignateRoof, command.DesignateRemoveRoof,
 		command.DesignateClearRoofArea, command.DesignateClearNoRoofArea, command.SetThermostat,
-		command.SetDoorHoldOpen, command.SetPowerWanted, command.ReconnectPower, command.DesignateCancel, command.DesignateClaim:
+		command.SetDoorHoldOpen, command.SetPowerWanted, command.SetAutoRefuel, command.ReconnectPower, command.DesignateCancel, command.DesignateClaim:
 		return []Capability{ManageBuilding}
 	case command.SetResearch:
 		return []Capability{ManageResearch}
