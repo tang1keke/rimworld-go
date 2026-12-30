@@ -29,6 +29,7 @@ type Runner struct {
 	commandLog
 	g                 *game.Game
 	orders            orderSources
+	edits             sentEdits
 	src               Sources
 	registry          *behavior.Registry
 	modules           *moduleRegistry

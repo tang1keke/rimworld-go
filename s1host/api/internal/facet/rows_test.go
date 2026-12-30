@@ -97,6 +97,33 @@ func TestComparedRowsTellWhatChanged(t *testing.T) {
 	}
 }
 
+// A gate that names rows compares with what it saw last. While nobody follows
+// its family it sees nothing, so it has to look again when somebody comes.
+func TestRowGateLooksAgainForANewReader(t *testing.T) {
+	w, f := toy(t)
+	f.set(3, 1, 10, false)
+	s := w.scope(modapi.ObservationFacetFireCells, fireAll)
+	last := false
+	f.gates[1] = gate{families: nativeObsFireHome, rows: func() []uint64 {
+		if home := f.fires[3][fireHome].(bool); home != last {
+			last = home
+			return []uint64{3}
+		}
+		return nil
+	}}
+	f.set(3, 1, 10, true)
+	s.expect("a named row", wantRow{3, nativeObsFireHome, false})
+
+	f.Follow(nativeObsFirePosition)
+	f.set(3, 1, 10, false)
+	f.Follow(fireAll)
+	f.set(3, 1, 10, true)
+	f.Refresh(nativeObsFireHome)
+	if f.kept[3][fireHome] != true {
+		t.Fatal("the row went back to its old value unseen")
+	}
+}
+
 func TestComparedRowsAreForgottenWithTheirLastReader(t *testing.T) {
 	w, f := toy(t)
 	f.set(3, 1, 10, false)
