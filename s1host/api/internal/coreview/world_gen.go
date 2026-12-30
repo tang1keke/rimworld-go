@@ -9,15 +9,10 @@ import (
 	"cmp"
 	"slices"
 
-	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/factionview"
 	"rimworld-go/internal/application/game/maps"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/economy/item"
-	"rimworld-go/internal/domain/economy/trade"
-	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/pawngen"
-	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
 	"rimworld-go/pkg/behavior"
 )
@@ -83,9 +78,6 @@ func BehaviorCaravanState(state caravan.State) string {
 	}
 }
 
-// factionView is one faction row (game/factionview).
-func FactionView(f faction.Faction) game.FactionView { return factionview.Of(f) }
-
 // bioName is what a bio is called on the map: the nickname, else the
 // first name.
 func BioName(p pawngen.Pawn) string {
@@ -104,53 +96,6 @@ func TradeCountViews(b item.Book, counts map[item.Kind]int) []behavior.TradeCoun
 	return out
 }
 
-func TradeStockView(b item.Book, stock trade.Stock) behavior.TradeStockView {
-	def := trade.DefOf(stock.Kind)
-	v := behavior.TradeStockView{Kind: def.Key, Silver: stock.Silver}
-	for _, line := range stock.Lines {
-		lineView := behavior.TradeStockLineView{
-			Kind: b.Name(line.Kind), KindID: uint8(line.Kind), Name: line.Goods().Name(b),
-			Category: b.Category(line.Kind), Building: BuildingKey(line.Building), BuildingID: line.Building,
-			Qty: line.Qty, OrdinaryQty: line.OrdinaryQty(), UnitValue: line.Goods().Value(b),
-		}
-		if lineView.OrdinaryQty > 0 {
-			lineView.Apparel = TradeApparelView(b, item.Stack{Kind: line.Kind, Building: line.Building, Stuff: trade.CrateStuff(line.Building), Qty: 1})
-		}
-		for _, lot := range line.Lots {
-			stack := lot.Stack
-			lineView.Lots = append(lineView.Lots, behavior.TradeStockLotView{
-				ID: lot.ID, Kind: b.Name(stack.Kind), KindID: uint8(stack.Kind), Building: BuildingKey(stack.Building), BuildingID: stack.Building,
-				Qty: stack.Qty, UnitValue: b.StackValue(stack),
-				Stuff: ItemKey(b, stack.Stuff), Quality: int(stack.Quality), Wear: stack.Wear,
-				Apparel: TradeApparelView(b, stack),
-			})
-		}
-		v.Lines = append(v.Lines, lineView)
-	}
-	return v
-}
-
-func TradeApparelView(b item.Book, stack item.Stack) *behavior.TradeApparelView {
-	if !stack.Kind.IsApparel() {
-		return nil
-	}
-	hp := stack.MaxHP()
-	cold, heat := item.Insulation(stack.Kind, stack.StuffOfStack(), stack.Quality)
-	c := behavior.ItemCondition{HP: stack.HP(), MaxHP: hp, Tainted: stack.Tainted()}
-	if l, ok := stack.QualityLevel(); ok {
-		c.Quality = l.String()
-	}
-	if m := stack.StuffOfStack(); m != 0 && item.MadeFrom(stack.Kind) != 0 {
-		c.Stuff = b.Name(m)
-	}
-	c.Ratty = c.HP*100 <= item.RattyPct*hp
-	c.Tattered = c.HP*100 < item.TatteredPct*hp
-	return &behavior.TradeApparelView{
-		Profile:   behavior.ApparelProfile{Slot: stack.Kind.Slot().String(), Cold: cold, Heat: heat, MaxHP: hp},
-		Condition: c,
-	}
-}
-
 func BuildingKey(raw uint8) string {
 	if raw == 0 {
 		return ""
@@ -163,12 +108,4 @@ func ItemKey(b item.Book, kind item.Kind) string {
 		return ""
 	}
 	return b.Name(kind)
-}
-
-func MemberIDs(ids []entity.EntityID) []uint64 {
-	out := make([]uint64, len(ids))
-	for i, id := range ids {
-		out[i] = uint64(id)
-	}
-	return out
 }

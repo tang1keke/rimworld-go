@@ -238,7 +238,11 @@ func (h *Runner) applyOwner(c behavior.Command) string {
 	}
 	h.applying, h.ordered = true, ""
 	defer func() { h.applying = false; h.orders.end() }()
-	return cmp.Or(game.S1Apply(h.g, coreCommand(c)), h.ordered)
+	m := game.S1CurrentMap(h.g)
+	had := len(game.S1MapConfigEdits(m))
+	reason := cmp.Or(game.S1Apply(h.g, coreCommand(c)), h.ordered)
+	h.edits.note(game.MapID(game.S1MapId(m)), game.S1MapConfigEdits(m), had, c)
+	return reason
 }
 
 // unsupported is ReasonUnsupported for what the plan leaves to later slices:

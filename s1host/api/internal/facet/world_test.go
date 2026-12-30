@@ -775,10 +775,11 @@ func TestWorldQuestOfferLetterFoundAndIgnoresFailure(t *testing.T) {
 		t.Fatalf("unexpected site map projection: %+v", sm)
 	}
 
-	// Trade session family stays unknown until slice 22.
-	wantSession := nativeObservationFamily(modapi.ObservationFacetTradeState, "Trade")
-	if got := Unknown(modapi.ObservationFacetTradeState); wantSession == 0 || got != wantSession {
-		t.Fatalf("unknown trade state mask %b, want %b", got, wantSession)
+	// All but the goods and the radio stays unknown until slice 22.
+	want := modapi.ObservationFamilyMask(modapi.ObservationFacetTradeState) &^
+		(nativeObservationFamily(modapi.ObservationFacetTradeState, "Inventory") | nativeObservationFamily(modapi.ObservationFacetTradeState, "Comms"))
+	if got := Unknown(modapi.ObservationFacetTradeState); got != want {
+		t.Fatalf("unknown trade state mask %b, want %b", got, want)
 	}
 }
 
