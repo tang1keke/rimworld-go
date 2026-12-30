@@ -15,7 +15,6 @@ import (
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/needs"
-	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/component"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
@@ -82,10 +81,6 @@ type World struct {
 
 	maps           []*Map
 	opened, closed []func(*Map)
-
-	inCommands bool
-	queued     map[entity.EntityID]bool
-	beforeCmds map[entity.EntityID]command.Command
 }
 
 // Of watches g. Every game has its own.
@@ -155,110 +150,6 @@ func (w *World) Map(id uint32) *Map {
 
 // Maps are the open maps in the core's order.
 func (w *World) Maps() []*Map { return w.maps }
-
-// BeginCommands marks the start of a command phase. Any order that starts
-// before EndCommands was given now (forced), not popped from the queue.
-func (w *World) BeginCommands() {
-	if w == nil {
-		return
-	}
-	w.PruneQueuedOrders()
-	w.inCommands = true
-	if len(w.queued) == 0 {
-		return
-	}
-	if w.beforeCmds == nil {
-		w.beforeCmds = make(map[entity.EntityID]command.Command, len(w.queued))
-	} else {
-		clear(w.beforeCmds)
-	}
-	for id := range w.queued {
-		if c, ok := w.followedOrder(id); ok {
-			w.beforeCmds[id] = c
-		}
-	}
-}
-
-// EndCommands marks the end of a command phase and clears queued marks for any
-// pawn whose tracked order ended or was replaced by a plain command.
-func (w *World) EndCommands() {
-	if w == nil {
-		return
-	}
-	w.inCommands = false
-	for id, prev := range w.beforeCmds {
-		if cur, ok := w.followedOrder(id); !ok || cur != prev {
-			delete(w.queued, id)
-		}
-	}
-	clear(w.beforeCmds)
-}
-
-// Ordered records whether an order that just started for id came from a
-// command given now (forced) or from the pawn's order queue (queued).
-func (w *World) Ordered(id entity.EntityID, why string) {
-	if w == nil || why != "" {
-		return
-	}
-	if w.inCommands {
-		delete(w.queued, id)
-		return
-	}
-	if w.queued == nil {
-		w.queued = make(map[entity.EntityID]bool)
-	}
-	w.queued[id] = true
-}
-
-// ClearQueuedOrder drops the queued mark for id (e.g. when a direct command
-// replaces a queued order without going through Ordered).
-func (w *World) ClearQueuedOrder(id entity.EntityID) {
-	if w != nil {
-		delete(w.queued, id)
-	}
-}
-
-// PruneQueuedOrders drops marks for pawns the core no longer tracks an order for.
-func (w *World) PruneQueuedOrders() {
-	if w == nil {
-		return
-	}
-	for id := range w.queued {
-		if _, ok := w.followedOrder(id); !ok {
-			delete(w.queued, id)
-		}
-	}
-}
-
-// QueuedOrder reports whether pawn id's currently tracked order started from
-// the order queue.
-func (w *World) QueuedOrder(id entity.EntityID) bool {
-	if w == nil || !w.queued[id] {
-		return false
-	}
-	if _, ok := w.followedOrder(id); !ok {
-		delete(w.queued, id)
-		return false
-	}
-	return true
-}
-
-func (w *World) followedOrder(id entity.EntityID) (command.Command, bool) {
-	if w == nil || w.G == nil {
-		return command.Command{}, false
-	}
-	if cur := game.S1CurrentMap(w.G); cur != nil {
-		if c, ok := game.S1FollowedOrder(cur, id); ok {
-			return c, true
-		}
-	}
-	for _, m := range game.S1Maps(w.G) {
-		if c, ok := game.S1FollowedOrder(m, id); ok {
-			return c, true
-		}
-	}
-	return command.Command{}, false
-}
 
 // On runs fn with m as the game's current map.
 func (m *Map) On(fn func()) {

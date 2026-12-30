@@ -10,7 +10,6 @@ import (
 
 	"rimworld-go/api/internal/facet"
 	"rimworld-go/api/internal/scripting"
-	"rimworld-go/api/internal/watch"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -84,7 +83,7 @@ func fingerprint(t *testing.T, h *Runner) string {
 func listenedGame(t *testing.T, cfg game.Config, sink scripting.Host) (*game.Game, *Runner) {
 	t.Helper()
 	g := game.New(cfg)
-	h := &Runner{g: g, world: watch.Of(g), registry: behavior.NewRegistry(), modules: &moduleRegistry{}, host: sink, HomeReaches: facet.HomeReaches{}}
+	h := &Runner{g: g, registry: behavior.NewRegistry(), modules: &moduleRegistry{}, host: sink, HomeReaches: facet.HomeReaches{}}
 	h.commandLog, _ = restoreCommands(nil)
 	var err error
 	if h.schedule, err = h.newSchedule(); err != nil {
