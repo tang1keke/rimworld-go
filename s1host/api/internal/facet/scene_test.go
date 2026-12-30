@@ -4,7 +4,11 @@
 package facet
 
 import (
+	"encoding/json"
+	"io"
+	"maps"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -15,14 +19,10 @@ import (
 	"rimworld-go/pkg/modapi"
 )
 
-// TestStockSceneAsOnTheOldCore plays the scene that testdata/stock_old.txt
-// tells of the old core (scene/old/run.sh). The values of each step must be the
-// same, and so must the families that came, except where one of the two cores
-// started over and sent every row.
-func TestStockSceneAsOnTheOldCore(t *testing.T) {
+func onTheNewCore(t *testing.T, play func(io.Writer, game.Content, func(*game.Game) scene.Read) error) string {
+	t.Helper()
 	var out strings.Builder
-	content := game.Content{Items: item.Core().WithPerKindStackLimits()}
-	err := scene.Stock(&out, content, func(g *game.Game) scene.Read {
+	err := play(&out, game.Content{Items: item.Core().WithPerKindStackLimits()}, func(g *game.Game) scene.Read {
 		w := watchOver(colony{t, g, game.S1CurrentMap(g)}, stockGroups()...)
 		return func(epoch, cursor uint64, reads []modapi.FacetFamilies, budget uint32) modapi.ChangeBatch {
 			return w.e.ChangesSince(0, epoch, cursor, reads, budget)
@@ -31,11 +31,19 @@ func TestStockSceneAsOnTheOldCore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return out.String()
+}
+
+// TestStockSceneAsOnTheOldCore plays the scene that testdata/stock_old.txt
+// tells of the old core (scene/old/run.sh). The values of each step must be the
+// same, and so must the families that came, except where one of the two cores
+// started over and sent every row.
+func TestStockSceneAsOnTheOldCore(t *testing.T) {
 	old, err := os.ReadFile("testdata/stock_old.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	was, now := steps(string(old)), steps(out.String())
+	was, now := steps(string(old)), steps(onTheNewCore(t, scene.Stock))
 	if len(was) != len(now) || len(now) < 10 {
 		t.Fatalf("%d steps, the old core has %d", len(now), len(was))
 	}
@@ -77,6 +85,86 @@ var knownDifferences = [][2]string{
 func steps(text string) (out [][]string) {
 	for _, step := range strings.Split(strings.TrimSpace(text), "== ")[1:] {
 		out = append(out, strings.Split(strings.TrimSpace(step), "\n"))
+	}
+	return out
+}
+
+// TestKindsAsOnTheOldCore compares what both cores say of every kind of item, in
+// the open and in two kinds of storage, and of the site of every building.
+func TestKindsAsOnTheOldCore(t *testing.T) {
+	old, err := os.ReadFile("testdata/kinds_old.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	was, now := rowsOf(string(old)), rowsOf(onTheNewCore(t, scene.Kinds))
+	if len(was) < 1000 {
+		t.Fatalf("only %d rows", len(was))
+	}
+	limits := 0
+	for _, row := range slices.Sorted(maps.Keys(was)) {
+		a, b := was[row], now[row]
+		if b == nil {
+			t.Errorf("%s: only the old core has it", row)
+			continue
+		}
+		delete(now, row)
+		_, name, _ := strings.Cut(row, "|")
+		name, _, _ = strings.Cut(name, " in a ")
+		if l, ok := changedLimits[name]; ok && a["StackLimit"] != nil {
+			limits++
+			if a["StackLimit"] == l[0] && b["StackLimit"] == l[1] {
+				delete(a, "StackLimit")
+				delete(b, "StackLimit")
+			}
+		}
+		if withHitPoints[name] && a["Condition"] == nil {
+			if c, _ := b["Condition"].(map[string]any); c["HP"] == c["MaxHP"] && c["HP"] != nil {
+				delete(b, "Condition")
+			}
+		}
+		if !reflect.DeepEqual(a, b) {
+			t.Errorf("%s:\n old %v\n new %v", row, a, b)
+		}
+	}
+	for row := range now {
+		t.Errorf("%s: only the new core has it", row)
+	}
+	if limits != 3*len(changedLimits) {
+		t.Errorf("%d rows with a changed limit, want three of each of %d kinds", limits, len(changedLimits))
+	}
+}
+
+// changedLimits are the most of a kind that one stack holds, in the old core and
+// in the new one. The old core falls back to 1000 for what its table leaves
+// out, the new one has a limit for every kind.
+var changedLimits = map[string][2]float64{
+	"antimatter warhead": {25, 1}, "fertile egg": {75, 10}, "wool": {100, 75}, "hay": {200, 75}, "bones": {1000, 1}, "meal": {1000, 10},
+	"industrial medicine": {1000, 25}, "numbroot tincture": {1000, 25}, "ashleaf tea": {1000, 150}, "ember oil": {1000, 150}, "spark tablet": {1000, 150},
+	"ashleaf": {1000, 75}, "beans": {1000, 75}, "brewgrain": {1000, 75}, "cloth carpet": {1000, 75}, "leather carpet": {1000, 75}, "lettuce": {1000, 75},
+	"pumpkins": {1000, 75}, "radishes": {1000, 75}, "straw carpet": {1000, 75}, "straw": {1000, 75}, "wheat": {1000, 75}, "wood carpet": {1000, 75}, "wool carpet": {1000, 75},
+}
+
+// withHitPoints are the kinds that wear out only in the new core.
+var withHitPoints = map[string]bool{"EMP grenades": true, "frag grenades": true, "molotov cocktails": true}
+
+// rowsOf reads the lines "facet|name|fields".
+func rowsOf(text string) map[string]map[string]any {
+	out := map[string]map[string]any{}
+	for l := range strings.Lines(text) {
+		facet, rest, ok := strings.Cut(strings.TrimSpace(l), "|")
+		if !ok {
+			continue
+		}
+		name, fields, _ := strings.Cut(rest, "|")
+		var v any
+		if err := json.Unmarshal([]byte(fields), &v); err != nil {
+			v = fields
+		}
+		m, ok := v.(map[string]any)
+		if !ok {
+			m = map[string]any{"": v}
+		}
+		out[facet+"|"+name] = m
 	}
 	return out
 }

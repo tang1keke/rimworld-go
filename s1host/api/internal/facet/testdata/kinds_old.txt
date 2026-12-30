@@ -1,0 +1,1035 @@
+== every kind of item
+3|EMP grenades|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"EMP grenades","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":750,"Blast":"EMP","BlastRadius":35,"Burst":1,"Cooldown":160,"Damage":50,"Name":"EMP grenade","Range":12,"Warmup":90}}
+3|EMP shells|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"EMP shells"}
+3|acid failsafe|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"acid failsafe"}
+3|acoustic implant|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"acoustic implant"}
+3|advanced components|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"advanced components"}
+3|advanced helmet|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"advanced helmet"}
+3|agave fruit|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":25,"Kind":"agave fruit","Nutrition":500,"RotShelf":1500000}
+3|animal corpse|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":2.5,"IsAnimalCorpse":true,"Kind":"animal corpse","RotShelf":150000}
+3|antimatter warhead|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"antimatter warhead"}
+3|apex arm|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"apex arm"}
+3|apex eye|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"apex eye"}
+3|apex leg|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"apex leg"}
+3|ash flake|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"ash flake"}
+3|ashleaf tea|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"ashleaf tea"}
+3|ashleaf|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"ashleaf"}
+3|assault rifle|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"assault rifle","WeaponStats":{"Accuracy":[600,700,650,550],"ArmorPen":160,"Burst":3,"BurstTicks":10,"Cooldown":102,"Damage":11,"Name":"assault rifle","Range":30,"Warmup":60}}
+3|autopistol|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"autopistol","WeaponStats":{"Accuracy":[800,700,400,300],"ArmorPen":150,"Burst":1,"Cooldown":60,"Damage":10,"Name":"autopistol","Range":25,"Warmup":18}}
+3|battle tonic|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"battle tonic"}
+3|beans|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"beans","Nutrition":500}
+3|beer|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"beer"}
+3|berries|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":14,"Kind":"berries","Nutrition":500,"RotShelf":840000}
+3|bliss circuit|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"bliss circuit"}
+3|bones|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"bones"}
+3|bowler hat|{"Condition":{"HP":80,"MaxHP":80,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"bowler hat"}
+3|brewgrain|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"brewgrain","Nutrition":500}
+3|button-down shirt|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"button-down shirt"}
+3|chain shotgun|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"chain shotgun","WeaponStats":{"Accuracy":[570,640,550,450],"ArmorPen":140,"Burst":3,"BurstTicks":10,"Cooldown":81,"Damage":18,"Name":"chain shotgun","Range":12,"Warmup":72}}
+3|charge lance|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"charge lance","WeaponStats":{"Accuracy":[650,850,850,750],"ArmorPen":450,"Burst":1,"Cooldown":162,"Damage":30,"Name":"charge lance","Range":32,"Warmup":102}}
+3|charge rifle|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"charge rifle","WeaponStats":{"Accuracy":[550,640,550,450],"ArmorPen":350,"Burst":3,"BurstTicks":12,"Cooldown":120,"Damage":16,"Name":"charge rifle","Range":27,"Warmup":60}}
+3|chemfuel|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"chemfuel"}
+3|cloth carpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"cloth carpet"}
+3|cloth|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"cloth"}
+3|club|{"Condition":{"HP":65,"MaxHP":65,"Stuff":"wood"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"club","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":210,"Burst":1,"Cooldown":120,"Damage":14,"Melee":true,"Name":"club","Range":1}}
+3|cochlear implant|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"cochlear implant"}
+3|components|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"components"}
+3|corn|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":60,"Kind":"corn","Nutrition":500,"RotShelf":3600000}
+3|cowboy hat|{"Condition":{"HP":80,"MaxHP":80,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"cowboy hat"}
+3|crated building|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"crated building"}
+3|denture|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"denture"}
+3|dustbuck corpse|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":2.5,"IsAnimalCorpse":true,"Kind":"dustbuck corpse","RotShelf":150000}
+3|duster|{"Condition":{"HP":260,"MaxHP":260,"Stuff":"leather"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"duster"}
+3|egg|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":15,"Kind":"egg","Nutrition":2500,"RotShelf":900000}
+3|ember oil|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"ember oil"}
+3|emp launcher|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"emp launcher","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":750,"Blast":"EMP","BlastRadius":11,"Burst":1,"Cooldown":210,"Damage":50,"Name":"emp launcher","Range":23,"Warmup":210}}
+3|fertile egg|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"fertile egg","Nutrition":2500}
+3|fine meal|{"Condition":{"HP":50,"MaxHP":50},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":4,"Kind":"fine meal","Nutrition":9000,"RotShelf":240000}
+3|fish|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":2,"Kind":"fish","Nutrition":500,"RotShelf":120000}
+3|flak jacket|{"Condition":{"HP":260,"MaxHP":260},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"flak jacket"}
+3|flak pants|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"flak pants"}
+3|flak vest|{"Condition":{"HP":200,"MaxHP":200},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"flak vest"}
+3|foam shells|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"foam shells"}
+3|frag grenades|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"frag grenades","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":100,"Blast":"bomb","BlastRadius":19,"Burst":1,"Cooldown":160,"Damage":50,"Name":"frag grenade","Range":12,"Warmup":90}}
+3|gladius|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"gladius","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":240,"Burst":1,"Cooldown":120,"Damage":16,"Melee":true,"Name":"gladius","Range":1}}
+3|glass eye|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"glass eye"}
+3|gold|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"gold"}
+3|granite blocks|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"granite blocks"}
+3|granite chunk|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"granite chunk"}
+3|greatbow|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"greatbow","WeaponStats":{"Accuracy":[650,850,750,500],"ArmorPen":150,"Burst":1,"Cooldown":90,"Damage":17,"Name":"greatbow","Range":29,"Warmup":120}}
+3|hay|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"hay","Nutrition":500}
+3|hearing trumpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"hearing trumpet"}
+3|heart|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"heart"}
+3|heavy smg|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"heavy smg","WeaponStats":{"Accuracy":[850,650,350,200],"ArmorPen":180,"Burst":3,"BurstTicks":11,"Cooldown":99,"Damage":12,"Name":"heavy smg","Range":22,"Warmup":54}}
+3|herbal medicine|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"herbal medicine"}
+3|hops|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":30,"Kind":"hops","RotShelf":1800000}
+3|human corpse|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":3,"Kind":"human corpse","RotShelf":180000}
+3|human meat|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":2,"Kind":"human meat","Nutrition":500,"RotShelf":120000}
+3|ikwa|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"ikwa","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":220,"Burst":1,"Cooldown":120,"Damage":15,"Melee":true,"Name":"ikwa","Range":1}}
+3|incendiary launcher|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"incendiary launcher","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":150,"Blast":"flame","BlastRadius":11,"Burst":1,"Cooldown":210,"Damage":10,"Name":"incendiary launcher","Range":23,"Warmup":210}}
+3|incendiary shells|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"incendiary shells"}
+3|industrial medicine|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"industrial medicine"}
+3|insect meat|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":2,"Kind":"insect meat","Nutrition":500,"RotShelf":120000}
+3|jacket|{"Condition":{"HP":160,"MaxHP":160,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"jacket"}
+3|jade|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"jade"}
+3|kibble|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"kibble","Nutrition":500}
+3|kidney|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"kidney"}
+3|knife|{"Condition":{"HP":170,"MaxHP":170,"Stuff":"granite blocks"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"knife","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":180,"Burst":1,"Cooldown":90,"Damage":12,"Melee":true,"Name":"knife","Range":1}}
+3|lavish meal|{"Condition":{"HP":50,"MaxHP":50},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":4,"Kind":"lavish meal","Nutrition":10000,"RotShelf":240000}
+3|leather carpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"leather carpet"}
+3|leather|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"leather"}
+3|lettuce|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":6,"Kind":"lettuce","Nutrition":500,"RotShelf":360000}
+3|limestone blocks|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"limestone blocks"}
+3|limestone chunk|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"limestone chunk"}
+3|liver|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"liver"}
+3|lmg|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"lmg","WeaponStats":{"Accuracy":[400,480,350,260],"ArmorPen":160,"Burst":6,"BurstTicks":7,"Cooldown":96,"Damage":12,"Name":"lmg","Range":25,"Warmup":108}}
+3|longsword|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"longsword","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":340,"Burst":1,"Cooldown":156,"Damage":23,"Melee":true,"Name":"longsword","Range":1}}
+3|lung|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"lung"}
+3|mace|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"mace","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":240,"Burst":1,"Cooldown":120,"Damage":16,"Melee":true,"Name":"mace","Range":1}}
+3|machine pistol|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"machine pistol","WeaponStats":{"Accuracy":[900,650,350,150],"ArmorPen":90,"Burst":3,"BurstTicks":7,"Cooldown":54,"Damage":6,"Name":"machine pistol","Range":19,"Warmup":30}}
+3|marble blocks|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"marble blocks"}
+3|marble chunk|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"marble chunk"}
+3|marine armor|{"Condition":{"HP":340,"MaxHP":340},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"marine armor"}
+3|marine helmet|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"marine helmet"}
+3|meal|{"Condition":{"HP":50,"MaxHP":50},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":4,"Kind":"meal","Nutrition":9000,"RotShelf":240000}
+3|meat|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":2,"Kind":"meat","Nutrition":500,"RotShelf":120000}
+3|milk|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":14,"Kind":"milk","Nutrition":500,"RotShelf":840000}
+3|mind core|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"mind core"}
+3|minigun|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"minigun","WeaponStats":{"Accuracy":[200,250,250,180],"ArmorPen":150,"Burst":25,"BurstTicks":5,"Cooldown":90,"Damage":10,"Name":"minigun","Range":30,"Warmup":150}}
+3|molotov cocktails|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"molotov cocktails","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":150,"Blast":"flame","BlastRadius":11,"Burst":1,"Cooldown":160,"Damage":10,"Name":"molotov cocktail","Range":12,"Warmup":90}}
+3|mortar shells|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"mortar shells"}
+3|nanomed kit|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"nanomed kit"}
+3|nerve dampener|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"nerve dampener"}
+3|novel|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"novel"}
+3|numbroot tincture|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"numbroot tincture"}
+3|nutrient paste meal|{"Condition":{"HP":50,"MaxHP":50},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":0.75,"Kind":"nutrient paste meal","Nutrition":9000,"RotShelf":45000}
+3|optic implant|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"optic implant"}
+3|packaged survival meal|{"Condition":{"HP":50,"MaxHP":50},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"packaged survival meal","Nutrition":9000}
+3|pants|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"pants"}
+3|parka|{"Condition":{"HP":182,"MaxHP":182,"Stuff":"leather"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"parka"}
+3|peg leg|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"peg leg"}
+3|pemmican|{"Condition":{"HP":60,"MaxHP":60},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":70,"Kind":"pemmican","Nutrition":500,"RotShelf":4200000}
+3|pila|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"pila","WeaponStats":{"Accuracy":[800,710,500,320],"ArmorPen":100,"Burst":1,"Cooldown":150,"Damage":25,"Name":"pila","Range":18,"Warmup":240}}
+3|plasteel|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"plasteel"}
+3|plate armor|{"Condition":{"HP":290,"MaxHP":290,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"plate armor"}
+3|potatoes|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":30,"Kind":"potatoes","Nutrition":500,"RotShelf":1800000}
+3|prophyl tablet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"prophyl tablet"}
+3|prosthetic arm|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"prosthetic arm"}
+3|prosthetic foot|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"prosthetic foot"}
+3|prosthetic leg|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"prosthetic leg"}
+3|pump heart|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"pump heart"}
+3|pump shotgun|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"pump shotgun","WeaponStats":{"Accuracy":[800,870,770,640],"ArmorPen":140,"Burst":1,"Cooldown":75,"Damage":18,"Name":"pump shotgun","Range":15,"Warmup":54}}
+3|pumpkins|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":50,"Kind":"pumpkins","Nutrition":500,"RotShelf":3000000}
+3|radishes|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":14,"Kind":"radishes","Nutrition":500,"RotShelf":840000}
+3|reagent|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"reagent"}
+3|recurve bow|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"recurve bow","WeaponStats":{"Accuracy":[700,780,650,350],"ArmorPen":210,"Burst":1,"Cooldown":99,"Damage":14,"Name":"recurve bow","Range":25,"Warmup":87}}
+3|reinforced barrel|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"reinforced barrel"}
+3|revolver|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"revolver","WeaponStats":{"Accuracy":[800,750,550,400],"ArmorPen":180,"Burst":1,"Cooldown":96,"Damage":12,"Name":"revolver","Range":25,"Warmup":18}}
+3|rice|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":40,"Kind":"rice","Nutrition":500,"RotShelf":2400000}
+3|ridgewolf corpse|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":2.5,"IsAnimalCorpse":true,"Kind":"ridgewolf corpse","RotShelf":150000}
+3|rifle|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"rifle","WeaponStats":{"Accuracy":[650,800,900,800],"ArmorPen":270,"Burst":1,"Cooldown":90,"Damage":18,"Name":"rifle","Range":36,"Warmup":102}}
+3|rocket launcher|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"rocket launcher","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":100,"Blast":"bomb","BlastRadius":78,"Burst":1,"Cooldown":270,"Damage":50,"Name":"rocket launcher","Range":36,"SingleUse":true,"Warmup":270}}
+3|sandstone blocks|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"sandstone blocks"}
+3|sandstone chunk|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"sandstone chunk"}
+3|schematic|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"schematic"}
+3|servo arm|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"servo arm"}
+3|servo claw|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"servo claw"}
+3|servo jaw|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"servo jaw"}
+3|servo leg|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"servo leg"}
+3|shield belt|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"shield belt"}
+3|short bow|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"short bow","WeaponStats":{"Accuracy":[750,650,450,250],"ArmorPen":160,"Burst":1,"Cooldown":99,"Damage":11,"Name":"short bow","Range":22,"Warmup":81}}
+3|silverdust|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"silverdust"}
+3|silver|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"silver"}
+3|simple helmet|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"steel"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"simple helmet"}
+3|slate blocks|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"slate blocks"}
+3|slate chunk|{"Count":3,"DefaultDumpAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"slate chunk"}
+3|smoke launcher|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"smoke launcher","WeaponStats":{"Accuracy":[0,0,0,0],"Blast":"smoke","BlastRadius":24,"Burst":1,"Cooldown":210,"Name":"smoke launcher","Range":23,"Warmup":210}}
+3|smoke shells|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"smoke shells"}
+3|smokepop pack|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"smokepop pack"}
+3|sniper rifle|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"sniper rifle","WeaponStats":{"Accuracy":[500,700,880,900],"ArmorPen":380,"Burst":1,"Cooldown":90,"Damage":25,"Name":"sniper rifle","Range":44,"Warmup":210}}
+3|spark tablet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"spark tablet"}
+3|spear|{"Condition":{"HP":65,"MaxHP":65,"Stuff":"wood"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"spear","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":500,"Burst":1,"Cooldown":156,"Damage":23,"Melee":true,"Name":"spear","Range":1}}
+3|spinal brace|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"spinal brace"}
+3|steel|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"steel"}
+3|stone|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"stone"}
+3|straw carpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"straw carpet"}
+3|strawberries|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":14,"Kind":"strawberries","Nutrition":500,"RotShelf":840000}
+3|straw|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"straw"}
+3|synth stomach|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"synth stomach"}
+3|synth tongue|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"synth tongue"}
+3|t-shirt|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"t-shirt"}
+3|textbook|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"textbook"}
+3|tribalwear|{"Condition":{"HP":100,"MaxHP":100,"Stuff":"cloth"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"tribalwear"}
+3|triple rocket launcher|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"triple rocket launcher","WeaponStats":{"Accuracy":[0,0,0,0],"ArmorPen":100,"Blast":"bomb","BlastRadius":39,"Burst":3,"BurstTicks":20,"Cooldown":270,"Damage":50,"Name":"triple rocket launcher","Range":36,"SingleUse":true,"Warmup":270}}
+3|tuque|{"Condition":{"HP":104,"MaxHP":104,"Stuff":"leather"},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"tuque"}
+3|uranium|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"uranium"}
+3|valve heart|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"valve heart"}
+3|wheat|{"Condition":{"HP":100,"MaxHP":100},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"Food":true,"FreeCount":3,"FreshDays":-1,"Kind":"wheat","Nutrition":500}
+3|wood carpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wood carpet"}
+3|wooden hand|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wooden hand"}
+3|wooden nose|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wooden nose"}
+3|wood|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wood"}
+3|wool carpet|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wool carpet"}
+3|wool parka|{"Condition":{"HP":140,"MaxHP":140},"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wool parka"}
+3|wool|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":-1,"Kind":"wool"}
+3|wort|{"Count":3,"DefaultStockpileAccepted":true,"DefaultStorageKnown":true,"FreeCount":3,"FreshDays":5.6,"Kind":"wort","RotShelf":336000}
+74|EMP grenades|{"Free":3,"Kind":"EMP grenades","Quantity":3}
+74|EMP shells|{"Free":3,"Kind":"EMP shells","Quantity":3}
+74|acid failsafe|{"Free":3,"Kind":"acid failsafe","Quantity":3}
+74|acoustic implant|{"Free":3,"Kind":"acoustic implant","Quantity":3}
+74|advanced components|{"Free":3,"Kind":"advanced components","Quantity":3}
+74|advanced helmet|{"Free":3,"Kind":"advanced helmet","Quantity":3,"Stuff":"steel"}
+74|agave fruit|{"Free":3,"Kind":"agave fruit","Quantity":3}
+74|animal corpse|{"Free":3,"Kind":"animal corpse","Quantity":3}
+74|antimatter warhead|{"Free":3,"Kind":"antimatter warhead","Quantity":3}
+74|apex arm|{"Free":3,"Kind":"apex arm","Quantity":3}
+74|apex eye|{"Free":3,"Kind":"apex eye","Quantity":3}
+74|apex leg|{"Free":3,"Kind":"apex leg","Quantity":3}
+74|ash flake|{"Free":3,"Kind":"ash flake","Quantity":3}
+74|ashleaf tea|{"Free":3,"Kind":"ashleaf tea","Quantity":3}
+74|ashleaf|{"Free":3,"Kind":"ashleaf","Quantity":3}
+74|assault rifle|{"Free":3,"Kind":"assault rifle","Quantity":3}
+74|autopistol|{"Free":3,"Kind":"autopistol","Quantity":3}
+74|battle tonic|{"Free":3,"Kind":"battle tonic","Quantity":3}
+74|beans|{"Free":3,"Kind":"beans","Quantity":3}
+74|beer|{"Free":3,"Kind":"beer","Quantity":3}
+74|berries|{"Free":3,"Kind":"berries","Quantity":3}
+74|bliss circuit|{"Free":3,"Kind":"bliss circuit","Quantity":3}
+74|bones|{"Free":3,"Kind":"bones","Quantity":3}
+74|bowler hat|{"Free":3,"Kind":"bowler hat","Quantity":3,"Stuff":"cloth"}
+74|brewgrain|{"Free":3,"Kind":"brewgrain","Quantity":3}
+74|button-down shirt|{"Free":3,"Kind":"button-down shirt","Quantity":3,"Stuff":"cloth"}
+74|chain shotgun|{"Free":3,"Kind":"chain shotgun","Quantity":3}
+74|charge lance|{"Free":3,"Kind":"charge lance","Quantity":3}
+74|charge rifle|{"Free":3,"Kind":"charge rifle","Quantity":3}
+74|chemfuel|{"Free":3,"Kind":"chemfuel","Quantity":3}
+74|cloth carpet|{"Free":3,"Kind":"cloth carpet","Quantity":3}
+74|cloth|{"Free":3,"Kind":"cloth","Quantity":3}
+74|club|{"Free":3,"Kind":"club","Quantity":3,"Stuff":"wood"}
+74|cochlear implant|{"Free":3,"Kind":"cochlear implant","Quantity":3}
+74|components|{"Free":3,"Kind":"components","Quantity":3}
+74|corn|{"Free":3,"Kind":"corn","Quantity":3}
+74|cowboy hat|{"Free":3,"Kind":"cowboy hat","Quantity":3,"Stuff":"cloth"}
+74|crated building|{"Free":3,"Kind":"crated building","Quantity":3}
+74|denture|{"Free":3,"Kind":"denture","Quantity":3}
+74|dustbuck corpse|{"Free":3,"Kind":"dustbuck corpse","Quantity":3}
+74|duster|{"Free":3,"Kind":"duster","Quantity":3,"Stuff":"leather"}
+74|egg|{"Free":3,"Kind":"egg","Quantity":3}
+74|ember oil|{"Free":3,"Kind":"ember oil","Quantity":3}
+74|emp launcher|{"Free":3,"Kind":"emp launcher","Quantity":3}
+74|fertile egg|{"Free":3,"Kind":"fertile egg","Quantity":3}
+74|fine meal|{"Free":3,"Kind":"fine meal","Quantity":3}
+74|fish|{"Free":3,"Kind":"fish","Quantity":3}
+74|flak jacket|{"Free":3,"Kind":"flak jacket","Quantity":3}
+74|flak pants|{"Free":3,"Kind":"flak pants","Quantity":3}
+74|flak vest|{"Free":3,"Kind":"flak vest","Quantity":3}
+74|foam shells|{"Free":3,"Kind":"foam shells","Quantity":3}
+74|frag grenades|{"Free":3,"Kind":"frag grenades","Quantity":3}
+74|gladius|{"Free":3,"Kind":"gladius","Quantity":3,"Stuff":"steel"}
+74|glass eye|{"Free":3,"Kind":"glass eye","Quantity":3}
+74|gold|{"Free":3,"Kind":"gold","Quantity":3}
+74|granite blocks|{"Free":3,"Kind":"granite blocks","Quantity":3}
+74|granite chunk|{"Free":3,"Kind":"granite chunk","Quantity":3}
+74|greatbow|{"Free":3,"Kind":"greatbow","Quantity":3}
+74|hay|{"Free":3,"Kind":"hay","Quantity":3}
+74|hearing trumpet|{"Free":3,"Kind":"hearing trumpet","Quantity":3}
+74|heart|{"Free":3,"Kind":"heart","Quantity":3}
+74|heavy smg|{"Free":3,"Kind":"heavy smg","Quantity":3}
+74|herbal medicine|{"Free":3,"Kind":"herbal medicine","Quantity":3}
+74|hops|{"Free":3,"Kind":"hops","Quantity":3}
+74|human corpse|{"Free":3,"Kind":"human corpse","Quantity":3}
+74|human meat|{"Free":3,"Kind":"human meat","Quantity":3}
+74|ikwa|{"Free":3,"Kind":"ikwa","Quantity":3}
+74|incendiary launcher|{"Free":3,"Kind":"incendiary launcher","Quantity":3}
+74|incendiary shells|{"Free":3,"Kind":"incendiary shells","Quantity":3}
+74|industrial medicine|{"Free":3,"Kind":"industrial medicine","Quantity":3}
+74|insect meat|{"Free":3,"Kind":"insect meat","Quantity":3}
+74|jacket|{"Free":3,"Kind":"jacket","Quantity":3,"Stuff":"cloth"}
+74|jade|{"Free":3,"Kind":"jade","Quantity":3}
+74|kibble|{"Free":3,"Kind":"kibble","Quantity":3}
+74|kidney|{"Free":3,"Kind":"kidney","Quantity":3}
+74|knife|{"Free":3,"Kind":"knife","Quantity":3,"Stuff":"granite blocks"}
+74|lavish meal|{"Free":3,"Kind":"lavish meal","Quantity":3}
+74|leather carpet|{"Free":3,"Kind":"leather carpet","Quantity":3}
+74|leather|{"Free":3,"Kind":"leather","Quantity":3}
+74|lettuce|{"Free":3,"Kind":"lettuce","Quantity":3}
+74|limestone blocks|{"Free":3,"Kind":"limestone blocks","Quantity":3}
+74|limestone chunk|{"Free":3,"Kind":"limestone chunk","Quantity":3}
+74|liver|{"Free":3,"Kind":"liver","Quantity":3}
+74|lmg|{"Free":3,"Kind":"lmg","Quantity":3}
+74|longsword|{"Free":3,"Kind":"longsword","Quantity":3,"Stuff":"steel"}
+74|lung|{"Free":3,"Kind":"lung","Quantity":3}
+74|mace|{"Free":3,"Kind":"mace","Quantity":3,"Stuff":"steel"}
+74|machine pistol|{"Free":3,"Kind":"machine pistol","Quantity":3}
+74|marble blocks|{"Free":3,"Kind":"marble blocks","Quantity":3}
+74|marble chunk|{"Free":3,"Kind":"marble chunk","Quantity":3}
+74|marine armor|{"Free":3,"Kind":"marine armor","Quantity":3}
+74|marine helmet|{"Free":3,"Kind":"marine helmet","Quantity":3}
+74|meal|{"Free":3,"Kind":"meal","Quantity":3}
+74|meat|{"Free":3,"Kind":"meat","Quantity":3}
+74|milk|{"Free":3,"Kind":"milk","Quantity":3}
+74|mind core|{"Free":3,"Kind":"mind core","Quantity":3}
+74|minigun|{"Free":3,"Kind":"minigun","Quantity":3}
+74|molotov cocktails|{"Free":3,"Kind":"molotov cocktails","Quantity":3}
+74|mortar shells|{"Free":3,"Kind":"mortar shells","Quantity":3}
+74|nanomed kit|{"Free":3,"Kind":"nanomed kit","Quantity":3}
+74|nerve dampener|{"Free":3,"Kind":"nerve dampener","Quantity":3}
+74|novel|{"Free":3,"Kind":"novel","Quantity":3}
+74|numbroot tincture|{"Free":3,"Kind":"numbroot tincture","Quantity":3}
+74|nutrient paste meal|{"Free":3,"Kind":"nutrient paste meal","Quantity":3}
+74|optic implant|{"Free":3,"Kind":"optic implant","Quantity":3}
+74|packaged survival meal|{"Free":3,"Kind":"packaged survival meal","Quantity":3}
+74|pants|{"Free":3,"Kind":"pants","Quantity":3,"Stuff":"cloth"}
+74|parka|{"Free":3,"Kind":"parka","Quantity":3,"Stuff":"leather"}
+74|peg leg|{"Free":3,"Kind":"peg leg","Quantity":3}
+74|pemmican|{"Free":3,"Kind":"pemmican","Quantity":3}
+74|pila|{"Free":3,"Kind":"pila","Quantity":3}
+74|plasteel|{"Free":3,"Kind":"plasteel","Quantity":3}
+74|plate armor|{"Free":3,"Kind":"plate armor","Quantity":3,"Stuff":"steel"}
+74|potatoes|{"Free":3,"Kind":"potatoes","Quantity":3}
+74|prophyl tablet|{"Free":3,"Kind":"prophyl tablet","Quantity":3}
+74|prosthetic arm|{"Free":3,"Kind":"prosthetic arm","Quantity":3}
+74|prosthetic foot|{"Free":3,"Kind":"prosthetic foot","Quantity":3}
+74|prosthetic leg|{"Free":3,"Kind":"prosthetic leg","Quantity":3}
+74|pump heart|{"Free":3,"Kind":"pump heart","Quantity":3}
+74|pump shotgun|{"Free":3,"Kind":"pump shotgun","Quantity":3}
+74|pumpkins|{"Free":3,"Kind":"pumpkins","Quantity":3}
+74|radishes|{"Free":3,"Kind":"radishes","Quantity":3}
+74|reagent|{"Free":3,"Kind":"reagent","Quantity":3}
+74|recurve bow|{"Free":3,"Kind":"recurve bow","Quantity":3}
+74|reinforced barrel|{"Free":3,"Kind":"reinforced barrel","Quantity":3}
+74|revolver|{"Free":3,"Kind":"revolver","Quantity":3}
+74|rice|{"Free":3,"Kind":"rice","Quantity":3}
+74|ridgewolf corpse|{"Free":3,"Kind":"ridgewolf corpse","Quantity":3}
+74|rifle|{"Free":3,"Kind":"rifle","Quantity":3}
+74|rocket launcher|{"Free":3,"Kind":"rocket launcher","Quantity":3}
+74|sandstone blocks|{"Free":3,"Kind":"sandstone blocks","Quantity":3}
+74|sandstone chunk|{"Free":3,"Kind":"sandstone chunk","Quantity":3}
+74|schematic|{"Free":3,"Kind":"schematic","Quantity":3}
+74|servo arm|{"Free":3,"Kind":"servo arm","Quantity":3}
+74|servo claw|{"Free":3,"Kind":"servo claw","Quantity":3}
+74|servo jaw|{"Free":3,"Kind":"servo jaw","Quantity":3}
+74|servo leg|{"Free":3,"Kind":"servo leg","Quantity":3}
+74|shield belt|{"Free":3,"Kind":"shield belt","Quantity":3}
+74|short bow|{"Free":3,"Kind":"short bow","Quantity":3}
+74|silverdust|{"Free":3,"Kind":"silverdust","Quantity":3}
+74|silver|{"Free":3,"Kind":"silver","Quantity":3}
+74|simple helmet|{"Free":3,"Kind":"simple helmet","Quantity":3,"Stuff":"steel"}
+74|slate blocks|{"Free":3,"Kind":"slate blocks","Quantity":3}
+74|slate chunk|{"Free":3,"Kind":"slate chunk","Quantity":3}
+74|smoke launcher|{"Free":3,"Kind":"smoke launcher","Quantity":3}
+74|smoke shells|{"Free":3,"Kind":"smoke shells","Quantity":3}
+74|smokepop pack|{"Free":3,"Kind":"smokepop pack","Quantity":3}
+74|sniper rifle|{"Free":3,"Kind":"sniper rifle","Quantity":3}
+74|spark tablet|{"Free":3,"Kind":"spark tablet","Quantity":3}
+74|spear|{"Free":3,"Kind":"spear","Quantity":3,"Stuff":"wood"}
+74|spinal brace|{"Free":3,"Kind":"spinal brace","Quantity":3}
+74|steel|{"Free":3,"Kind":"steel","Quantity":3}
+74|stone|{"Free":3,"Kind":"stone","Quantity":3}
+74|straw carpet|{"Free":3,"Kind":"straw carpet","Quantity":3}
+74|strawberries|{"Free":3,"Kind":"strawberries","Quantity":3}
+74|straw|{"Free":3,"Kind":"straw","Quantity":3}
+74|synth stomach|{"Free":3,"Kind":"synth stomach","Quantity":3}
+74|synth tongue|{"Free":3,"Kind":"synth tongue","Quantity":3}
+74|t-shirt|{"Free":3,"Kind":"t-shirt","Quantity":3,"Stuff":"cloth"}
+74|textbook|{"Free":3,"Kind":"textbook","Quantity":3}
+74|tribalwear|{"Free":3,"Kind":"tribalwear","Quantity":3,"Stuff":"cloth"}
+74|triple rocket launcher|{"Free":3,"Kind":"triple rocket launcher","Quantity":3}
+74|tuque|{"Free":3,"Kind":"tuque","Quantity":3,"Stuff":"leather"}
+74|uranium|{"Free":3,"Kind":"uranium","Quantity":3}
+74|valve heart|{"Free":3,"Kind":"valve heart","Quantity":3}
+74|wheat|{"Free":3,"Kind":"wheat","Quantity":3}
+74|wood carpet|{"Free":3,"Kind":"wood carpet","Quantity":3}
+74|wooden hand|{"Free":3,"Kind":"wooden hand","Quantity":3}
+74|wooden nose|{"Free":3,"Kind":"wooden nose","Quantity":3}
+74|wood|{"Free":3,"Kind":"wood","Quantity":3}
+74|wool carpet|{"Free":3,"Kind":"wool carpet","Quantity":3}
+74|wool parka|{"Free":3,"Kind":"wool parka","Quantity":3}
+74|wool|{"Free":3,"Kind":"wool","Quantity":3}
+74|wort|{"Free":3,"Kind":"wort","Quantity":3}
+82|EMP grenades in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP grenades","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|EMP grenades in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP grenades","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|EMP grenades|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP grenades","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|EMP shells in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|EMP shells in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP shells","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|EMP shells|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"EMP shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|acid failsafe in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acid failsafe","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|acid failsafe in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acid failsafe","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|acid failsafe|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acid failsafe","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|acoustic implant in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acoustic implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|acoustic implant in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acoustic implant","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|acoustic implant|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"acoustic implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|advanced components in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced components","MassGrams":600,"Quantity":3,"StackLimit":50}
+82|advanced components in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced components","MassGrams":600,"Quantity":3,"StackLimit":50,"Stored":true}
+82|advanced components|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced components","MassGrams":600,"Quantity":3,"StackLimit":50}
+82|advanced helmet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced helmet","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|advanced helmet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced helmet","MassGrams":1500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|advanced helmet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"advanced helmet","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|agave fruit in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"agave fruit","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|agave fruit in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"agave fruit","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|agave fruit|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"agave fruit","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|animal corpse in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"animal corpse","MassGrams":30000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|animal corpse in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"animal corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|animal corpse|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"animal corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|antimatter warhead in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"antimatter warhead","MassGrams":5000,"Quantity":3,"StackLimit":25}
+82|antimatter warhead in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"antimatter warhead","MassGrams":5000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|antimatter warhead|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"antimatter warhead","MassGrams":5000,"Quantity":3,"StackLimit":25}
+82|apex arm in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|apex arm in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex arm","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|apex arm|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|apex eye in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex eye","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|apex eye in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex eye","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|apex eye|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex eye","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|apex leg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|apex leg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex leg","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|apex leg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"apex leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|ash flake in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ash flake","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|ash flake in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ash flake","MassGrams":300,"Quantity":3,"StackLimit":150,"Stored":true}
+82|ash flake|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ash flake","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|ashleaf in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|ashleaf in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf","MassGrams":500,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|ashleaf tea in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf tea","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|ashleaf tea in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf tea","MassGrams":300,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|ashleaf tea|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf tea","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|ashleaf|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ashleaf","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|assault rifle in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"assault rifle","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|assault rifle in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"assault rifle","MassGrams":3500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|assault rifle|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"assault rifle","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|autopistol in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"autopistol","MassGrams":1200,"Quantity":3,"StackLimit":1}
+82|autopistol in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"autopistol","MassGrams":1200,"Quantity":3,"StackLimit":1,"Stored":true}
+82|autopistol|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"autopistol","MassGrams":1200,"Quantity":3,"StackLimit":1}
+82|battle tonic in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"battle tonic","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|battle tonic in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"battle tonic","MassGrams":300,"Quantity":3,"StackLimit":150,"Stored":true}
+82|battle tonic|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"battle tonic","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|beans in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"beans","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|beans in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"beans","MassGrams":30,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|beans|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"beans","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|beer in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"beer","MassGrams":300,"Quantity":3,"StackLimit":25}
+82|beer in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"beer","MassGrams":300,"Quantity":3,"StackLimit":25,"Stored":true}
+82|beer|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"beer","MassGrams":300,"Quantity":3,"StackLimit":25}
+82|berries in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"berries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|berries in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"berries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75,"Stored":true}
+82|berries|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"berries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|bliss circuit in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bliss circuit","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|bliss circuit in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bliss circuit","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|bliss circuit|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bliss circuit","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|bones in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"bones","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|bones in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"bones","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|bones|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"bones","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|bowler hat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bowler hat","MassGrams":200,"Quantity":3,"StackLimit":1}
+82|bowler hat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bowler hat","MassGrams":200,"Quantity":3,"StackLimit":1,"Stored":true}
+82|bowler hat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"bowler hat","MassGrams":200,"Quantity":3,"StackLimit":1}
+82|brewgrain in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"brewgrain","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|brewgrain in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"brewgrain","MassGrams":30,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|brewgrain|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"brewgrain","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|button-down shirt in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"button-down shirt","MassGrams":250,"Quantity":3,"StackLimit":1}
+82|button-down shirt in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"button-down shirt","MassGrams":250,"Quantity":3,"StackLimit":1,"Stored":true}
+82|button-down shirt|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"button-down shirt","MassGrams":250,"Quantity":3,"StackLimit":1}
+82|chain shotgun in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chain shotgun","MassGrams":4400,"Quantity":3,"StackLimit":1}
+82|chain shotgun in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chain shotgun","MassGrams":4400,"Quantity":3,"StackLimit":1,"Stored":true}
+82|chain shotgun|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chain shotgun","MassGrams":4400,"Quantity":3,"StackLimit":1}
+82|charge lance in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge lance","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|charge lance in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge lance","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|charge lance|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge lance","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|charge rifle in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge rifle","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|charge rifle in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge rifle","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|charge rifle|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"charge rifle","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|chemfuel in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chemfuel","MassGrams":50,"Quantity":3,"StackLimit":150}
+82|chemfuel in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chemfuel","MassGrams":50,"Quantity":3,"StackLimit":150,"Stored":true}
+82|chemfuel|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"chemfuel","MassGrams":50,"Quantity":3,"StackLimit":150}
+82|cloth carpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|cloth carpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|cloth carpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|cloth in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth","MassGrams":26,"Quantity":3,"StackLimit":75}
+82|cloth in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth","MassGrams":26,"Quantity":3,"StackLimit":75,"Stored":true}
+82|cloth|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cloth","MassGrams":26,"Quantity":3,"StackLimit":75}
+82|club in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"club","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|club in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"club","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|club|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"club","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|cochlear implant in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cochlear implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|cochlear implant in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cochlear implant","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|cochlear implant|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cochlear implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|components in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"components","MassGrams":600,"Quantity":3,"StackLimit":50}
+82|components in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"components","MassGrams":600,"Quantity":3,"StackLimit":50,"Stored":true}
+82|components|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"components","MassGrams":600,"Quantity":3,"StackLimit":50}
+82|corn in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"corn","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|corn in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"corn","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|corn|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"corn","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|cowboy hat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cowboy hat","MassGrams":200,"Quantity":3,"StackLimit":1}
+82|cowboy hat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cowboy hat","MassGrams":200,"Quantity":3,"StackLimit":1,"Stored":true}
+82|cowboy hat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"cowboy hat","MassGrams":200,"Quantity":3,"StackLimit":1}
+82|crated building in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"crated building","MassGrams":10000,"Quantity":3,"StackLimit":1}
+82|crated building in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"crated building","MassGrams":10000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|crated building|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"crated building","MassGrams":10000,"Quantity":3,"StackLimit":1}
+82|denture in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"denture","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|denture in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"denture","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|denture|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"denture","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|dustbuck corpse in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"dustbuck corpse","MassGrams":30000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|dustbuck corpse in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"dustbuck corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|dustbuck corpse|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"dustbuck corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|duster in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"duster","MassGrams":1800,"Quantity":3,"StackLimit":1}
+82|duster in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"duster","MassGrams":1800,"Quantity":3,"StackLimit":1,"Stored":true}
+82|duster|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"duster","MassGrams":1800,"Quantity":3,"StackLimit":1}
+82|egg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"egg","MassGrams":150,"Quantity":3,"StackLimit":75}
+82|egg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"egg","MassGrams":150,"Quantity":3,"StackLimit":75,"Stored":true}
+82|egg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"egg","MassGrams":150,"Quantity":3,"StackLimit":75}
+82|ember oil in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ember oil","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|ember oil in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ember oil","MassGrams":500,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|ember oil|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ember oil","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|emp launcher in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"emp launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|emp launcher in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"emp launcher","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|emp launcher|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"emp launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|fertile egg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fertile egg","MassGrams":150,"Quantity":3,"StackLimit":75}
+82|fertile egg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fertile egg","MassGrams":150,"Quantity":3,"StackLimit":75,"Stored":true}
+82|fertile egg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fertile egg","MassGrams":150,"Quantity":3,"StackLimit":75}
+82|fine meal in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fine meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|fine meal in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fine meal","MassGrams":440,"Quantity":3,"StackLimit":10,"Stored":true}
+82|fine meal|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fine meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|fish in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fish","MassGrams":30,"Quantity":3,"StackLimit":25}
+82|fish in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fish","MassGrams":30,"Quantity":3,"StackLimit":25,"Stored":true}
+82|fish|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"fish","MassGrams":30,"Quantity":3,"StackLimit":25}
+82|flak jacket in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak jacket","MassGrams":7000,"Quantity":3,"StackLimit":1}
+82|flak jacket in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak jacket","MassGrams":7000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|flak jacket|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak jacket","MassGrams":7000,"Quantity":3,"StackLimit":1}
+82|flak pants in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak pants","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|flak pants in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak pants","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|flak pants|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak pants","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|flak vest in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak vest","MassGrams":6000,"Quantity":3,"StackLimit":1}
+82|flak vest in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak vest","MassGrams":6000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|flak vest|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"flak vest","MassGrams":6000,"Quantity":3,"StackLimit":1}
+82|foam shells in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"foam shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|foam shells in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"foam shells","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|foam shells|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"foam shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|frag grenades in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"frag grenades","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|frag grenades in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"frag grenades","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|frag grenades|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"frag grenades","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|gladius in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gladius","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|gladius in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gladius","MassGrams":1500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|gladius|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gladius","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|glass eye in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"glass eye","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|glass eye in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"glass eye","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|glass eye|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"glass eye","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|gold in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gold","MassGrams":8,"Quantity":3,"StackLimit":500}
+82|gold in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gold","MassGrams":8,"Quantity":3,"StackLimit":500,"Stored":true}
+82|gold|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"gold","MassGrams":8,"Quantity":3,"StackLimit":500}
+82|granite blocks in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|granite blocks in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite blocks","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|granite blocks|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|granite chunk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite chunk","MassGrams":25000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|granite chunk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite chunk","MassGrams":25000,"Quantity":3,"StackLimit":1}
+82|granite chunk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"granite chunk","MassGrams":25000,"Quantity":3,"StackLimit":1}
+82|greatbow in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"greatbow","MassGrams":1200,"Quantity":3,"StackLimit":1}
+82|greatbow in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"greatbow","MassGrams":1200,"Quantity":3,"StackLimit":1,"Stored":true}
+82|greatbow|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"greatbow","MassGrams":1200,"Quantity":3,"StackLimit":1}
+82|hay in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"hay","MassGrams":14,"Quantity":3,"StackLimit":200}
+82|hay in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"hay","MassGrams":14,"Quantity":3,"StackLimit":200,"Stored":true}
+82|hay|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"hay","MassGrams":14,"Quantity":3,"StackLimit":200}
+82|hearing trumpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hearing trumpet","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|hearing trumpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hearing trumpet","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|hearing trumpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hearing trumpet","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|heart in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|heart in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heart","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|heart|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|heavy smg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heavy smg","MassGrams":2600,"Quantity":3,"StackLimit":1}
+82|heavy smg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heavy smg","MassGrams":2600,"Quantity":3,"StackLimit":1,"Stored":true}
+82|heavy smg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"heavy smg","MassGrams":2600,"Quantity":3,"StackLimit":1}
+82|herbal medicine in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"herbal medicine","MassGrams":350,"Quantity":3,"StackLimit":25}
+82|herbal medicine in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"herbal medicine","MassGrams":350,"Quantity":3,"StackLimit":25,"Stored":true}
+82|herbal medicine|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"herbal medicine","MassGrams":350,"Quantity":3,"StackLimit":25}
+82|hops in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hops","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|hops in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hops","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|hops|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"hops","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|human corpse in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"human corpse","MassGrams":60000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|human corpse in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"human corpse","MassGrams":60000,"Quantity":3,"StackLimit":1}
+82|human corpse|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsCorpse":true,"Kind":"human corpse","MassGrams":60000,"Quantity":3,"StackLimit":1}
+82|human meat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"human meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|human meat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"human meat","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|human meat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"human meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|ikwa in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ikwa","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|ikwa in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ikwa","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|ikwa|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"ikwa","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|incendiary launcher in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|incendiary launcher in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary launcher","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|incendiary launcher|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|incendiary shells in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|incendiary shells in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary shells","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|incendiary shells|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"incendiary shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|industrial medicine in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"industrial medicine","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|industrial medicine in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"industrial medicine","MassGrams":500,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|industrial medicine|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"industrial medicine","MassGrams":500,"Quantity":3,"StackLimit":1000}
+82|insect meat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"insect meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|insect meat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"insect meat","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|insect meat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"insect meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|jacket in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jacket","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|jacket in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jacket","MassGrams":1500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|jacket|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jacket","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|jade in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jade","MassGrams":500,"Quantity":3,"StackLimit":75}
+82|jade in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jade","MassGrams":500,"Quantity":3,"StackLimit":75,"Stored":true}
+82|jade|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"jade","MassGrams":500,"Quantity":3,"StackLimit":75}
+82|kibble in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"kibble","MassGrams":15,"Quantity":3,"StackLimit":75}
+82|kibble in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"kibble","MassGrams":15,"Quantity":3,"StackLimit":75,"Stored":true}
+82|kibble|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"kibble","MassGrams":15,"Quantity":3,"StackLimit":75}
+82|kidney in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"kidney","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|kidney in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"kidney","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|kidney|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"kidney","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|knife in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"knife","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|knife in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"knife","MassGrams":500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|knife|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"knife","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|lavish meal in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lavish meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|lavish meal in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lavish meal","MassGrams":440,"Quantity":3,"StackLimit":10,"Stored":true}
+82|lavish meal|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lavish meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|leather carpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|leather carpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|leather carpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|leather in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|leather in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|leather|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"leather","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|lettuce in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lettuce","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|lettuce in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lettuce","MassGrams":30,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|lettuce|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"lettuce","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|limestone blocks in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|limestone blocks in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|limestone blocks|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|limestone chunk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone chunk","MassGrams":22000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|limestone chunk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone chunk","MassGrams":22000,"Quantity":3,"StackLimit":1}
+82|limestone chunk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"limestone chunk","MassGrams":22000,"Quantity":3,"StackLimit":1}
+82|liver in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"liver","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|liver in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"liver","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|liver|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"liver","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|lmg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lmg","MassGrams":8500,"Quantity":3,"StackLimit":1}
+82|lmg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lmg","MassGrams":8500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|lmg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lmg","MassGrams":8500,"Quantity":3,"StackLimit":1}
+82|longsword in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"longsword","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|longsword in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"longsword","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|longsword|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"longsword","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|lung in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lung","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|lung in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lung","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|lung|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"lung","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|mace in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mace","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|mace in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mace","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|mace|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mace","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|machine pistol in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"machine pistol","MassGrams":1600,"Quantity":3,"StackLimit":1}
+82|machine pistol in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"machine pistol","MassGrams":1600,"Quantity":3,"StackLimit":1,"Stored":true}
+82|machine pistol|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"machine pistol","MassGrams":1600,"Quantity":3,"StackLimit":1}
+82|marble blocks in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|marble blocks in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble blocks","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|marble blocks|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|marble chunk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble chunk","MassGrams":25000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|marble chunk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble chunk","MassGrams":25000,"Quantity":3,"StackLimit":1}
+82|marble chunk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marble chunk","MassGrams":25000,"Quantity":3,"StackLimit":1}
+82|marine armor in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine armor","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|marine armor in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine armor","MassGrams":18000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|marine armor|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine armor","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|marine helmet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine helmet","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|marine helmet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine helmet","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|marine helmet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"marine helmet","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|meal in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meal","MassGrams":440,"Quantity":3,"StackLimit":1000}
+82|meal in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meal","MassGrams":440,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|meal|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meal","MassGrams":440,"Quantity":3,"StackLimit":1000}
+82|meat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|meat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meat","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|meat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"meat","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|milk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"milk","MassGrams":45,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|milk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"milk","MassGrams":45,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75,"Stored":true}
+82|milk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"milk","MassGrams":45,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|mind core in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mind core","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|mind core in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mind core","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|mind core|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mind core","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|minigun in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"minigun","MassGrams":20000,"Quantity":3,"StackLimit":1}
+82|minigun in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"minigun","MassGrams":20000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|minigun|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"minigun","MassGrams":20000,"Quantity":3,"StackLimit":1}
+82|molotov cocktails in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"molotov cocktails","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|molotov cocktails in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"molotov cocktails","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|molotov cocktails|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"molotov cocktails","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|mortar shells in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mortar shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|mortar shells in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mortar shells","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|mortar shells|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"mortar shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|nanomed kit in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"nanomed kit","MassGrams":500,"Quantity":3,"StackLimit":25}
+82|nanomed kit in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"nanomed kit","MassGrams":500,"Quantity":3,"StackLimit":25,"Stored":true}
+82|nanomed kit|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsMedicine":true,"Kind":"nanomed kit","MassGrams":500,"Quantity":3,"StackLimit":25}
+82|nerve dampener in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"nerve dampener","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|nerve dampener in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"nerve dampener","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|nerve dampener|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"nerve dampener","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|novel in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"novel","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|novel in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"novel","MassGrams":500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|novel|{"AvailableToPawn":3,"FreeCount":3,"HomeReachable":true,"Kind":"novel","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|numbroot tincture in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"numbroot tincture","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|numbroot tincture in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"numbroot tincture","MassGrams":300,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|numbroot tincture|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"numbroot tincture","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|nutrient paste meal in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"nutrient paste meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|nutrient paste meal in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"nutrient paste meal","MassGrams":440,"Quantity":3,"StackLimit":10,"Stored":true}
+82|nutrient paste meal|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"nutrient paste meal","MassGrams":440,"Quantity":3,"StackLimit":10}
+82|optic implant in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"optic implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|optic implant in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"optic implant","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|optic implant|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"optic implant","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|packaged survival meal in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"packaged survival meal","MassGrams":300,"Quantity":3,"StackLimit":10}
+82|packaged survival meal in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"packaged survival meal","MassGrams":300,"Quantity":3,"StackLimit":10,"Stored":true}
+82|packaged survival meal|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"packaged survival meal","MassGrams":300,"Quantity":3,"StackLimit":10}
+82|pants in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pants","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|pants in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pants","MassGrams":500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|pants|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pants","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|parka in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"parka","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|parka in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"parka","MassGrams":3500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|parka|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"parka","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|peg leg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"peg leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|peg leg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"peg leg","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|peg leg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"peg leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|pemmican in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pemmican","MassGrams":18,"Quantity":3,"StackLimit":75}
+82|pemmican in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pemmican","MassGrams":18,"Quantity":3,"StackLimit":75,"Stored":true}
+82|pemmican|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pemmican","MassGrams":18,"Quantity":3,"StackLimit":75}
+82|pila in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pila","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|pila in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pila","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|pila|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pila","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|plasteel in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plasteel","MassGrams":250,"Quantity":3,"StackLimit":75}
+82|plasteel in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plasteel","MassGrams":250,"Quantity":3,"StackLimit":75,"Stored":true}
+82|plasteel|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plasteel","MassGrams":250,"Quantity":3,"StackLimit":75}
+82|plate armor in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plate armor","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|plate armor in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plate armor","MassGrams":18000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|plate armor|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"plate armor","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|potatoes in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"potatoes","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|potatoes in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"potatoes","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|potatoes|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"potatoes","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|prophyl tablet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prophyl tablet","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|prophyl tablet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prophyl tablet","MassGrams":300,"Quantity":3,"StackLimit":150,"Stored":true}
+82|prophyl tablet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prophyl tablet","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|prosthetic arm in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|prosthetic arm in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic arm","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|prosthetic arm|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|prosthetic foot in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic foot","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|prosthetic foot in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic foot","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|prosthetic foot|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic foot","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|prosthetic leg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|prosthetic leg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic leg","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|prosthetic leg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"prosthetic leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|pump heart in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|pump heart in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump heart","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|pump heart|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|pump shotgun in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump shotgun","MassGrams":3400,"Quantity":3,"StackLimit":1}
+82|pump shotgun in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump shotgun","MassGrams":3400,"Quantity":3,"StackLimit":1}
+82|pump shotgun|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"pump shotgun","MassGrams":3400,"Quantity":3,"StackLimit":1}
+82|pumpkins in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pumpkins","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|pumpkins in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pumpkins","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|pumpkins|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"pumpkins","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|radishes in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"radishes","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|radishes in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"radishes","MassGrams":30,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|radishes|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"radishes","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|reagent in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reagent","MassGrams":500,"Quantity":3,"StackLimit":150}
+82|reagent in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reagent","MassGrams":500,"Quantity":3,"StackLimit":150,"Stored":true}
+82|reagent|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reagent","MassGrams":500,"Quantity":3,"StackLimit":150}
+82|recurve bow in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"recurve bow","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|recurve bow in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"recurve bow","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|recurve bow|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"recurve bow","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|reinforced barrel in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reinforced barrel","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|reinforced barrel in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reinforced barrel","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|reinforced barrel|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"reinforced barrel","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|revolver in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"revolver","MassGrams":1400,"Quantity":3,"StackLimit":1}
+82|revolver in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"revolver","MassGrams":1400,"Quantity":3,"StackLimit":1,"Stored":true}
+82|revolver|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"revolver","MassGrams":1400,"Quantity":3,"StackLimit":1}
+82|rice in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"rice","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|rice in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"rice","MassGrams":30,"Quantity":3,"StackLimit":75,"Stored":true}
+82|rice|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"rice","MassGrams":30,"Quantity":3,"StackLimit":75}
+82|ridgewolf corpse in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"ridgewolf corpse","MassGrams":30000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|ridgewolf corpse in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"ridgewolf corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|ridgewolf corpse|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsAnimalCorpse":true,"IsCorpse":true,"Kind":"ridgewolf corpse","MassGrams":30000,"Quantity":3,"StackLimit":1}
+82|rifle in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rifle","MassGrams":4200,"Quantity":3,"StackLimit":1}
+82|rifle in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rifle","MassGrams":4200,"Quantity":3,"StackLimit":1,"Stored":true}
+82|rifle|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rifle","MassGrams":4200,"Quantity":3,"StackLimit":1}
+82|rocket launcher in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|rocket launcher in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|rocket launcher|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|sandstone blocks in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|sandstone blocks in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|sandstone blocks|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|sandstone chunk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone chunk","MassGrams":20000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|sandstone chunk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone chunk","MassGrams":20000,"Quantity":3,"StackLimit":1}
+82|sandstone chunk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sandstone chunk","MassGrams":20000,"Quantity":3,"StackLimit":1}
+82|schematic in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"schematic","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|schematic in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"schematic","MassGrams":500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|schematic|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"schematic","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|servo arm in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo arm in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo arm","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|servo arm|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo arm","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo claw in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo claw","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo claw in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo claw","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|servo claw|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo claw","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo jaw in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo jaw","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo jaw in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo jaw","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|servo jaw|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo jaw","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo leg in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|servo leg in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo leg","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|servo leg|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"servo leg","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|shield belt in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"shield belt","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|shield belt in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"shield belt","MassGrams":1500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|shield belt|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"shield belt","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|short bow in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"short bow","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|short bow in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"short bow","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|short bow|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"short bow","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|silver in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silver","MassGrams":8,"Quantity":3,"StackLimit":500}
+82|silver in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silver","MassGrams":8,"Quantity":3,"StackLimit":500,"Stored":true}
+82|silverdust in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silverdust","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|silverdust in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silverdust","MassGrams":300,"Quantity":3,"StackLimit":150,"Stored":true}
+82|silverdust|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silverdust","MassGrams":300,"Quantity":3,"StackLimit":150}
+82|silver|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"silver","MassGrams":8,"Quantity":3,"StackLimit":500}
+82|simple helmet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"simple helmet","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|simple helmet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"simple helmet","MassGrams":2000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|simple helmet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"simple helmet","MassGrams":2000,"Quantity":3,"StackLimit":1}
+82|slate blocks in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|slate blocks in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate blocks","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|slate blocks|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate blocks","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|slate chunk in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate chunk","MassGrams":18000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|slate chunk in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate chunk","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|slate chunk|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"slate chunk","MassGrams":18000,"Quantity":3,"StackLimit":1}
+82|smoke launcher in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|smoke launcher in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke launcher","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|smoke launcher|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|smoke shells in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|smoke shells in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke shells","MassGrams":1000,"Quantity":3,"StackLimit":25,"Stored":true}
+82|smoke shells|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smoke shells","MassGrams":1000,"Quantity":3,"StackLimit":25}
+82|smokepop pack in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smokepop pack","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|smokepop pack in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smokepop pack","MassGrams":1500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|smokepop pack|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"smokepop pack","MassGrams":1500,"Quantity":3,"StackLimit":1}
+82|sniper rifle in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sniper rifle","MassGrams":7000,"Quantity":3,"StackLimit":1}
+82|sniper rifle in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sniper rifle","MassGrams":7000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|sniper rifle|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"sniper rifle","MassGrams":7000,"Quantity":3,"StackLimit":1}
+82|spark tablet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spark tablet","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|spark tablet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spark tablet","MassGrams":300,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|spark tablet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spark tablet","MassGrams":300,"Quantity":3,"StackLimit":1000}
+82|spear in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spear","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|spear in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spear","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|spear|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spear","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|spinal brace in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spinal brace","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|spinal brace in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spinal brace","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|spinal brace|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"spinal brace","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|steel in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"steel","MassGrams":500,"Quantity":3,"StackLimit":75}
+82|steel in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"steel","MassGrams":500,"Quantity":3,"StackLimit":75,"Stored":true}
+82|steel|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"steel","MassGrams":500,"Quantity":3,"StackLimit":75}
+82|stone in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"stone","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|stone in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"stone","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|stone|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"stone","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|straw carpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|straw carpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|straw carpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|straw in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw","MassGrams":14,"Quantity":3,"StackLimit":1000}
+82|straw in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw","MassGrams":14,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|strawberries in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"strawberries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|strawberries in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"strawberries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75,"Stored":true}
+82|strawberries|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"strawberries","MassGrams":30,"Quantity":3,"RawPenaltyFree":true,"StackLimit":75}
+82|straw|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"straw","MassGrams":14,"Quantity":3,"StackLimit":1000}
+82|synth stomach in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth stomach","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|synth stomach in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth stomach","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|synth stomach|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth stomach","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|synth tongue in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth tongue","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|synth tongue in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth tongue","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|synth tongue|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"synth tongue","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|t-shirt in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"t-shirt","MassGrams":250,"Quantity":3,"StackLimit":1}
+82|t-shirt in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"t-shirt","MassGrams":250,"Quantity":3,"StackLimit":1,"Stored":true}
+82|t-shirt|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"t-shirt","MassGrams":250,"Quantity":3,"StackLimit":1}
+82|textbook in a dump|{"AvailableToPawn":3,"FreeCount":3,"HomeReachable":true,"Kind":"textbook","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|textbook in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"textbook","MassGrams":500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|textbook|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"textbook","MassGrams":500,"Quantity":3,"StackLimit":1}
+82|tribalwear in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tribalwear","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|tribalwear in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tribalwear","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|tribalwear|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tribalwear","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|triple rocket launcher in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"triple rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|triple rocket launcher in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"triple rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|triple rocket launcher|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"triple rocket launcher","MassGrams":3000,"Quantity":3,"StackLimit":1}
+82|tuque in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tuque","MassGrams":150,"Quantity":3,"StackLimit":1}
+82|tuque in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tuque","MassGrams":150,"Quantity":3,"StackLimit":1,"Stored":true}
+82|tuque|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"tuque","MassGrams":150,"Quantity":3,"StackLimit":1}
+82|uranium in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"uranium","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|uranium in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"uranium","MassGrams":1000,"Quantity":3,"StackLimit":75,"Stored":true}
+82|uranium|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"uranium","MassGrams":1000,"Quantity":3,"StackLimit":75}
+82|valve heart in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"valve heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|valve heart in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"valve heart","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|valve heart|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"valve heart","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|wheat in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"wheat","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|wheat in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"wheat","MassGrams":30,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|wheat|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"IsFood":true,"Kind":"wheat","MassGrams":30,"Quantity":3,"StackLimit":1000}
+82|wood carpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|wood carpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|wood carpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|wood in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood","MassGrams":400,"Quantity":3,"StackLimit":75}
+82|wood in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood","MassGrams":400,"Quantity":3,"StackLimit":75,"Stored":true}
+82|wooden hand in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden hand","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|wooden hand in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden hand","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|wooden hand|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden hand","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|wooden nose in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden nose","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|wooden nose in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden nose","MassGrams":1000,"Quantity":3,"StackLimit":1,"Stored":true}
+82|wooden nose|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wooden nose","MassGrams":1000,"Quantity":3,"StackLimit":1}
+82|wood|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wood","MassGrams":400,"Quantity":3,"StackLimit":75}
+82|wool carpet in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|wool carpet in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000,"Stored":true}
+82|wool carpet|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool carpet","MassGrams":1000,"Quantity":3,"StackLimit":1000}
+82|wool in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool","MassGrams":28,"Quantity":3,"StackLimit":100}
+82|wool in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool","MassGrams":28,"Quantity":3,"StackLimit":100,"Stored":true}
+82|wool parka in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool parka","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|wool parka in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool parka","MassGrams":3500,"Quantity":3,"StackLimit":1,"Stored":true}
+82|wool parka|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool parka","MassGrams":3500,"Quantity":3,"StackLimit":1}
+82|wool|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wool","MassGrams":28,"Quantity":3,"StackLimit":100}
+82|wort in a dump|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wort","MassGrams":20,"Quantity":3,"StackLimit":25}
+82|wort in a stockpile|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wort","MassGrams":20,"Quantity":3,"StackLimit":25,"Stored":true}
+82|wort|{"AvailableToPawn":3,"Deliverable":true,"FreeCount":3,"HomeReachable":true,"Kind":"wort","MassGrams":20,"Quantity":3,"StackLimit":25}
+== every site
+98|animal bed|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":4,"Role":"primary"}]
+98|animal flap|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":25,"Role":"primary"}]
+98|animal sleeping box|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":25,"Role":"primary"}]
+98|armchair|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":110,"Role":"primary"}]
+98|autocannon|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":39,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":6,"Role":"components"}]
+98|barricade|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":1,"Role":"primary"}]
+98|battery|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":55,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|bedroll|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":4,"Role":"primary"}]
+98|bed|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":5,"Role":"primary"}]
+98|billiards table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":9,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":9,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"extra"}]
+98|blast charge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|bookcase|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|brewing bench|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":8,"Role":"primary"}]
+98|butcher table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":5,"Role":"primary"}]
+98|campfire|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":5,"Role":"primary"}]
+98|carpet floor|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":7,"Role":"primary"}]
+98|carpet|[{"Delivered":0,"Incoming":0,"Kind":"straw carpet","Need":1,"Role":"primary"}]
+98|chair|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|chemfuel generator|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":100,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|chess table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":8,"Role":"primary"}]
+98|column|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":20,"Role":"primary"}]
+98|concrete|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":1,"Role":"primary"}]
+98|corpse dump spot|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|couch|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":200,"Role":"primary"}]
+98|crate|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|deep drill|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":100,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|display cabinet|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|display case|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|display shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|door|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|double bedroll|[{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":9,"Role":"primary"}]
+98|double bed|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":9,"Role":"primary"}]
+98|dresser|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":50,"Role":"primary"}]
+98|drug table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":8,"Role":"primary"}]
+98|drum|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":3,"Role":"primary"}]
+98|drying rack|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|egg box|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":20,"Role":"primary"}]
+98|electric crematorium|[{"Delivered":0,"Incoming":0,"Kind":"sandstone blocks","Need":150,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"steel","Need":20,"Role":"extra"}]
+98|electric forge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":11,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|electric research bench|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":150,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":10,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"steel","Need":100,"Role":"extra"}]
+98|electric smelter|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":19,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|electric stove|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":45,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|electric tailoring bench|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":55,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|end table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":30,"Role":"primary"}]
+98|fabrication bench|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":22,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":12,"Role":"components"}]
+98|feeding trough|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|fence gate|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|fence|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":1,"Role":"primary"}]
+98|fermenting barrel|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|fire charge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|fish tank|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":11,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|flagstone|[{"Delivered":0,"Incoming":0,"Kind":"sandstone blocks","Need":4,"Role":"primary"}]
+98|flatscreen television|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":16,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":16,"Role":"components"}]
+98|flood light|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":50,"Role":"primary"}]
+98|floor|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|foam charge|[{"Delivered":0,"Incoming":0,"Kind":"foam shells","Need":2,"Role":"primary"}]
+98|foam popper|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":8,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|foam turret|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":11,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"chemfuel","Need":16,"Role":"extra"}]
+98|fuel refinery|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":17,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|funeral pyre|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|gold tile|[{"Delivered":0,"Incoming":0,"Kind":"gold","Need":70,"Role":"primary"}]
+98|grand sculpture|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":44,"Role":"primary"}]
+98|grand stele|[{"Delivered":0,"Incoming":0,"Kind":"sandstone blocks","Need":250,"Role":"primary"}]
+98|grave|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":0,"Role":"primary"}]
+98|ground-penetrating scanner|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":150,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":4,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":1,"Role":"extra"}]
+98|half pallet|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|heater|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":6,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|hidden conduit|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":3,"Role":"primary"}]
+98|hopper|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|horizontal weapon rack|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":5,"Role":"primary"}]
+98|horseshoe pin|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|hospital bed|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":45,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|hydroponics basin|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":11,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|lamp|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|large crate|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|large sculpture|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":11,"Role":"primary"}]
+98|large stele|[{"Delivered":0,"Incoming":0,"Kind":"sandstone blocks","Need":125,"Role":"primary"}]
+98|long-range mineral scanner|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":22,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":6,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":2,"Role":"extra"}]
+98|machining table|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":17,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":5,"Role":"components"}]
+98|meat hook|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":3,"Role":"primary"}]
+98|mini pallet|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":1,"Role":"primary"}]
+98|moisture pump|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":75,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":4,"Role":"components"}]
+98|mortar|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":6,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":6,"Role":"components"}]
+98|multi-analyzer|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":40,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":8,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"plasteel","Need":50,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"gold","Need":20,"Role":"extra"}]
+98|narrow display cabinet|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|narrow tall shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|narrow wardrobe|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|nutrient paste dispenser|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":14,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|open shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|ornate door|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":75,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"gold","Need":50,"Role":"extra"}]
+98|pallet|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|passive cooler|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|paved tile|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|pen marker|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":10,"Role":"primary"}]
+98|plant pot|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":20,"Role":"primary"}]
+98|pod launcher|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":6,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|poker table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"cloth","Need":6,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"extra"}]
+98|power conduit|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":1,"Role":"primary"}]
+98|power switch|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":15,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|powered door|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|pulse charge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|radio console|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":80,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|research bench|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":75,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"steel","Need":25,"Role":"extra"}]
+98|ring toss|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|rocket battery|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":22,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"plasteel","Need":2,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"chemfuel","Need":20,"Role":"extra"}]
+98|round pedestal|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|safe|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":5,"Role":"primary"}]
+98|sandbags|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|sarcophagus|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":7,"Role":"primary"}]
+98|sculpting bench|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":8,"Role":"primary"}]
+98|sentry turret|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":90,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":20,"Role":"primary"}]
+98|ship computer core|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":17,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":4,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"gold","Need":8,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"mind core","Need":1,"Role":"extra"}]
+98|ship engine|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":29,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"plasteel","Need":16,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"uranium","Need":8,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":6,"Role":"extra"}]
+98|ship reactor|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":39,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"plasteel","Need":31,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"uranium","Need":8,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":8,"Role":"extra"}]
+98|ship sensor cluster|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":16,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":6,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"gold","Need":1,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":6,"Role":"extra"}]
+98|ship stasis casket|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":13,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"uranium","Need":2,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":3,"Role":"extra"}]
+98|ship structural beam|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":22,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"plasteel","Need":4,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":1,"Role":"extra"}]
+98|silver tile|[{"Delivered":0,"Incoming":0,"Kind":"silver","Need":70,"Role":"primary"}]
+98|slug turret|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":33,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":6,"Role":"components"}]
+98|small bookcase|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":1,"Role":"primary"}]
+98|small crate|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|small display shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":1,"Role":"primary"}]
+98|small sculpture|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|small shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":10,"Role":"primary"}]
+98|smoke charge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":2,"Role":"primary"}]
+98|solar panel|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":110,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":3,"Role":"components"}]
+98|spike trap|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|stasis casket|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":20,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":4,"Role":"components"},{"Delivered":0,"Incoming":0,"Kind":"uranium","Need":1,"Role":"extra"},{"Delivered":0,"Incoming":0,"Kind":"advanced components","Need":1,"Role":"extra"}]
+98|steel tile|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":7,"Role":"primary"}]
+98|sterile tile|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":3,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"silver","Need":12,"Role":"extra"}]
+98|stone tile|[{"Delivered":0,"Incoming":0,"Kind":"sandstone blocks","Need":4,"Role":"primary"}]
+98|stonecutter table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]
+98|stool|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":25,"Role":"primary"}]
+98|stove|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":5,"Role":"primary"}]
+98|straw matting|[{"Delivered":0,"Incoming":0,"Kind":"hay","Need":2,"Role":"primary"}]
+98|sun lamp|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":4,"Role":"primary"}]
+98|table 2x2|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":50,"Role":"primary"}]
+98|table 2x4|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":95,"Role":"primary"}]
+98|table 3x3|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":100,"Role":"primary"}]
+98|table|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":28,"Role":"primary"}]
+98|tailoring bench|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":7,"Role":"primary"}]
+98|tall crate|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":7,"Role":"primary"}]
+98|tall shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|textile rack|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|tool cabinet|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":30,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|torch lamp|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|trade beacon|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":40,"Role":"primary"}]
+98|transport pod|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":7,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|tube television|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":9,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":4,"Role":"components"}]
+98|two tier display shelf|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|ur board|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":4,"Role":"primary"}]
+98|vertical weapon rack|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":5,"Role":"primary"}]
+98|vitals monitor|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":40,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":1,"Role":"components"}]
+98|wall|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|wardrobe|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":3,"Role":"primary"}]
+98|warhead charge|[{"Delivered":0,"Incoming":0,"Kind":"antimatter warhead","Need":1,"Role":"primary"}]
+98|waterproof conduit|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":10,"Role":"primary"}]
+98|weapon rack|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":2,"Role":"primary"}]
+98|wind turbine|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":95,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|wood-fired forge|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":11,"Role":"primary"}]
+98|wood-fired generator|[{"Delivered":0,"Incoming":0,"Kind":"steel","Need":90,"Role":"primary"},{"Delivered":0,"Incoming":0,"Kind":"components","Need":2,"Role":"components"}]
+98|workbench|[{"Delivered":0,"Incoming":0,"Kind":"wood","Need":6,"Role":"primary"}]

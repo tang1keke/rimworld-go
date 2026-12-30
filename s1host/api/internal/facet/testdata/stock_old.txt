@@ -1155,3 +1155,131 @@
  82     19 families 7f gone false
  98      1 FreeStock [{"Free":1,"Material":"animal corpse"},{"Free":9,"Material":"cloth"},{"Free":4,"Material":"herbal medicine"},{"Free":1,"Material":"human corpse"},{"Free":1,"Material":"machine pistol"},{"Free":6,"Material":"meal"},{"Free":1,"Material":"pants"},{"Free":1,"Material":"parka"},{"Free":25,"Material":"steel"},{"Free":1,"Material":"t-shirt"},{"Free":30,"Material":"wood"}]
  98 starts over
+== somebody comes for a stack
+  3     20 Carried false
+  3     20 Carrier 0
+  3     20 Condition null
+  3     20 CorpseColonist false
+  3     20 CorpseOriginKnown false
+  3     20 CorpsePawn 0
+  3     20 Count 12
+  3     20 DefaultDumpAccepted false
+  3     20 DefaultStockpileAccepted true
+  3     20 DefaultStorageKnown true
+  3     20 DiedAt 0
+  3     20 Food false
+  3     20 Forbidden false
+  3     20 FreeCount 0
+  3     20 FreshDays -1
+  3     20 HaulMarked false
+  3     20 ID 20
+  3     20 IsAnimalCorpse false
+  3     20 Kind "steel"
+  3     20 Nutrition 0
+  3     20 Reserved true
+  3     20 ReservedCount 12
+  3     20 RotElapsed 0
+  3     20 RotPermille 0
+  3     20 RotShelf 0
+  3     20 Rotten false
+  3     20 StoragePiece 0
+  3     20 StorageSlot 0
+  3     20 StorageZone 0
+  3     20 Stored false
+  3     20 Unclaimed false
+  3     20 Urgent false
+  3     20 WeaponStats null
+  3     20 X 25
+  3     20 Y 20
+  3     20 families 3ff gone false
+ 74     20 Carrier 0
+ 74     20 Fogged false
+ 74     20 Forbidden false
+ 74     20 Free 0
+ 74     20 HaulMarked false
+ 74     20 ID 20
+ 74     20 Kind "steel"
+ 74     20 Quantity 12
+ 74     20 Reserved 12
+ 74     20 Rotten false
+ 74     20 StorageHaulHeld 0
+ 74     20 StoragePiece 0
+ 74     20 StorageSlot 0
+ 74     20 StorageZone 0
+ 74     20 Stored false
+ 74     20 Stuff ""
+ 74     20 Unclaimed false
+ 74     20 X 25
+ 74     20 Y 20
+ 74     20 families 3f gone false
+ 82     20 AvailableToPawn 0
+ 82     20 CarriedCount 0
+ 82     20 Carrier 0
+ 82     20 Deliverable true
+ 82     20 Fogged false
+ 82     20 Forbidden false
+ 82     20 FreeCount 0
+ 82     20 HaulMarked false
+ 82     20 HomeReachable true
+ 82     20 ID 20
+ 82     20 InAllowedArea false
+ 82     20 IsAnimalCorpse false
+ 82     20 IsCorpse false
+ 82     20 IsFood false
+ 82     20 IsMedicine false
+ 82     20 Kind "steel"
+ 82     20 LeftFound false
+ 82     20 MassGrams 500
+ 82     20 Quantity 12
+ 82     20 RawPenaltyFree false
+ 82     20 Reachable false
+ 82     20 ReservedCount 12
+ 82     20 ReservedForOthers 12
+ 82     20 ReservedForPawn 0
+ 82     20 StackLimit 75
+ 82     20 Storage {"AnyDestinationFound":false,"AnyDestinationX":0,"AnyDestinationY":0,"Cells":[],"DestinationFound":false,"DestinationInAllowedArea":false,"DestinationPriority":0,"DestinationReachable":false,"DestinationRoom":0,"DestinationX":0,"DestinationY":0,"DestinationZone":0,"FilterAccepted":false,"MatchingRoomCells":0,"ReachableRoom":0,"ReservedRoomCells":0,"TotalRoom":0,"UnreservedRoom":0}
+ 82     20 Stored false
+ 82     20 Unclaimed false
+ 82     20 X 25
+ 82     20 Y 20
+ 82     20 families 7f gone false
+ 98 starts over
+== they carry it
+  3     20 Carried true
+  3     20 Carrier 21
+  3     20 families 2 gone false
+ 74     20 Carrier 21
+ 74     20 families 2 gone false
+ 82     20 CarriedCount 12
+ 82     20 Carrier 21
+ 82     20 HomeReachable false
+ 82     20 ReservedCount 0
+ 82     20 ReservedForOthers 0
+ 82     20 families 46 gone false
+ 98 starts over
+== it is stored
+  3      2 FreshDays 3.99655
+  3      2 RotElapsed 207
+  3      2 families 20 gone false
+  3      6 FreshDays 2.49655
+  3      6 RotElapsed 207
+  3      6 RotPermille 1
+  3      6 families 20 gone false
+  3     12 Count 17
+  3     12 FreeCount 17
+  3     12 families 4 gone false
+  3     17 FreshDays 2.9988
+  3     17 RotElapsed 72
+  3     17 families 20 gone false
+  3     20 families 3ff gone true
+ 74     12 Free 17
+ 74     12 Quantity 17
+ 74     12 families 4 gone false
+ 74     20 families 3f gone true
+ 82     12 AvailableToPawn 17
+ 82     12 FreeCount 17
+ 82     12 Quantity 17
+ 82     12 families 4 gone false
+ 82     20 families 7f gone true
+ 98      1 FreeStock [{"Free":1,"Material":"animal corpse"},{"Free":9,"Material":"cloth"},{"Free":4,"Material":"herbal medicine"},{"Free":1,"Material":"human corpse"},{"Free":1,"Material":"machine pistol"},{"Free":6,"Material":"meal"},{"Free":1,"Material":"pants"},{"Free":1,"Material":"parka"},{"Free":37,"Material":"steel"},{"Free":1,"Material":"t-shirt"},{"Free":30,"Material":"wood"}]
+ 98 starts over

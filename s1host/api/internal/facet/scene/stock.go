@@ -101,6 +101,9 @@ func Stock(out io.Writer, content game.Content, attach func(g *game.Game) Read) 
 	}
 	g.Injure(entity.EntityID(who), 1000)
 	look("a death")
+	if failed == nil {
+		failed = hauling(g, look, add(item.Steel, 12, 25, 20), 25, 20)
+	}
 	return failed
 }
 
