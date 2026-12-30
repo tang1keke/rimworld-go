@@ -216,42 +216,6 @@ func tradeOrderReadiness(g *game.Game, p behavior.TradeOrderPair) behavior.Trade
 	return row
 }
 
-// behaviorVisitRelations projects a visitor's latest social interaction tick
-// and mutual opinions with each home colonist from the per-pawn social log ring.
-func behaviorVisitRelations(g *game.Game, id entity.EntityID) (out []behavior.VisitRelation) {
-	soc := game.S1Soc(g)
-	if soc == nil {
-		return nil
-	}
-	latest := map[entity.EntityID]uint64{}
-	for _, e := range game.S1SocialStateLogs(soc)[id] {
-		var other entity.EntityID
-		switch id {
-		case e.A:
-			other = e.B
-		case e.B:
-			other = e.A
-		default:
-			continue
-		}
-		if other == 0 || other == id {
-			continue
-		}
-		latest[other] = max(latest[other], e.Tick)
-	}
-	for _, other := range game.S1HomeColonists(g) {
-		if tick, ok := latest[other]; ok {
-			out = append(out, behavior.VisitRelation{
-				Other:               uint64(other),
-				Opinion:             int(game.S1Opinion(g, id, other)),
-				OtherOpinion:        int(game.S1Opinion(g, other, id)),
-				LastInteractionTick: tick,
-			})
-		}
-	}
-	return
-}
-
 func (h worldPawnReadHost) personIdentity(id entity.EntityID) (worldpawnread.Person, bool) {
 	g := h.g
 	p := game.S1PersonOf(g, id)

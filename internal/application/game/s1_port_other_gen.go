@@ -217,8 +217,6 @@ func S1SkillStateContent(v *skillState) *Content { return &v.content }
 
 func S1SkillStateDiet(v *skillState) *diet.Book { return &v.diet }
 
-func S1SocialStateLogs(v *socialState) map[entity.EntityID][]socialLogEntry { return v.logs }
-
 const S1SolarMaxW = solarMaxW
 
 func S1StashCmp(a0 stashRec, a1 entity.EntityID) int { return stashCmp(a0, a1) }

@@ -432,8 +432,6 @@ func S1SmoothedMood(v *Game, a0 entity.EntityID) (int, bool) { return v.smoothed
 
 func S1SnowOf(v *Game) snow.Layer { return v.snowOf() }
 
-func S1Soc(v *Game) *socialState { return v.soc }
-
 func S1SocialPerson(v *Game, a0 entity.EntityID) social.Person { return v.socialPerson(a0) }
 
 func S1SolarFlare(v *Game) bool { return v.solarFlare() }
