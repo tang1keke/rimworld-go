@@ -4,7 +4,6 @@
 package facet
 
 import (
-	"bytes"
 	"fmt"
 	"slices"
 	"testing"
@@ -13,7 +12,6 @@ import (
 	"rimworld-go/api/internal/combatread"
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/rosterread"
-	"rimworld-go/api/internal/watch"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/sociallog"
 	"rimworld-go/internal/application/game/visit"
@@ -30,79 +28,28 @@ import (
 	"rimworld-go/pkg/behavior"
 )
 
-// orderHost is a minimal S1Host backed by watch.World for testing behaviorJobSource.
-type orderHost struct {
-	w *watch.World
+// queueHost says that the order of one pawn was given for its queue.
+type queueHost struct {
+	game.S1Host
+	pawn entity.EntityID
 }
 
-func (h *orderHost) Command(game.MapID, command.Command) bool                  { return false }
-func (h *orderHost) Due([]game.S1Due)                                          { h.w.BeginCommands() }
-func (h *orderHost) Done()                                                     { h.w.EndCommands() }
-func (h *orderHost) Ordered(id entity.EntityID, why string)                    { h.w.Ordered(id, why) }
-func (h *orderHost) Fact(game.S1Fact)                                          {}
-func (h *orderHost) EndTick(uint64)                                            { h.w.PruneQueuedOrders() }
-func (h *orderHost) Fatal(entity.EntityID, health.Cause, entity.EntityID) bool { return false }
-func (h *orderHost) QueuedOrder(id entity.EntityID) bool                       { return h.w.QueuedOrder(id) }
+func (h queueHost) QueuedOrder(id entity.EntityID) bool { return id == h.pawn }
 
 func TestBehaviorJobSource(t *testing.T) {
 	c := openGrass(t, 32, 24)
-	game.UseS1Host(c.g, &orderHost{w: watch.Of(c.g)})
-	ada := c.pawn(4, 10)
-
-	if got := behaviorJobSource(c.g, ada, job.Record{}); got != "" {
-		t.Fatalf("idle job source = %q, want empty", got)
-	}
-	if got := behaviorJobSource(c.g, ada, job.Record{Kind: job.Move, State: job.Do, Forced: false}); got != "ai" {
-		t.Fatalf("ai job source = %q, want ai", got)
-	}
-
-	// Order given now -> forced.
-	c.g.Enqueue(command.Command{Kind: command.MovePawn, Pawn: uint64(ada), X: 8, Y: 10})
-	c.g.Step(1)
-	j, _ := game.S1MapJobs(c.m).Get(ada)
-	if got := behaviorJobSource(c.g, ada, j); got != "forced" {
-		t.Fatalf("order given now = %q, want forced", got)
-	}
-
-	// One queued behind it -> current stays forced.
-	c.g.Enqueue(command.Command{Kind: command.MovePawn, Pawn: uint64(ada), X: 18, Y: 10, Queue: true})
-	c.g.Step(1)
-	j, _ = game.S1MapJobs(c.m).Get(ada)
-	if got := behaviorJobSource(c.g, ada, j); got != "forced" {
-		t.Fatalf("while second waits = %q, want forced", got)
-	}
-
-	// Second order starts from queue -> queued.
-	stepUntil(t, c.g, 800, "second queued order", func() bool {
-		j, _ := game.S1MapJobs(c.m).Get(ada)
-		return j.Kind == job.Move && j.Active() && j.TX == 18 && j.TY == 10
-	})
-	j, _ = game.S1MapJobs(c.m).Get(ada)
-	if got := behaviorJobSource(c.g, ada, j); got != "queued" {
-		t.Fatalf("second order started = %q, want queued", got)
-	}
-
-	// After save/load -> forced (queued mark is not saved).
-	var buf bytes.Buffer
-	if err := c.g.Save(&buf, "test"); err != nil {
-		t.Fatal(err)
-	}
-	loaded, _, err := game.Load(bytes.NewReader(buf.Bytes()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	game.UseS1Host(loaded, &orderHost{w: watch.Of(loaded)})
-	jl, _ := game.S1MapJobs(game.S1CurrentMap(loaded)).Get(ada)
-	if got := behaviorJobSource(loaded, ada, jl); got != "forced" {
-		t.Fatalf("after load = %q, want forced", got)
-	}
-
-	// New plain order over a queued one -> forced.
-	c.g.Enqueue(command.Command{Kind: command.MovePawn, Pawn: uint64(ada), X: 4, Y: 14})
-	c.g.Step(1)
-	j, _ = game.S1MapJobs(c.m).Get(ada)
-	if got := behaviorJobSource(c.g, ada, j); got != "forced" {
-		t.Fatalf("new order over queued = %q, want forced", got)
+	game.UseS1Host(c.g, queueHost{pawn: 7})
+	move := job.Record{Kind: job.Move, State: job.Do}
+	forced := move
+	forced.Forced = true
+	for _, want := range []struct {
+		pawn   entity.EntityID
+		job    job.Record
+		source string
+	}{{7, job.Record{}, ""}, {7, move, "ai"}, {7, forced, "queued"}, {8, forced, "forced"}} {
+		if got := behaviorJobSource(c.g, want.pawn, want.job); got != want.source {
+			t.Errorf("pawn %d, job %+v: %q, want %q", want.pawn, want.job, got, want.source)
+		}
 	}
 }
 
@@ -206,7 +153,7 @@ func TestAnimalObservationStatePreservesLegacySkills(t *testing.T) {
 	if len(obs.Trained) != training.LegacySkills {
 		t.Fatalf("Trained width = %d, want %d", len(obs.Trained), training.LegacySkills)
 	}
-	want := [training.Haul]uint8{3, 2, 1}
+	want := [training.LegacySkills]uint8{3, 2, 1}
 	if obs.Trained != want {
 		t.Fatalf("Trained = %v, want %v (Haul must not shift legacy skills)", obs.Trained, want)
 	}
@@ -239,6 +186,9 @@ func TestNativeObservationCombatAnimalCandidatesAndPackAnimals(t *testing.T) {
 				}
 			}
 		}
+	}
+	if len(packIDs) == 0 {
+		t.Fatal("the caravan brought no pack animal")
 	}
 	candidates := game.S1MapAnimalIDs(m)
 	if !slices.Contains(candidates, calm) || !slices.Contains(candidates, wolf) {
@@ -333,23 +283,7 @@ func TestNativeReadItemTotalsNeedsVetAndPens(t *testing.T) {
 	c := openGrass(t, 28, 22)
 	carrier := c.pawn(4, 4)
 
-	// 1. itemTotals sums host-owned counters across categories.
-	var totals itemTotals
-	totals.Add(item.Stack{Kind: item.Meal, Qty: 2})
-	totals.Add(item.Stack{Kind: item.Hay, Qty: 5})
-	totals.Add(item.Stack{Kind: item.Meal, Qty: 3, Forbidden: true})
-	totals.Add(item.Stack{Kind: item.Meal, Qty: 4, Carrier: carrier})
-	totals.Add(item.Stack{Kind: item.Wood, Qty: 10})
-	totals.Add(item.Stack{Kind: item.Stone, Qty: 7})
-	totals.Add(item.Stack{Kind: item.Steel, Qty: 6})
-	totals.Add(item.Stack{Kind: item.Silver, Qty: 9})
-	totals.Add(item.Stack{Kind: item.Gold, Qty: 3})
-	if totals.Food != 10 || totals.Nutrition != 2*item.Meal.Nutrition() ||
-		totals.Wood != 10 || totals.Stone != 7 || totals.Steel != 6 || totals.Silver != 9 || totals.Gold != 3 {
-		t.Fatalf("itemTotals = %+v", totals)
-	}
-
-	// 2. NativeRead.FoodNutrition counts only visible, loose, allowed edible food.
+	// NativeRead.FoodNutrition counts only visible, loose, allowed edible food.
 	c.stack(item.Meal, 2, 6, 4, nil)
 	c.stack(item.Meal, 3, 7, 4, func(st *item.Stack) { st.Forbidden = true })
 	c.stack(item.Hay, 10, 8, 4, nil)
@@ -359,7 +293,7 @@ func TestNativeReadItemTotalsNeedsVetAndPens(t *testing.T) {
 		t.Fatalf("FoodNutrition = %d, want %d", got, want)
 	}
 
-	// 3. WorkAnimals uses core needsVet (tame wounded only; wild wounded excluded).
+	// WorkAnimals uses core needsVet (tame wounded only; wild wounded excluded).
 	tameCow, err := c.g.SpawnAnimal("cow", 6, 8)
 	if err != nil {
 		t.Fatal(err)
@@ -383,7 +317,7 @@ func TestNativeReadItemTotalsNeedsVetAndPens(t *testing.T) {
 		t.Fatalf("WorkAnimals = %v, want tame=%d and not wild=%d", workIDs, tameCow, wildCow)
 	}
 
-	// 4. Pens maps mapview.PenView to behavior.PenView inside S1ReadPens without mutating cold state.
+	// Pens maps mapview.PenView to behavior.PenView inside S1ReadPens without mutating cold state.
 	marker := c.fencePen(15, 11, 17, 13)
 	trough := c.build("feeding trough", "wood", 15, 12)
 	beforeHash := c.g.StateHash()

@@ -17,7 +17,6 @@ import (
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/animal"
-	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/geology"
 	"rimworld-go/internal/domain/world/terrain"
@@ -41,32 +40,19 @@ func (h rosterSocial) Events(id entity.EntityID) []historyjournal.SocialEntry {
 	if s == nil {
 		return nil
 	}
-	logs := game.S1SocialStateLogs(s)[id]
-	if len(logs) == 0 {
-		return nil
-	}
-	out := make([]historyjournal.SocialEntry, len(logs))
-	for i, e := range logs {
-		out[i] = historyjournal.SocialEntry{
-			Tick: e.Tick, Kind: historyjournal.Kind(e.Kind), A: e.A, B: e.B, Topic: e.Topic,
-		}
+	var out []historyjournal.SocialEntry
+	for _, e := range game.S1SocialStateLogs(s)[id] {
+		out = append(out, historyjournal.SocialEntry{Tick: e.Tick, Kind: historyjournal.Kind(e.Kind), A: e.A, B: e.B, Topic: e.Topic})
 	}
 	return out
 }
 
 func (h rosterSocial) LastEvent(id entity.EntityID) (historyjournal.SocialEntry, bool) {
-	s := game.S1Soc(h.g)
-	if s == nil {
+	all := h.Events(id)
+	if len(all) == 0 {
 		return historyjournal.SocialEntry{}, false
 	}
-	logs := game.S1SocialStateLogs(s)[id]
-	if len(logs) == 0 {
-		return historyjournal.SocialEntry{}, false
-	}
-	e := logs[len(logs)-1]
-	return historyjournal.SocialEntry{
-		Tick: e.Tick, Kind: historyjournal.Kind(e.Kind), A: e.A, B: e.B, Topic: e.Topic,
-	}, true
+	return all[len(all)-1], true
 }
 
 func observationTacticalAnimalView(g *game.Game, id entity.EntityID, mask modapi.FamilyMask) (game.AnimalView, bool) {
@@ -132,37 +118,6 @@ func behaviorPenViews(g *game.Game) []behavior.PenView {
 		}
 	})
 	return out
-}
-
-// itemTotals sums visible loose stacks into host-owned counters.
-type itemTotals struct {
-	Food, Wood, Stone, Steel, Silver, Gold int
-	Nutrition                              int
-	FoodBy                                 [256]int
-	FoodHas                                [256]bool
-}
-
-func (t *itemTotals) Add(st item.Stack) {
-	if st.Carrier != 0 {
-		return
-	}
-	switch {
-	case st.Kind.IsFood():
-		t.Food += st.Qty
-		t.FoodBy[st.Kind] += st.Qty
-		t.FoodHas[st.Kind] = true
-		t.Nutrition += coreview.GroundFoodNutrition(st)
-	case st.Kind == item.Wood:
-		t.Wood += st.Qty
-	case item.IsStoneBlocks(st.Kind) || st.Kind == item.Stone:
-		t.Stone += st.Qty
-	case st.Kind == item.Steel:
-		t.Steel += st.Qty
-	case st.Kind == item.Silver:
-		t.Silver += st.Qty
-	case st.Kind == item.Gold:
-		t.Gold += st.Qty
-	}
 }
 
 type nativeWorkEntities struct{ g *game.Game }
@@ -253,14 +208,14 @@ func NativeRead(g *game.Game) nativeview.Owner {
 		},
 		GrassCutCount: func() int { return len(game.S1GrassStateCut(game.S1MapGrass(game.S1CurrentMap(g)))) },
 		FoodNutrition: func() int {
-			var totals itemTotals
+			total := 0
 			m := game.S1CurrentMap(g)
 			for _, id := range game.S1MapItemIDs(m) {
 				if st, ok := game.S1MapStacks(m).Get(id); ok && !game.S1Fogged(g, st.X, st.Y) {
-					totals.Add(st)
+					total += coreview.GroundFoodNutrition(st)
 				}
 			}
-			return totals.Nutrition
+			return total
 		},
 		DietDays: func(nutrition int) int {
 			v := game.WorldView{FoodDays: nutrition}
