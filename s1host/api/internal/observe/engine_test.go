@@ -772,6 +772,64 @@ func TestTheSourceIsAskedOnlyWhileSomebodyFollows(t *testing.T) {
 	}
 }
 
+// oddSource has a selection of the rows that hold an odd number, with a log of
+// its own.
+type oddSource struct {
+	*fake
+	odd *Log
+}
+
+func (o oddSource) Scope(selector []byte, _ modapi.FamilyMask) Scope {
+	s := Scope{Full: stable, Delta: stable, Rows: fakeRows{o.fake}}
+	if len(selector) != 0 {
+		s.Rows, s.Log = oddRows{fakeRows{o.fake}}, o.odd
+	}
+	return s
+}
+
+type oddRows struct{ fakeRows }
+
+func (r oddRows) odd(id uint64) bool { return r.rows[id] != nil && r.rows[id][first].(int)%2 == 1 }
+
+func (r oddRows) Next(after uint64) (uint64, bool) {
+	id, ok := r.fakeRows.Next(after)
+	for ok && !r.odd(id) {
+		id, ok = r.fakeRows.Next(id)
+	}
+	return id, ok
+}
+
+func TestARowThatLeavesASelectionHasNotLeftTheFacet(t *testing.T) {
+	b := newBench(t, false, 1, 2)
+	f := b.fake(0)
+	var odd *Log
+	b.e.groups[fakeID].Open = func(_ Site, logs []*Log) []Source {
+		f.log, odd = logs[0], logs[0].Selection()
+		return []Source{oddSource{f, odd}}
+	}
+	f.rows = map[uint64]fakeRow{1: {first: 1}, 2: {first: 2}}
+	whole, chosen := ask(first), ask(first, 9)
+	_, all := b.all(modapi.ChangeBatch{}, whole, 9)
+	rows, sel := b.all(modapi.ChangeBatch{}, chosen, 9)
+	if !slices.Equal(ids(rows), []uint64{1}) {
+		t.Fatalf("selected %v", ids(rows))
+	}
+	f.rows[1][first] = 4
+	f.log.Mark(1, first)
+	odd.Remove(1, first)
+	if rows, _ = b.all(sel, chosen, 9); len(rows) != 1 || !rows[0].Tombstone || rows[0].ID != 1 {
+		t.Fatalf("the selection says %+v", rows)
+	}
+	if rows, _ = b.all(all, whole, 9); len(rows) != 1 || rows[0].Tombstone || rows[0].ID != 1 {
+		t.Fatalf("the facet says %+v", rows)
+	}
+	b.read(sel, chosen, 9)
+	f.log.Mark(2, first)
+	if next := b.read(sel, chosen, 9); next.From != sel.To {
+		t.Fatalf("a row outside the selection starts it over: %+v", next)
+	}
+}
+
 type decaySource struct{ *fake }
 
 func (d decaySource) Scope(s []byte, asked modapi.FamilyMask) Scope {
