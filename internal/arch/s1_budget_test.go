@@ -13,10 +13,16 @@ import (
 )
 
 // addOwnBudget raises upstream SOLID ceilings by the explicit deltas in
-// s1_budget.txt so solid_budget.txt stays byte-identical to upstream.
+// s1_budget*.txt, one file per part of the host, so solid_budget.txt stays byte-identical to upstream.
 func addOwnBudget(t *testing.T, budget map[string]int) {
 	t.Helper()
-	applyOwnBudget(t, filepath.Join(moduleRoot(t), "internal", "arch", "s1_budget.txt"), budget)
+	files, err := filepath.Glob(filepath.Join(moduleRoot(t), "internal", "arch", "s1_budget*.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		applyOwnBudget(t, f, budget)
+	}
 }
 
 func applyOwnBudget(t *testing.T, path string, budget map[string]int) {

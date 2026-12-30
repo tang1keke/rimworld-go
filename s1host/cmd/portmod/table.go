@@ -7,7 +7,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -76,18 +79,76 @@ type table struct {
 	renumbered  []*regexp.Regexp
 }
 
+// readTable reads the table and the parts of it beside it, table_<part>.json:
+// a slice keeps its rows in a file of its own.
 func readTable(path string) (*table, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	return parseTable(b)
+	names, err := filepath.Glob(strings.TrimSuffix(path, ".json") + "_*.json")
+	if err != nil {
+		return nil, err
+	}
+	parts := make([][]byte, len(names))
+	for i, n := range names {
+		if parts[i], err = os.ReadFile(n); err != nil {
+			return nil, err
+		}
+	}
+	return parseTable(b, parts...)
 }
 
-func parseTable(b []byte) (*table, error) {
+// join adds the rows of part to c. A row belongs to one file; a slice that both
+// name starts from the roots of both.
+func (c *table) join(part *table) error {
+	for _, g := range part.Groups {
+		if i := slices.IndexFunc(c.Groups, func(h group) bool { return h.Name == g.Name }); i >= 0 {
+			c.Groups[i].Roots = append(c.Groups[i].Roots, g.Roots...)
+		} else {
+			c.Groups = append(c.Groups, g)
+		}
+	}
+	part.Groups = nil
+	to, from := reflect.ValueOf(c).Elem(), reflect.ValueOf(part).Elem()
+	for i := range to.NumField() {
+		field, f, v := to.Type().Field(i), to.Field(i), from.Field(i)
+		if !field.IsExported() || v.IsZero() {
+			continue
+		}
+		switch f.Kind() {
+		case reflect.Map:
+			if f.IsNil() {
+				f.Set(reflect.MakeMap(f.Type()))
+			}
+			for _, k := range v.MapKeys() {
+				if f.MapIndex(k).IsValid() {
+					return fmt.Errorf("%s: %v is in two tables", field.Name, k)
+				}
+				f.SetMapIndex(k, v.MapIndex(k))
+			}
+		case reflect.Slice:
+			f.Set(reflect.AppendSlice(f, v))
+		default:
+			return fmt.Errorf("%s belongs in the main table", field.Name)
+		}
+	}
+	return nil
+}
+
+func parseTable(b []byte, parts ...[]byte) (*table, error) {
 	c := &table{}
 	if err := json.Unmarshal(b, c); err != nil {
 		return nil, err
+	}
+	for _, b := range parts {
+		p := &table{}
+		if err := json.Unmarshal(b, p); err != nil {
+			return nil, err
+		}
+		if err := c.join(p); err != nil {
+			return nil, err
+		}
 	}
 	compile := func(in []string) ([]*regexp.Regexp, error) {
 		var out []*regexp.Regexp
