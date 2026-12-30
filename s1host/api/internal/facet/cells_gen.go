@@ -725,6 +725,47 @@ func observationMaskFields(g *game.Game, m *game.S1MapState, id uint64, mask mod
 	return fields, len(fields) != 0
 }
 
+// PF97 accepts a four-byte little-endian Manhattan radius from the actual
+// native mining home. The scope includes every existing mine designation,
+// even outside that radius. An empty selector retains the full map census.
+// This selection borrows the native sorted designation list only for this
+// read; no candidate index or snapshot is retained in a continuation.
+type nativeMiningScope struct {
+	radius, x, y int
+	marks        [][2]int
+	marksLoaded  bool
+}
+
+func nativeMiningSelection(m *game.S1MapState, selector []byte) *nativeMiningScope {
+	if len(selector) != 4 {
+		return nil
+	}
+	return &nativeMiningScope{radius: int(min(uint64(binary.LittleEndian.Uint32(selector)), uint64(game.S1MapGrid(m).Width())+uint64(game.S1MapGrid(m).Height())))}
+}
+
+func (s *nativeMiningScope) inRadius(m *game.S1MapState, id uint64) bool {
+	if id == 0 || id > uint64(len(game.S1MapTerr(m).Cells)) {
+		return false
+	}
+	w := game.S1MapGrid(m).Width()
+	x, y := int(id-1)%w, int(id-1)/w
+	dx, dy := x-s.x, y-s.y
+	return max(dx, -dx)+max(dy, -dy) <= s.radius
+}
+
+func (s *nativeMiningScope) contains(m *game.S1MapState, id uint64) bool {
+	if id == nativeResourceAuxID {
+		return true
+	}
+	if id == 0 || id > uint64(len(game.S1MapTerr(m).Cells)) {
+		return false
+	}
+	w := game.S1MapGrid(m).Width()
+	x, y := int(id-1)%w, int(id-1)/w
+	dx, dy := x-s.x, y-s.y
+	return max(dx, -dx)+max(dy, -dy) <= s.radius || game.S1MapMines(m)[[2]int{x, y}]
+}
+
 const nativeResourceMiningFacet = modapi.ObservationFacetMiningSites
 
 const nativeResourceClimateFacet = modapi.ObservationFacetClimate

@@ -6,7 +6,6 @@
 package facet
 
 import (
-	"encoding/binary"
 	"maps"
 	"slices"
 
@@ -16,7 +15,6 @@ import (
 	"rimworld-go/internal/application/game/animalview"
 	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/domain/animal"
-	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -32,59 +30,6 @@ func BehaviorCombatPairs(g *game.Game, reqs []behavior.CombatPairRequest) ([]beh
 // direct Game method, with optional same-observation detached scratch.
 func ReadCombatPairs(g *game.Game, reqs []behavior.CombatPairRequest, ctx *CombatEvidenceReadContext) ([]behavior.CombatPairWitness, bool) {
 	return readCombatPairFamilies(g, reqs, ctx, combatread.PairReadAll)
-}
-
-func readCombatPairFamilies(g *game.Game, reqs []behavior.CombatPairRequest, ctx *CombatEvidenceReadContext, fields combatread.PairRead) (out []behavior.CombatPairWitness, ok bool) {
-	if g == nil || game.S1CurrentMap(g) == nil || !combatread.ValidCombatPairs(reqs) || fields&^combatread.PairReadAll != 0 {
-		return nil, false
-	}
-	var observer *coreview.AttackObserver
-	attack := fields&(combatread.PairReadAttack|combatread.PairReadApproach) != 0
-	if attack {
-		observer = ctx.prepare(g)
-	}
-	read := func() {
-		h := combatPairHost{combatEvidenceRead{g}, observer}
-		flightPublic := fields&combatread.PairReadFlight != 0 && !hasUnexploredRouteTerrain(g)
-		out, ok = combatread.CombatPairFields(reqs, h, game.S1MapCombat(game.S1CurrentMap(g)).Shots, flightPublic, fields), true
-	}
-	if fields&(combatread.PairReadParticipants|combatread.PairReadAttack|combatread.PairReadApproach) != 0 && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
-		game.S1ReadRooms(g, read)
-	} else {
-		read()
-	}
-	return out, ok
-}
-
-type combatPairHost struct {
-	combatEvidenceRead
-	observer *coreview.AttackObserver
-}
-
-func (g combatPairHost) PairEligible(p, t entity.EntityID) bool {
-	return visibleHomeResident(g.combatEvidenceRead.Game, p) && g.combatEvidenceVisible(p) && g.combatEvidenceVisible(t) &&
-		(game.S1MapAnimals(game.S1CurrentMap(g.combatEvidenceRead.Game)).Has(t) || game.S1IsRaider(g.combatEvidenceRead.Game, t) || localMentalThreat(g.combatEvidenceRead.Game, t))
-}
-
-func (g combatPairHost) Participant(id entity.EntityID) behavior.CombatParticipant {
-	return g.combatParticipant(id)
-}
-
-func (g combatPairHost) Attack(p, t entity.EntityID, actor behavior.CombatParticipant) behavior.CombatAttackFact {
-	return g.combatAttackFact(g.observer, p, t, actor)
-}
-
-func (g combatPairHost) Approach(p, t entity.EntityID, actor behavior.CombatParticipant, observed behavior.CombatAttackFact) (*behavior.CombatApproach, *behavior.CombatAttackFact) {
-	return g.combatApproach(g.observer, p, t, actor, observed)
-}
-
-func (g combatPairHost) NoProjectileSource(id entity.EntityID) bool {
-	a := game.S1MapAnimals(game.S1CurrentMap(g.combatEvidenceRead.Game)).Ref(id)
-	return a != nil && !coreview.AnimalLaunchesProjectiles(a.Species)
-}
-
-func (g combatPairHost) PublicCell(x, y int) bool {
-	return game.S1MapGrid(game.S1CurrentMap(g.combatEvidenceRead.Game)).InBounds(x, y) && !game.S1Fogged(g.combatEvidenceRead.Game, x, y)
 }
 
 // ReadCombatPositions is an internal native producer for the reviewed
@@ -168,9 +113,6 @@ func clonePositionRoute(r *behavior.CombatApproach) *behavior.CombatApproach {
 	return &out
 }
 
-// BehaviorReadRevision changes when an authoritative game or map view changes.
-func BehaviorReadRevision(g *game.Game) uint64 { return game.S1ViewGen(g) }
-
 // The same Native Guard preview owns both the full public tactical
 // view and one requested fighter. Visibility is supplied by the caller
 // but the public search-region and route checks are shared.
@@ -224,8 +166,6 @@ const nativeObsTacticalRaidThreats modapi.FamilyMask = 1 << 16
 
 const nativeObsTacticalSingleton = nativeObsTacticalAnchor | nativeObsTacticalRaidGroups | nativeObsTacticalRaiderRoster | nativeObsTacticalRaidThreats
 
-const nativeObsCombatSelection modapi.FamilyMask = 1 << 0
-
 // Full capability is independent of the writer journal's Delta coverage.
 func nativeObservationTacticalFullMask(facet modapi.FacetID, selector []byte) modapi.FamilyMask {
 	switch facet {
@@ -255,22 +195,6 @@ func nativeObservationTacticalFullMask(facet modapi.FacetID, selector []byte) mo
 		}
 	}
 	return 0
-}
-
-func nativeObservationCombatPairRequests(selector []byte) ([]behavior.CombatPairRequest, bool) {
-	if len(selector) == 0 || len(selector)%24 != 0 || len(selector)/24 > 32 {
-		return nil, false
-	}
-	out := make([]behavior.CombatPairRequest, 0, len(selector)/24)
-	for len(selector) != 0 {
-		p, t, a := binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:]), binary.LittleEndian.Uint64(selector[16:])
-		if a > 1 {
-			return nil, false
-		}
-		out = append(out, behavior.CombatPairRequest{Pawn: p, Target: t, Approach: a == 1})
-		selector = selector[24:]
-	}
-	return out, combatread.ValidCombatPairs(out)
 }
 
 const nativeObservationTacticalChunk = 16
@@ -381,6 +305,49 @@ func observationTacticalFieldsReadTacticalAccess(g *game.Game, m *game.S1MapStat
 	}
 	return observationTacticalAccessFieldsRead(g, m, id, mask, accessMasks)
 
+}
+
+func observationTacticalFieldsReadTacticalCells(g *game.Game, m *game.S1MapState, facet modapi.FacetID, selector []byte, id uint64, mask modapi.FamilyMask, accessMasks *packedTacticalMasks) (map[string]any, bool) {
+	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObservationTacticalFullMask(facet, selector) != 0 {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	{
+		x, y, w, h, ok := nativeObservationTacticalChunkRect(m, id)
+		if !ok {
+			return nil, false
+		}
+		if mask&nativeObsTacticalBounds != 0 {
+			fields["ID"], fields["X"], fields["Y"], fields["Width"], fields["Height"] = id, x, y, w, h
+		}
+		if mask&nativeObsTacticalFire != 0 {
+			plane := make([]int, w*h)
+			stride := game.S1MapGrid(m).Width()
+			// Native fire cell index is maintained by add/douse/step/import.
+			// Read only the requested chunk.
+			for j := range h {
+				for i := range w {
+					at := (y+j)*stride + x + i
+					if at >= len(game.S1FireRuntimeCell(game.S1FireStateRt(game.S1MapFire(m)))) {
+						continue
+					}
+					fi := int(game.S1FireRuntimeCell(game.S1FireStateRt(game.S1MapFire(m)))[at]) - 1
+					if fi >= 0 && fi < len(game.S1FireStateFires(game.S1MapFire(m))) {
+						plane[j*w+i] = int(game.S1FireStateFires(game.S1MapFire(m))[fi].Size)
+					}
+				}
+			}
+			fields["Cells.Fire"] = plane
+		}
+		if geometry := mask & nativeObsTacticalGeometry; geometry != 0 {
+			part, ok := observationTacticalGeometryFields(g, m, id, geometry)
+			if !ok {
+				return nil, false
+			}
+			maps.Copy(fields, part)
+		}
+	}
+	return fields, true
 }
 
 type nativeObservationTacticalActorRow struct {
@@ -639,56 +606,6 @@ func observationTacticalSingletonFields(g *game.Game, m *game.S1MapState, mask m
 	return fields, true
 }
 
-const nativeObsCombatComputed modapi.FamilyMask = (1 << 6) - 2
-
-const nativeObsTimedPathAll modapi.FamilyMask = (1 << 6) - 1
-
-const nativeObsPawnSightAll modapi.FamilyMask = (1 << 2) - 1
-
-// Projection availability and writer coverage are separate. The shared
-// ChangesSince dispatcher may publish a family only once all of its actual
-// writers are connected. A selected batch is computed once on demand.
-func nativeObservationTimedPathRequests(selector []byte) ([]behavior.PawnPathRequest, int, bool) {
-	if len(selector) < 20 || (len(selector)-4)%16 != 0 || (len(selector)-4)/16 > 32 {
-		return nil, 0, false
-	}
-	reach := int(binary.LittleEndian.Uint32(selector))
-	if reach > 32 {
-		return nil, 0, false
-	}
-	selector = selector[4:]
-	out := make([]behavior.PawnPathRequest, 0, len(selector)/16)
-	seen := make(map[behavior.PawnPathRequest]bool, len(selector)/16)
-	for len(selector) != 0 {
-		r := behavior.PawnPathRequest{Pawn: binary.LittleEndian.Uint64(selector), Destination: behavior.Cell{X: int(binary.LittleEndian.Uint32(selector[8:])), Y: int(binary.LittleEndian.Uint32(selector[12:]))}}
-		if r.Pawn == 0 || seen[r] {
-			return nil, 0, false
-		}
-		seen[r] = true
-		out = append(out, r)
-		selector = selector[16:]
-	}
-	return out, reach, true
-}
-
-func nativeObservationSightRequests(selector []byte) ([][2]uint64, bool) {
-	if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
-		return nil, false
-	}
-	out := make([][2]uint64, 0, len(selector)/16)
-	seen := make(map[[2]uint64]bool, len(selector)/16)
-	for len(selector) != 0 {
-		p := [2]uint64{binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:])}
-		if p[0] == 0 || p[1] == 0 || p[0] == p[1] || seen[p] {
-			return nil, false
-		}
-		seen[p] = true
-		out = append(out, p)
-		selector = selector[16:]
-	}
-	return out, true
-}
-
 // observationTacticalSelectedRow evaluates only the ordinal requested by
 // the shared cursor. A selector row never uses an entity ID as its ordinal.
 func observationTacticalSelectedRow(g *game.Game, m *game.S1MapState, facet modapi.FacetID, selector []byte, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
@@ -701,118 +618,6 @@ func observationTacticalSelectedRow(g *game.Game, m *game.S1MapState, facet moda
 		return nil, false
 	}
 	return rows[0], true
-}
-
-// Read the already validated typed endpoints at the actual page horizon.
-// The existing Native bulk readers share their physical attack observer,
-// cold room projection, mover query and prospective foe roster here.
-func (q *nativeTacticalPageSelection) read(g *game.Game, m *game.S1MapState, start, end int, mask modapi.FamilyMask) ([]map[string]any, bool) {
-	if !q.valid || m == nil || game.S1MapGrid(m) == nil || start < 0 || end <= start || end > q.count || mask == 0 || mask&^q.mask != 0 {
-		return nil, false
-	}
-	previous := game.S1CurrentMap(g)
-	game.S1SetMap(g, m)
-	defer func() { game.S1SetMap(g, previous) }()
-	switch q.facet {
-	case modapi.ObservationFacetCombatPairs:
-		reqs := q.combat[start:end]
-		out := make([]map[string]any, len(reqs))
-		// Selector identity is immutable. Never issue a combat probe to
-		// produce those three fields alone.
-		if mask&nativeObsCombatComputed == 0 {
-			for i, r := range reqs {
-				out[i] = map[string]any{"Pawn": r.Pawn, "Target": r.Target, "ApproachRequested": r.Approach}
-			}
-			return out, true
-		}
-		rows, ok := readCombatPairFamilies(g, reqs, nil, combatread.PairRead(mask)&combatread.PairReadAll)
-		if !ok || len(rows) != len(reqs) {
-			return nil, false
-		}
-		for i, r := range rows {
-			f := make(map[string]any)
-			if mask&1 != 0 {
-				f["Pawn"], f["Target"], f["ApproachRequested"] = r.Pawn, r.Target, r.ApproachRequested
-			}
-			if mask&2 != 0 {
-				f["Known"] = r.Known
-			}
-			if mask&4 != 0 {
-				f["Actor"], f["Other"] = r.Actor, r.Other
-			}
-			if mask&8 != 0 {
-				f["Outgoing"], f["Incoming"] = r.Outgoing, r.Incoming
-			}
-			if mask&16 != 0 {
-				f["OutgoingFlight"], f["IncomingFlight"] = r.OutgoingFlight, r.IncomingFlight
-			}
-			if mask&32 != 0 {
-				f["Support"], f["Contact"], f["SupportAttack"], f["ContactAttack"] = r.Support, r.Contact, r.SupportAttack, r.ContactAttack
-			}
-			out[i] = f
-		}
-		return out, true
-	case modapi.ObservationFacetTimedPawnPaths:
-		reqs, reach := q.paths[start:end], q.reach
-		rows, ok := BehaviorTimedPawnPaths(g, reqs, reach)
-		if !ok || len(rows) != len(reqs) {
-			return nil, false
-		}
-		out := make([]map[string]any, len(rows))
-		for i, r := range rows {
-			f := make(map[string]any)
-			if mask&1 != 0 {
-				f["Pawn"], f["From"], f["Destination"] = r.Pawn, r.From, r.Destination
-			}
-			if mask&2 != 0 {
-				f["Known"], f["Found"], f["Path"] = r.Known, r.Found, r.Path
-			}
-			if mask&4 != 0 {
-				f["DestinationRoomKnown"], f["DestinationRoom"], f["DestinationRoomWalkable"] = r.DestinationRoomKnown, r.DestinationRoom, r.DestinationRoomWalkable
-			}
-			if mask&8 != 0 {
-				f["GuardClearance"] = r.GuardClearance
-			}
-			if mask&16 != 0 {
-				f["Timing"] = r.Timing
-			}
-			if mask&32 != 0 {
-				f["AfterUndraftGuardClearance"] = r.AfterUndraftGuardClearance
-			}
-			out[i] = f
-		}
-		return out, true
-	case modapi.ObservationFacetPawnSight:
-		reqs := q.sight[start:end]
-		out := make([]map[string]any, len(reqs))
-		visible := func(raw uint64) (behavior.Cell, bool) {
-			id := entity.EntityID(raw)
-			source := observationPawnSource(g, m, id)
-			vital, vk := game.S1Vital(g).Get(id)
-			if !source.visible(m) || !vk || vital.Status == health.Dead || !source.positioned || game.S1Fogged(g, source.pos.X, source.pos.Y) {
-				return behavior.Cell{}, false
-			}
-			return behavior.Cell{X: source.pos.X, Y: source.pos.Y}, true
-		}
-		for i, r := range reqs {
-			f := make(map[string]any)
-			from, fk := visible(r[0])
-			to, tk := visible(r[1])
-			known := fk && tk
-			if !known {
-				from, to = behavior.Cell{}, behavior.Cell{}
-			}
-			if mask&1 != 0 {
-				f["Pawn"], f["Target"], f["From"], f["To"] = r[0], r[1], from, to
-			}
-			if mask&2 != 0 {
-				f["Known"], f["Visible"] = known, known && BehaviorSightLine(g, from.X, from.Y, to.X, to.Y)
-			}
-			out[i] = f
-		}
-		return out, true
-	}
-	return nil, false
 }
 
 const nativeObsTacticalTerrain modapi.FamilyMask = 1 << 1
@@ -899,57 +704,4 @@ func observationTacticalAccessFieldsRead(g *game.Game, m *game.S1MapState, id ui
 		f["Pawns.WorkAllowed"], f["Pawns.WorkSpotReachable"] = p.WorkAllowed, p.WorkSpotReachable
 	}
 	return f, true
-}
-
-// A selected tactical scope is validated once, at acquisition. Its bounded
-// Native batch owns only this page's detached witness fields. Neither the
-// selected request nor its values live in the tracker or a saved cursor.
-type nativeTacticalPageSelection struct {
-	facet  modapi.FacetID
-	mask   modapi.FamilyMask
-	count  int
-	combat []behavior.CombatPairRequest
-	paths  []behavior.PawnPathRequest
-	reach  int
-	sight  [][2]uint64
-	valid  bool
-	rows   []map[string]any
-}
-
-func nativeTacticalPage(m *game.S1MapState, facet modapi.FacetID, selector []byte) *nativeTacticalPageSelection {
-	if m == nil || game.S1MapGrid(m) == nil {
-		return nil
-	}
-	q := &nativeTacticalPageSelection{facet: facet, valid: true}
-	switch facet {
-	case modapi.ObservationFacetCombatPairs:
-		reqs, ok := nativeObservationCombatPairRequests(selector)
-		if !ok {
-			return nil
-		}
-		q.combat, q.count, q.mask = reqs, len(reqs), nativeObsCombatSelection|nativeObsCombatComputed
-	case modapi.ObservationFacetTimedPawnPaths:
-		reqs, reach, ok := nativeObservationTimedPathRequests(selector)
-		if !ok {
-			return nil
-		}
-		q.paths, q.reach, q.count, q.mask = reqs, reach, len(reqs), nativeObsTimedPathAll
-		// Preserve the original whole-selector coordinate validation: no valid
-		// prefix may certify a malformed later destination.
-		for _, req := range reqs {
-			if !game.S1MapGrid(m).InBounds(req.Destination.X, req.Destination.Y) {
-				q.valid = false
-				break
-			}
-		}
-	case modapi.ObservationFacetPawnSight:
-		reqs, ok := nativeObservationSightRequests(selector)
-		if !ok {
-			return nil
-		}
-		q.sight, q.count, q.mask = reqs, len(reqs), nativeObsPawnSightAll
-	default:
-		return nil
-	}
-	return q
 }
