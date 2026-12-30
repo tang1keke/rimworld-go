@@ -12,6 +12,7 @@ import (
 	"rimworld-go/api/internal/facet/scene"
 	"rimworld-go/api/internal/facts"
 	"rimworld-go/api/internal/live"
+	"rimworld-go/api/internal/observe"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/work"
@@ -22,6 +23,7 @@ import (
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/inventory"
 	"rimworld-go/internal/domain/pawn/mentalbreak"
 	"rimworld-go/internal/domain/pawn/needs"
 	"rimworld-go/internal/domain/pawn/social"
@@ -40,6 +42,7 @@ type told struct {
 	*testing.T
 	facet.HomeReaches
 	g     *game.Game
+	seen  *observe.Engine
 	hub   *facts.Hub
 	facts []event.Event
 }
@@ -47,7 +50,7 @@ type told struct {
 // listen attaches a host that takes the kinds want names, nil for all.
 func listen(t *testing.T, g *game.Game, want func(event.Kind) bool) *told {
 	c := &told{T: t, HomeReaches: facet.HomeReaches{}, g: g}
-	_, c.hub = live.Of(g)
+	c.seen, c.hub = live.Of(g)
 	game.UseS1Host(g, c)
 	if want == nil {
 		want = func(event.Kind) bool { return true }
@@ -56,10 +59,13 @@ func listen(t *testing.T, g *game.Game, want func(event.Kind) bool) *told {
 	return c
 }
 
-func (c *told) EndTick(tick uint64)                   { c.facts = append(c.facts, c.hub.EndTick(tick)...) }
-func (c *told) Command(game.MapID, command.Command)   {}
-func (c *told) Fact(f game.S1Fact)                    { c.hub.Fact(f) }
-func (c *told) Working(id entity.EntityID, by string) { c.hub.Working(id, by) }
+func (c *told) EndTick(tick uint64)                      { c.facts = append(c.facts, c.hub.EndTick(tick)...) }
+func (c *told) Command(game.MapID, command.Command) bool { return false }
+func (c *told) Due([]game.S1Due)                         {}
+func (c *told) Done()                                    {}
+func (c *told) Ordered(entity.EntityID, string)          {}
+func (c *told) Fact(f game.S1Fact)                       { c.hub.Fact(f) }
+func (c *told) Working(id entity.EntityID, by string)    { c.hub.Working(id, by) }
 func (c *told) Fatal(entity.EntityID, health.Cause, entity.EntityID) bool {
 	return false
 }
@@ -1058,31 +1064,47 @@ func TestBaselineDeterminismSameTickBuildingAndPlantSite(t *testing.T) {
 	}
 }
 
-func TestRaidDamageOrderAndZeroDamageSilence(t *testing.T) {
+func TestABlowOfNothingIsNotTold(t *testing.T) {
 	c := listen(t, flat(42, 32, 20), nil)
 	id := c.pawn(8, 10, "Ada")
-	c.g.RaidArmed(item.Club)
-	raider := game.S1MapRaiderIDs(c.m())[0]
 	c.drain()
 	c.g.Injure(id, 0)
-	if got := c.drain(); len(only[event.DamageResolved](got)) != 0 || len(only[event.PawnDownedByRaid](got)) != 0 {
-		t.Fatalf("zero-damage blow emitted %+v", got)
+	if got := only[event.DamageResolved](c.drain()); len(got) != 0 {
+		t.Fatalf("%+v", got)
 	}
-	c.hub.Fact(game.S1Fact{Kind: game.S1FactHarm, Actor: raider, Target: id, Name: "pawn", Count: health.DownedInjury + 10, Left: health.MaxHP - (health.DownedInjury + 10), X: 8, Y: 10, Downed: true, Reason: health.CauseInjury.String()})
-	c.hub.Fact(game.S1Fact{Kind: game.S1FactPawnDied, Actor: raider, Target: id, Name: "Ada", Reason: health.CauseInjury.String()})
-	c.hub.Fact(game.S1Fact{Kind: game.S1FactHarm, Actor: raider, Target: id, Name: "pawn", Count: health.MaxHP + 10, Left: 0, X: 8, Y: 10, Killed: true, Reason: health.CauseInjury.String()})
-	all := c.drain()
-	downs, damage, deaths := only[event.PawnDownedByRaid](all), only[event.DamageResolved](all), only[event.PawnDied](all)
-	if len(downs) != 1 || len(damage) != 2 || len(deaths) != 1 {
-		t.Fatalf("counts downs=%+v damage=%+v deaths=%+v", downs, damage, deaths)
+}
+
+func TestPackIsToldAsAProviderReadsIt(t *testing.T) {
+	c := listen(t, flat(5, 28, 20), nil)
+	id := c.pawn(5, 5, "Ada")
+	c.g.Step(60)
+	changed := func() (n int) {
+		c.facts = nil
+		c.g.Step(60)
+		for _, e := range only[event.PawnLife](c.facts) {
+			if e.Verb == event.KindPawnPackChanged && e.PawnID == uint64(id) {
+				n++
+			}
+		}
+		return n
 	}
-	if !(downs[0].Meta().Sequence < damage[0].Meta().Sequence &&
-		damage[0].Meta().Sequence < deaths[0].Meta().Sequence &&
-		deaths[0].Meta().Sequence < damage[1].Meta().Sequence) {
-		t.Fatalf("out of order: downs=%+v damage=%+v deaths=%+v", downs, damage, deaths)
+	sense := game.S1SenseOf(c.g)
+	pack := sense.Packs[id]
+	pack.Add(item.Stack{Kind: item.Meal, Qty: 2})
+	if sense.Packs == nil {
+		sense.Packs = map[entity.EntityID]inventory.Pack{}
 	}
-	if again := c.drain(); len(only[event.PawnDownedByRaid](again)) != 0 || len(only[event.DamageResolved](again)) != 0 {
-		t.Fatalf("quiet drain re-emitted: %+v", again)
+	sense.Packs[id] = pack
+	if n := changed(); n != 1 {
+		t.Fatalf("a meal in the pack: told %d times", n)
+	}
+	sense.Packs[id].Items[0].Stack.Rot += 10
+	if n := changed(); n == 0 {
+		t.Fatal("the food got older and nobody was told")
+	}
+	sense.Packs[id] = inventory.Pack{}
+	if n := changed(); n != 1 {
+		t.Fatalf("an empty pack: told %d times", n)
 	}
 }
 

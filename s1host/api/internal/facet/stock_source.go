@@ -11,7 +11,6 @@ import (
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/api/internal/observe"
 	"rimworld-go/internal/application/game"
-	"rimworld-go/internal/application/game/store"
 	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/reservation"
 	"rimworld-go/internal/domain/building/zone"
@@ -396,15 +395,10 @@ func (s *stock) job(id entity.EntityID, before, after *job.Record) {
 func (s *stock) read(id entity.EntityID, st *item.Stack, last stockLinks, reach []uint8) stockLinks {
 	g, m := s.at.G, s.at.M
 	out := stockLinks{homeReach: last.homeReach, fogged: !observationItemVisible(m, st)}
-	if st.Carrier == 0 {
-		out.zone, out.stored = nativeStackStorageZone(g, *st)
-		if _, ok := store.ProfileKind(zone.ProfileAt(game.S1MapZones(m), st.X, st.Y)); ok {
-			out.piece, out.slot = game.S1HaulStateStore(game.S1MapHaul(m)).Buildings.Slot(game.S1MapZones(m), (*game.S1NewHaulHostG(g)), id, *st)
-		}
-	}
+	out.zone, out.piece, out.slot, out.stored = nativeStackStorage(g, id, *st)
 	out.stockDefault, out.dumpDefault = s.protos[0].AllowsStack(*st), s.protos[1].AllowsStack(*st)
 	out.free = game.S1MapReserve(m).Free(id, st.Qty)
-	out.held = stockHaulHeld(m, id, *st)
+	out.held = storageHaulHeldAt(m, id, *st)
 	if reach != nil {
 		grid := game.S1MapGrid(m)
 		out.homeReach = st.Carrier == 0 && haulread.ReachableCell(grid.Width(), grid.Height(), st.X, st.Y, reach)
@@ -413,42 +407,6 @@ func (s *stock) read(id entity.EntityID, st *item.Stack, last stockLinks, reach 
 		out.originKnown, out.resident = nativeCorpseOrigin(g, m, st.Of)
 	}
 	return out
-}
-
-func stockHaulHeld(m *game.S1MapState, id entity.EntityID, st item.Stack) int {
-	res := game.S1MapReserve(m)
-	if res == nil {
-		return 0
-	}
-	if st.Carrier != 0 {
-		r, known := game.S1MapJobs(m).Get(st.Carrier)
-		if known && nativeStorageHaulJob(&r) && r.Carry == id {
-			return st.Qty
-		}
-		return 0
-	}
-	if _, whole := reservation.S1TableEntityOwner(res)[id]; whole {
-		return 0
-	}
-	n := 0
-	for _, p := range reservation.S1TableCounts(res)[id] {
-		count := reservation.S1PartN(&p)
-		if count <= 0 {
-			continue
-		}
-		r, ok := game.S1MapJobs(m).Get(reservation.S1PartOwner(&p))
-		if !ok || !nativeStorageHaulJob(&r) {
-			continue
-		}
-		matched := r.Target == id
-		for i := 0; !matched && i+1 < len(r.Pickups); i += 2 {
-			matched = r.Pickups[i] == id
-		}
-		if matched {
-			n += count
-		}
-	}
-	return n
 }
 
 // refresh compares what hangs on more than the stack. At the end of a tick,

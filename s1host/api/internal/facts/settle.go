@@ -678,10 +678,10 @@ func (p *place) settlePawn(id entity.EntityID) {
 }
 
 // samePackEntry compares what a provider reads of an entry of a pack. Food
-// that only got older is the same.
+// that got older is not the same: its freshness is one of the fields.
 func samePackEntry(a, b inventory.Entry) bool {
 	return a.ID == b.ID && a.Unload == b.Unload && a.Stack.Kind == b.Stack.Kind && a.Stack.Qty == b.Stack.Qty &&
-		a.Stack.Rotten() == b.Stack.Rotten() && a.Stack.Dried == b.Stack.Dried && a.Stack.Poison == b.Stack.Poison
+		a.Stack.FreshTicks() == b.Stack.FreshTicks() && a.Stack.Rotten() == b.Stack.Rotten() && a.Stack.Dried == b.Stack.Dried && a.Stack.Poison == b.Stack.Poison
 }
 
 func (h *Hub) stashed(buf []entity.EntityID) []entity.EntityID {

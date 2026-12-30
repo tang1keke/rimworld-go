@@ -211,6 +211,34 @@ func (c *told) agree(w world, when string) {
 	}
 }
 
+// blowsInOrder checks that a blow is told right after what it did: somebody
+// downed by a raider, somebody dead.
+func blowsInOrder(t *testing.T, all []event.Event) {
+	t.Helper()
+	blow := func(from int, target uint64) (event.DamageResolved, bool) {
+		for _, e := range all[from:] {
+			if b, ok := e.(event.DamageResolved); ok && b.TargetID == target {
+				return b, true
+			}
+		}
+		return event.DamageResolved{}, false
+	}
+	for i, e := range all {
+		switch v := e.(type) {
+		case event.PawnDownedByRaid:
+			if b, ok := all[min(i+1, len(all)-1)].(event.DamageResolved); !ok || b.TargetID != v.PawnID || b.SourceID != v.RaiderID || b.Killed {
+				t.Fatalf("%+v is followed by %+v", v, b)
+			}
+		case event.PawnDied:
+			if v.Cause == health.CauseInjury.String() && v.KillerID != 0 {
+				if b, ok := blow(i, v.PawnID); !ok || !b.Killed || b.SourceID != v.KillerID {
+					t.Fatalf("%+v is followed by %+v", v, b)
+				}
+			}
+		}
+	}
+}
+
 // prepare lays out what the random commands do not find by themselves: found
 // goods to mark, a ripe field and a fire.
 func prepare(g *game.Game) {
@@ -285,6 +313,7 @@ func TestFactsGiveTheWorldAfterRandomTicks(t *testing.T) {
 						count[event.Kind("mark "+d.What)]++
 					}
 				}
+				blowsInOrder(t, c.facts)
 				c.apply(w, c.facts)
 				c.facts = nil
 				c.agree(w, fmt.Sprint("tick ", tick))
@@ -301,7 +330,7 @@ func TestFactsGiveTheWorldAfterRandomTicks(t *testing.T) {
 				t.Log(k, count[k])
 			}
 			for _, k := range []event.Kind{event.KindFireStarted, event.KindFireExtinguished, event.KindRaidGroupStarted, event.KindRaidersArrived,
-				event.KindDamageResolved, event.KindPawnDied, event.KindItemConsumed, event.KindJobCompleted, event.KindResearchCompleted,
+				event.KindDamageResolved, event.KindPawnDownedByRaid, event.KindPawnDied, event.KindItemConsumed, event.KindJobCompleted, event.KindResearchCompleted,
 				event.KindZoneChanged, event.KindBuildingConstructed, event.KindPawnBodyHealthChanged, event.KindPawnCapacityChanged,
 				"mark mine", "mark haul", "mark cut", "mark harvest", "mark hunt", "mark deconstruct"} {
 				if count[k] == 0 {
