@@ -21,7 +21,7 @@ func (r *Registry) noteTickInterest(m Manifest) {
 		want |= tickRestore
 	}
 	for _, k := range m.Events {
-		if k.IsProducerFact() {
+		if k.fromFactQueue() {
 			want |= tickFacts
 			break
 		}
@@ -29,7 +29,7 @@ func (r *Registry) noteTickInterest(m Manifest) {
 	if want&tickFacts == 0 {
 		for _, c := range m.Cadences {
 			for _, k := range c.WakeOn {
-				if k.IsProducerFact() {
+				if k.fromFactQueue() {
 					want |= tickFacts
 					break
 				}
@@ -57,6 +57,13 @@ func (r *Registry) noteTickInterest(m Manifest) {
 func (r *Registry) TickInterest(module string) (restored, factDelivery bool) {
 	v := r.tickInterest[module]
 	return v&tickRestore != 0, v&tickFacts != 0
+}
+
+// fromFactQueue reports the kinds that come out of the fact queue at the end of
+// a tick, all of them: IsProducerFact, which guests are built with, leaves some
+// out, and a provider of only those would never be told.
+func (k EventKind) fromFactQueue() bool {
+	return k.IsProducerFact() || event.IsFact(event.Kind(k))
 }
 
 // IsProducerFact reports which kinds are emitted by the native store fact queue. Hook-only
