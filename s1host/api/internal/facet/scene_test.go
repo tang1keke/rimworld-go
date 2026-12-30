@@ -96,6 +96,10 @@ func TestStockSceneAsOnTheOldCore(t *testing.T) {
 	})
 }
 
+func TestWorldSceneAsOnTheOldCore(t *testing.T) {
+	asOnTheOldCore(t, "world", worldGroups(), nil)
+}
+
 func steps(text string) (out [][]string) {
 	for _, step := range strings.Split(strings.TrimSpace(text), "== ")[1:] {
 		out = append(out, strings.Split(strings.TrimSpace(step), "\n"))
