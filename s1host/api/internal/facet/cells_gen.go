@@ -6,6 +6,7 @@
 package facet
 
 import (
+	"encoding/binary"
 	"slices"
 
 	"rimworld-go/api/internal/coreview"
@@ -411,6 +412,36 @@ type nativeFacilityGroundSelection struct {
 type nativeFacilityGroundRow struct {
 	value  behavior.CurrentGroundFact
 	loaded modapi.FamilyMask
+}
+
+func nativeFacilityCellID(x, y int) uint64 {
+	return (uint64(uint32(y))<<32 | uint64(uint32(x))) + 1
+}
+
+func decodeNativeFacilityGround(m *game.S1MapState, selector []byte) *nativeFacilityGroundSelection {
+	if m == nil || len(selector) == 0 || len(selector)%8 != 0 || len(selector)/8 > modapi.ObservationFacilityMaxRows {
+		return nil
+	}
+	ids := make([]uint64, 0, len(selector)/8)
+	for len(selector) > 0 {
+		x, y := int(binary.LittleEndian.Uint32(selector)), int(binary.LittleEndian.Uint32(selector[4:]))
+		selector = selector[8:]
+		if !game.S1MapGrid(m).InBounds(x, y) {
+			return nil
+		}
+		ids = append(ids, nativeFacilityCellID(x, y))
+	}
+	slices.Sort(ids)
+	for i := 1; i < len(ids); i++ {
+		if ids[i] == ids[i-1] {
+			return nil
+		}
+	}
+	out := &nativeFacilityGroundSelection{ids: ids, cells: make([]behavior.Cell, len(ids))}
+	for i, id := range ids {
+		out.cells[i] = behavior.Cell{X: int(uint32(id - 1)), Y: int((id - 1) >> 32)}
+	}
+	return out
 }
 
 func (q *nativeFacilityGroundSelection) next(after uint64) (uint64, bool) {

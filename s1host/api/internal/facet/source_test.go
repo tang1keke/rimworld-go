@@ -70,6 +70,7 @@ type scope struct {
 	w    *watched
 	read modapi.FacetFamilies
 	at   modapi.ChangeBatch
+	over bool // the last read started over; its later pages do not say so
 	rows map[uint64]map[string]cbor.RawMessage
 }
 
@@ -89,7 +90,7 @@ func (w *watched) lane(read modapi.FacetFamilies) *scope {
 func (s *scope) next(budget uint32) []modapi.ChangeRow {
 	s.w.Helper()
 	rows, end, from := s.w.pages(s.at, s.read, budget)
-	if from == 0 {
+	if s.over = from == 0; s.over {
 		clear(s.rows)
 	}
 	for _, r := range rows {
@@ -234,17 +235,20 @@ func followRandomTicks(t *testing.T, groups func() []observe.Group, also func(*g
 						continue // a lane that is not due
 					}
 					rows := s.next(budget)
-					if s.at.From != 0 {
-						w.announced(when, s.read.Selector, rows)
+					lane := fmt.Sprintf("%d:%x", s.read.Facet, s.read.Selector)
+					if s.over {
+						changes[lane+" starts over"]++
+						rows = nil
 					}
+					w.announced(when, s.read.Selector, rows)
 					for _, row := range rows {
 						for _, f := range modapi.ObservationFamilies(row.Facet) {
 							if row.Tombstone {
-								changes[fmt.Sprint(row.Facet, " gone")]++
+								changes[lane+" gone"]++
 								break
 							}
 							if row.Families&f.Mask != 0 {
-								changes[fmt.Sprint(row.Facet, " ", f.Name)]++
+								changes[lane+" "+f.Name]++
 							}
 						}
 					}

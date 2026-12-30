@@ -47,7 +47,7 @@ type wantRow struct {
 func (s *scope) expect(what string, want ...wantRow) []map[string]any {
 	s.w.Helper()
 	rows := s.next(1)
-	if s.at.From == 0 {
+	if s.over {
 		s.w.Fatalf("%s: facet %d started over", what, s.read.Facet)
 	}
 	var got []wantRow

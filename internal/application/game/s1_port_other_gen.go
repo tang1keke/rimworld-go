@@ -127,6 +127,8 @@ type S1HomeState = homeState
 
 func S1HomeStateCells(v *homeState) []uint8 { return v.cells }
 
+func S1HomeStateVer(v *homeState) uint32 { return v.ver }
+
 func S1IndexSelfCheck() bool { return indexSelfCheck }
 
 func S1IndexesGround(v *indexes) *haul.Ground { return &v.ground }

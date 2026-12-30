@@ -7,13 +7,16 @@ package facet
 
 import (
 	"cmp"
+	"encoding/binary"
 	"maps"
 	"slices"
 
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/orders"
 	"rimworld-go/internal/application/game/pathstage"
 	"rimworld-go/internal/domain/building/zone"
+	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
 	"rimworld-go/pkg/behavior"
@@ -132,6 +135,44 @@ func visitForageCandidates(g *game.Game, ids []entity.EntityID, visit func(entit
 		})
 		visit(id, p, def, nutrition, home[p.Y*w+p.X] != 0, reachable)
 	}
+}
+
+// PF77 selector 2 is the physical cultivation complement: visible sown
+// plants, medicine, food in grow zones, and wood-bearing plants in the square
+// of radius 16 around the actual Native home anchor. It does not test
+// maturity, access, work eligibility or any Planner policy.
+const nativeCultivationPlantSelector = 2
+
+func nativeCultivationSelected(facet modapi.FacetID, selector []byte) bool {
+	return facet == nativeObsVisiblePlantsFacet && len(selector) == 1 && selector[0] == nativeCultivationPlantSelector
+}
+
+func nativeCultivationCrop(m *game.S1MapState, p plant.Wild) bool {
+	d := plant.DefOf(p.Species)
+	return p.Zone || d.Yield > 0 && (d.Yields == item.HerbalMedicine || d.Yields.IsFood() && observationGrowZoneID(m, p.X, p.Y) != 0)
+}
+
+func nativeCultivationLocalWood(p plant.Wild, x, y int) bool {
+	return p.X >= x-16 && p.X <= x+16 && p.Y >= y-16 && p.Y <= y+16 && plant.DefOf(p.Species).Wood > 0
+}
+
+// PF99 selector 1 enumerates the physical global timber source and all
+// cut-marked trees, including immature marked obstructions. Selector 2
+// uses exact selected footprint cells, irrespective of timber readiness.
+func nativeMaterialWood(p plant.Wild) bool {
+	return orders.Tree(p) && (p.Cut || orders.Choppable(p) && p.WoodYield() > 0 && plant.DefOf(p.Species).CutWork > 0)
+}
+
+// PF99 selector 3 followed by a little-endian radius selects the exact
+// Native landing-area timber population, all marked trees and sown
+// material trees. Radius is an acquisition extent, never a cutting limit.
+// The selector-1 population remains the exhaustive discovery fallback.
+func nativeLocalWoodRadius(selector []byte) (int, bool) {
+	if len(selector) != 5 || selector[0] != 3 {
+		return 0, false
+	}
+	n := binary.LittleEndian.Uint32(selector[1:])
+	return int(n), n <= 512
 }
 
 func observationWorkFoodFullFieldsFoodForage(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {

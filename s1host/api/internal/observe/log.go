@@ -33,6 +33,10 @@ type Log struct {
 	latest, lost [64]uint64
 }
 
+// Selection is another log of the same facet, for a selection. Only its own
+// readers hear of what is written to it.
+func (l *Log) Selection() *Log { return &Log{t: l.t, facet: l.facet} }
+
 // Mark records that families of row id changed.
 func (l *Log) Mark(id uint64, families modapi.FamilyMask) {
 	l.add(id, families, false)

@@ -466,8 +466,15 @@ func TestForagePawnAccessOwners(t *testing.T) {
 	}
 	bush := c.spawnPlant("berry_bush", 8, 8, plant.DefOf(plant.BerryBush).GrowTicks, nil)
 
+	// A lane that follows sees each of these changes without starting over.
+	lane := watchOver(c, plantGroups()...).lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetFoodForage, Families: nativeObsForageAccess, Selector: modapi.ObservationForageLocalMarkedSelector(16)})
 	check := func(label string, wantReachable bool) {
 		t.Helper()
+		rows := lane.next(8)
+		if lane.over || len(rows) > 1 {
+			t.Fatalf("%s: over %v, rows %+v", label, lane.over, rows)
+		}
+		lane.agree(label)
 		hash := c.g.StateHash()
 		fields, ok := observationWorkFoodFullFieldsFoodForage(c.g, c.m, modapi.ObservationFacetFoodForage, uint64(bush), nativeObsForageAccess)
 		if !ok {
