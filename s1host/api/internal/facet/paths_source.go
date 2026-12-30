@@ -5,909 +5,493 @@ package facet
 
 import (
 	"fmt"
-	"maps"
 	"slices"
-	"sort"
 
 	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/api/internal/observe"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/entity"
-	"rimworld-go/internal/domain/world/geology"
 	"rimworld-go/internal/domain/world/roof"
-	"rimworld-go/internal/domain/world/terrain"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 )
 
-// pathGroups are facets 95, 97, 101, 102, 108 and 109: tactical cells, mining
-// sites, opinions, paths and the way out.
+// pathGroups are the tactical planes, the rock to mine, what two people think of
+// each other, and ways: facets 95, 97, 101, 102, 108 and 109.
 func pathGroups() []observe.Group {
 	return []observe.Group{
-		tacticalCellsGroup(),
-		miningSitesGroup(),
-		pawnOpinionsGroup(),
-		pawnPathsGroup(),
-		prospectivePawnPathsGroup(),
-		exitAccessGroup(),
+		single(modapi.ObservationFacetTacticalCells, newTacticalCellSource),
+		single(modapi.ObservationFacetMiningSites, func(at observe.Site, log *observe.Log) observe.Source {
+			return &miningSource{at: at, log: log}
+		}),
+		single(modapi.ObservationFacetPawnOpinions, newOpinionSource),
+		single(modapi.ObservationFacetPawnPaths, newWaySource(modapi.ObservationFacetPawnPaths)),
+		single(modapi.ObservationFacetProspectivePawnPaths, newWaySource(modapi.ObservationFacetProspectivePawnPaths)),
+		single(modapi.ObservationFacetExitAccess, newExitSource),
 	}
 }
 
-type (
-	pathsSightKey struct{}
-	pathsHomeKey  struct{}
-)
-
-// --- Facet 95: TacticalCells ---
-
-func tacticalCellsGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetTacticalCells},
-		Open: func(at observe.Site, logs []*observe.Log) []observe.Source {
-			return []observe.Source{newPathsTacticalCellsSource(at, logs[0])}
-		},
-	}
+// tacticalCellSource is facet 95: planes in blocks of 16x16 cells. What stands
+// for cover is read anew each time.
+type tacticalCellSource struct {
+	compared
+	at    observe.Site
+	walk  groundWalk // when the rows were last compared
+	roofs []roof.Cell
 }
 
-type pathsTacticalCellsSource struct {
-	at observe.Site
-	c  compared
-}
-
-func newPathsTacticalCellsSource(at observe.Site, log *observe.Log) *pathsTacticalCellsSource {
-	m := at.M
-	s := &pathsTacticalCellsSource{at: at}
-	s.c = compared{
+func newTacticalCellSource(at observe.Site, log *observe.Log) observe.Source {
+	s := &tacticalCellSource{at: at}
+	s.compared = compared{
 		facet: modapi.ObservationFacetTacticalCells,
 		log:   log,
-		ids: func() []uint64 {
-			gr := game.S1MapGrid(m)
-			cols := (gr.Width() + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
-			rows := (gr.Height() + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
-			n := cols * rows
-			out := make([]uint64, n)
-			for i := range n {
-				out[i] = uint64(i + 1)
-			}
-			return out
-		},
+		ids:   s.blocks,
 		read: func(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-			return observationTacticalFieldsReadTacticalCells(at.G, m, modapi.ObservationFacetTacticalCells, nil, id, families, nil)
+			return observationTacticalFieldsReadTacticalCells(at.G, at.M, modapi.ObservationFacetTacticalCells, nil, id, families, nil)
 		},
 		gates: []gate{
-			{
-				families: nativeObsTacticalBounds,
-				now: func() any {
-					gr := game.S1MapGrid(m)
-					return [2]int{gr.Width(), gr.Height()}
-				},
-			},
-			{
-				families: nativeObsTacticalFire,
-				now: func() any {
-					return game.S1FireStateVer(game.S1MapFire(m))
-				},
-			},
-			{
-				families: nativeObsTacticalRoof,
-				now: func() any {
-					return [2]uint64{game.S1MapRoofVer(m), game.S1MapStructVer(m)}
-				},
-				rows: pathsRoofChangedChunks(m),
-			},
-			{
-				families: nativeObsTacticalTerrain,
-				now: func() any {
-					return [4]uint64{
-						game.S1MapGrid(m).Version(),
-						game.S1FogStateVer(game.S1MapFog(m)),
-						game.S1MapRoofVer(m),
-						game.S1MapStructVer(m),
-					}
-				},
-			},
-			{
-				families: nativeObsTacticalRoom,
-				now: func() any {
-					return [4]uint64{
-						game.S1MapStructVer(m),
-						game.S1MapGrid(m).Version(),
-						game.S1FogStateVer(game.S1MapFog(m)),
-						game.S1MapBldgs(m).Ver(),
-					}
-				},
-			},
+			{families: nativeObsTacticalBounds},
+			{families: nativeObsTacticalFire, now: func() any { return game.S1FireStateVer(game.S1MapFire(at.M)) }},
+			{families: nativeObsTacticalTerrain | nativeObsTacticalRoom | nativeObsTacticalRoof, now: func() any { return walkOf(at) }},
+			{families: nativeObsTacticalTerrain | nativeObsTacticalRoof, rows: s.roofed},
 		},
 	}
 	return s
 }
 
-// pathsRoofChangedChunks reports tactical chunk IDs whose roof flags changed
-// since the last check (roofx.ver only counts Roofed transitions, not plans or
-// build areas).
-func pathsRoofChangedChunks(m *game.S1MapState) func() []uint64 {
-	var last []roof.Cell
-	return func() []uint64 {
-		cur := game.S1MapRoofs(m)
-		if slices.Equal(last, cur) {
-			return nil
-		}
-		gr := game.S1MapGrid(m)
-		w, h := gr.Width(), gr.Height()
-		cols := (w + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
-		rows := (h + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
-		if len(last) != len(cur) {
-			out := make([]uint64, cols*rows)
-			for i := range out {
-				out[i] = uint64(i + 1)
-			}
-			last = slices.Clone(cur)
-			return out
-		}
-		var out []uint64
-		for cy := range rows {
-			y0, y1 := cy*nativeObservationTacticalChunk, min(h, (cy+1)*nativeObservationTacticalChunk)
-			for cx := range cols {
-				x0, x1 := cx*nativeObservationTacticalChunk, min(w, (cx+1)*nativeObservationTacticalChunk)
-				changed := false
-				for y := y0; y < y1; y++ {
-					row := y * w
-					if !slices.Equal(last[row+x0:row+x1], cur[row+x0:row+x1]) {
-						changed = true
-						break
-					}
-				}
-				if changed {
-					out = append(out, uint64(cy*cols+cx+1))
-				}
-			}
-		}
-		copy(last, cur)
-		return out
-	}
+func (s *tacticalCellSource) columns() int {
+	return (game.S1MapGrid(s.at.M).Width() + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
 }
 
-func (s *pathsTacticalCellsSource) Scope(selector []byte, asked modapi.FamilyMask) observe.Scope {
+func (s *tacticalCellSource) blocks() []uint64 {
+	rows := (game.S1MapGrid(s.at.M).Height() + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
+	ids := make([]uint64, s.columns()*rows)
+	for i := range ids {
+		ids[i] = uint64(i + 1)
+	}
+	return ids
+}
+
+// roofed are the blocks with another roof or another plan for one. The version
+// of the roofs does not count the plans.
+func (s *tacticalCellSource) roofed() (ids []uint64) {
+	now := game.S1MapRoofs(s.at.M)
+	if slices.Equal(s.roofs, now) {
+		return nil
+	}
+	if len(s.roofs) != len(now) {
+		s.roofs = slices.Clone(now)
+		return s.blocks()
+	}
+	w := game.S1MapGrid(s.at.M).Width()
+	for i, c := range now {
+		if c != s.roofs[i] {
+			ids = append(ids, uint64(i/w/nativeObservationTacticalChunk*s.columns()+i%w/nativeObservationTacticalChunk+1))
+		}
+	}
+	copy(s.roofs, now)
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+func (s *tacticalCellSource) Follow(families modapi.FamilyMask) {
+	if families == 0 {
+		s.compared.Follow(0)
+		return
+	}
+	s.walk = walkOf(s.at)
+	game.S1ReadRooms(s.at.G, func() { s.compared.Follow(families) })
+}
+
+// Refresh builds the rooms once for all blocks. Where they are still to be
+// built after a change, each block would otherwise build them for itself.
+func (s *tacticalCellSource) Refresh(families modapi.FamilyMask) {
+	if now := walkOf(s.at); now != s.walk {
+		s.walk = now
+		game.S1ReadRooms(s.at.G, func() { s.compared.Refresh(families) })
+		return
+	}
+	s.compared.Refresh(families)
+}
+
+func (s *tacticalCellSource) Scope(selector []byte, _ modapi.FamilyMask) observe.Scope {
 	if len(selector) != 0 {
 		return observe.Scope{}
 	}
 	full := nativeObsTacticalBounds | nativeObsTacticalFire | nativeObsTacticalGeometry
-	delta := full &^ nativeObsTacticalCover
-	return observe.Scope{
-		Full:  full,
-		Delta: delta,
-		Rows:  &pathsTacticalCellsRows{at: s.at},
-	}
-}
-
-func (s *pathsTacticalCellsSource) Follow(families modapi.FamilyMask)  { s.c.Follow(families) }
-func (s *pathsTacticalCellsSource) Refresh(families modapi.FamilyMask) { s.c.Refresh(families) }
-
-type pathsTacticalCellsRows struct {
-	at    observe.Site
-	sight *coreview.SightSnapshot
-}
-
-func (r *pathsTacticalCellsRows) Next(after uint64) (uint64, bool) {
-	if after == ^uint64(0) {
-		return 0, false
-	}
-	if _, _, _, _, ok := nativeObservationTacticalChunkRect(r.at.M, after+1); ok {
-		return after + 1, true
-	}
-	return 0, false
-}
-
-func (r *pathsTacticalCellsRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMask {
-	if _, _, _, _, ok := nativeObservationTacticalChunkRect(r.at.M, id); ok {
-		return asked
-	}
-	return 0
-}
-
-func (r *pathsTacticalCellsRows) sightSnapshot() *coreview.SightSnapshot {
-	if r.sight == nil {
-		r.sight = r.at.Share(pathsSightKey{}, func() any {
-			m := r.at.M
-			gr := game.S1MapGrid(m)
-			return coreview.CombatSightSnapshot(game.S1MapCombat(m).Sight, gr.Width(), gr.Height())
-		}).(*coreview.SightSnapshot)
-	}
-	return r.sight
-}
-
-func (r *pathsTacticalCellsRows) Read(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-	if families&nativeObsTacticalCover == 0 {
-		return observationTacticalFieldsReadTacticalCells(r.at.G, r.at.M, modapi.ObservationFacetTacticalCells, nil, id, families, nil)
-	}
-	snap := r.sightSnapshot()
-	if rest := families &^ nativeObsTacticalCover; rest == 0 {
-		return pathsTacticalGeometryFields(r.at.G, r.at.M, id, nativeObsTacticalCover, snap)
-	} else {
-		fields, ok := observationTacticalFieldsReadTacticalCells(r.at.G, r.at.M, modapi.ObservationFacetTacticalCells, nil, id, rest, nil)
-		if !ok {
-			return nil, false
+	var sight *coreview.SightSnapshot
+	return observe.Scope{Full: full, Delta: full &^ nativeObsTacticalCover, Rows: picked{len(s.blocks()), func(i int, families modapi.FamilyMask) (map[string]any, bool) {
+		fields := make(map[string]any)
+		if families&nativeObsTacticalCover != 0 {
+			if sight == nil {
+				sight = s.at.Share(tacticalSight{}, func() any {
+					return coreview.CombatSightSnapshot(game.S1MapCombat(s.at.M).Sight, game.S1MapGrid(s.at.M).Width(), game.S1MapGrid(s.at.M).Height())
+				}).(*coreview.SightSnapshot)
+			}
+			cover, ok := tacticalGeometryFields(s.at.G, s.at.M, uint64(i+1), nativeObsTacticalCover, sight)
+			if !ok {
+				return nil, false
+			}
+			fields = cover
 		}
-		coverFields, ok := pathsTacticalGeometryFields(r.at.G, r.at.M, id, nativeObsTacticalCover, snap)
-		if !ok {
-			return nil, false
+		// The other planes were compared just now.
+		for path, v := range s.kept[uint64(i+1)] {
+			if nativeObservationFamily(s.facet, path)&families != 0 {
+				fields[path] = v
+			}
 		}
-		maps.Copy(fields, coverFields)
 		return fields, true
-	}
+	}}}
 }
 
-// --- Facet 97: MiningSites ---
+type tacticalSight struct{}
 
-func miningSitesGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetMiningSites},
-		Open: func(at observe.Site, logs []*observe.Log) []observe.Source {
-			return []observe.Source{&pathsMiningSource{at: at, log: logs[0]}}
-		},
-	}
-}
-
-type pathsMiningSource struct {
+// miningSource is facet 97: a row for each rock that is ore or in sight and for
+// each cell marked to be mined, and one with the home, what ore yields and the
+// workers. A selection is a radius around the home, with all marks outside it.
+type miningSource struct {
 	at       observe.Site
 	log      *observe.Log
 	followed modapi.FamilyMask
-	picks    map[int]*pathsMiningPick
+	radii    []*miningRadius
 
-	cells      []pathsMiningCell
-	ids        []uint64
-	marks      map[[2]int]bool
-	lastRoofs  []roof.Cell
-	home       homeSpot
-	hx, hy     int
-	mineDiff   int
-	ores       []behavior.MiningOreYield
-	structVer  uint64
-	fogVer     uint64
-	roofVer    uint64
-	minesVer   uint64
-	gridVer    uint64
-	reserveVer uint64
+	home  homeSpot
+	x, y  int    // of the home
+	moves uint64 // of the home
+
+	walk          groundWalk
+	roofs         []roof.Cell
+	marks, claims uint64
+	yield         int
+	cells         []miningCell
+	ids           []uint64 // of the cells that are there, nil when not known
 }
 
-type pathsMiningCell struct {
-	present  bool
-	marked   bool
-	visible  bool
-	rockWall bool
-	smoothed bool
-	stone    geology.Stone
-	ore      geology.Ore
-	roof     uint8
-	claim    uint64
-	work     int32
-	distance int32
+type miningCell struct {
+	there bool
+	nativeMiningSiteInput
 }
 
-type pathsMiningPick struct {
-	log          *observe.Log
-	radius, x, y int
-	bound        uint64
-}
-
-func (p *pathsMiningPick) inRadius(x, y int) bool {
-	dx, dy := x-p.x, y-p.y
-	return max(dx, -dx)+max(dy, -dy) <= p.radius
-}
-
-func (s *pathsMiningSource) pick(radius int) *pathsMiningPick {
-	hx, hy := s.home.at(s.at)
-	if s.picks == nil {
-		s.picks = make(map[int]*pathsMiningPick)
+func (was miningCell) changed(now miningCell) (families modapi.FamilyMask) {
+	rock := was.terrain != now.terrain || was.stone != now.stone || was.ore != now.ore
+	if rock || was.visible != now.visible || was.roof != now.roof {
+		families |= nativeResourceMineRock
 	}
-	p := s.picks[radius]
-	if p == nil {
-		p = &pathsMiningPick{log: s.log.Selection(), radius: radius, x: hx, y: hy, bound: 1}
-		s.picks[radius] = p
-		return p
+	if was.marked != now.marked || was.claim != now.claim {
+		families |= nativeResourceMineDesignation
 	}
-	if p.x != hx || p.y != hy {
-		p.x, p.y = hx, hy
-		p.bound++
+	if rock || was.work != now.work {
+		families |= nativeResourceMineYield
 	}
-	return p
+	if was.distance != now.distance {
+		families |= nativeResourceMineAccess
+	}
+	return families
 }
 
-func (s *pathsMiningSource) Scope(selector []byte, asked modapi.FamilyMask) observe.Scope {
-	full := nativeResourceMineRows | nativeResourceMineAux
-	delta := nativeResourceMineRows | nativeResourceMineOre | nativeResourceMineAnchor
-	if len(selector) == 0 {
-		return observe.Scope{
-			Full:  full,
-			Delta: delta,
-			Rows:  &pathsMiningRows{s: s, asked: asked},
+type miningRadius struct {
+	log    *observe.Log
+	radius int
+}
+
+// inside says whether a cell is a row of a radius; a nil one is the whole map.
+func (s *miningSource) inside(r *miningRadius, i int, c miningCell) bool {
+	if !c.there || r == nil || c.marked {
+		return c.there
+	}
+	w := game.S1MapGrid(s.at.M).Width()
+	dx, dy := i%w-s.x, i/w-s.y
+	return max(dx, -dx)+max(dy, -dy) <= r.radius
+}
+
+// tell writes to the log of the whole map and to those of the radii.
+func (s *miningSource) tell(write func(log *observe.Log, r *miningRadius)) {
+	write(s.log, nil)
+	for _, r := range s.radii {
+		write(r.log, r)
+	}
+}
+
+func (s *miningSource) markAux(families modapi.FamilyMask) {
+	s.tell(func(log *observe.Log, _ *miningRadius) { log.Mark(nativeResourceAuxID, families&s.followed) })
+}
+
+// check compares a cell with what it was.
+func (s *miningSource) check(i int, families modapi.FamilyMask, home *haulread.HomeReachCache) {
+	w := game.S1MapGrid(s.at.M).Width()
+	was, now := s.cells[i], miningCell{there: nativeResourceMiningPresent(s.at.M, i%w, i/w)}
+	if now.there {
+		now.nativeMiningSiteInput = nativeResourceMineInput(s.at.G, home, i%w, i/w, families)
+	}
+	if now == was {
+		return
+	}
+	s.cells[i] = now
+	if was.there != now.there {
+		s.ids = nil
+	}
+	changed := was.changed(now)
+	s.tell(func(log *observe.Log, r *miningRadius) {
+		switch before, after := s.inside(r, i, was), s.inside(r, i, now); {
+		case before && after:
+			log.Mark(uint64(i+1), changed&s.followed)
+		case after:
+			log.Mark(uint64(i+1), nativeResourceMineRows&s.followed)
+		case before:
+			log.Remove(uint64(i+1), nativeResourceMineRows&s.followed)
 		}
-	}
-	sel := nativeMiningSelection(s.at.M, selector)
-	if sel == nil {
-		return observe.Scope{}
-	}
-	p := s.pick(sel.radius)
-	return observe.Scope{
-		Full:  full,
-		Delta: delta,
-		Log:   p.log,
-		Binds: []observe.Bind{{Families: full, Value: fmt.Sprint(p.bound)}},
-		Rows:  &pathsMiningRows{s: s, pick: p, asked: asked},
+	})
+}
+
+// find looks for the home. The radii are bound to it.
+func (s *miningSource) find() {
+	if x, y := s.home.at(s.at); x != s.x || y != s.y {
+		s.x, s.y = x, y
+		s.moves++
+		s.markAux(nativeResourceMineAnchor)
 	}
 }
 
-func (s *pathsMiningSource) readCell(x, y, i int, bfs *haulread.HomeReachCache) pathsMiningCell {
-	g, m := s.at.G, s.at.M
-	if !nativeResourceMiningPresent(m, x, y) {
-		return pathsMiningCell{}
-	}
-	t := game.S1MapTerr(m).At(x, y)
-	rockWall := terrain.IsRockWall(t)
-	c := pathsMiningCell{
-		present:  true,
-		marked:   game.S1MapMines(m)[[2]int{x, y}],
-		visible:  !game.S1Fogged(g, x, y),
-		rockWall: rockWall,
-		smoothed: t == terrain.RockSmooth,
-		stone:    game.S1StoneAt(g, x, y),
-		ore:      game.S1MapGeo(m).OreAt(x, y),
-		roof:     uint8(game.S1RoofAt(g, x, y)),
-	}
-	if res := game.S1MapReserve(m); res != nil {
-		owner, _ := res.TileOwner(x, y)
-		c.claim = uint64(owner)
-	}
-	if rockWall {
-		c.work = int32(game.S1MineWorkAt(g, x, y))
-	}
-	if bfs != nil {
-		w, h := game.S1MapGrid(m).Width(), game.S1MapGrid(m).Height()
-		d := bfs.Distances[i]
-		if rockWall {
-			d = miningHomeAdjacentDistance(bfs, w, h, x, y)
-		}
-		c.distance = int32(d)
-	}
-	return c
-}
-
-func pathsMiningCellDiff(old, now pathsMiningCell, checkAccess bool) (changed modapi.FamilyMask) {
-	if old.stone != now.stone || old.ore != now.ore || old.rockWall != now.rockWall || old.roof != now.roof || old.smoothed != now.smoothed || old.visible != now.visible {
-		changed |= nativeResourceMineRock
-	}
-	if old.marked != now.marked || old.claim != now.claim {
-		changed |= nativeResourceMineDesignation
-	}
-	oldChunk := old.rockWall && old.ore == geology.NoOre
-	nowChunk := now.rockWall && now.ore == geology.NoOre
-	if old.work != now.work || oldChunk != nowChunk || (nowChunk && old.stone != now.stone) {
-		changed |= nativeResourceMineYield
-	}
-	if checkAccess && old.distance != now.distance {
-		changed |= nativeResourceMineAccess
-	}
-	return changed
-}
-
-func (s *pathsMiningSource) Follow(families modapi.FamilyMask) {
+func (s *miningSource) Follow(families modapi.FamilyMask) {
 	if families == 0 {
-		s.followed = 0
-		s.cells, s.ids, s.marks, s.lastRoofs, s.picks, s.ores = nil, nil, nil, nil, nil, nil
+		*s = miningSource{at: s.at, log: s.log, moves: s.moves + 1}
 		return
 	}
-	g, m := s.at.G, s.at.M
-	added := families &^ s.followed
+	if s.cells == nil || families&^s.followed&nativeResourceMineAccess != 0 {
+		if s.cells == nil {
+			s.cells = make([]miningCell, len(game.S1MapTerr(s.at.M).Cells))
+		}
+		s.look(families, true) // not told: nobody follows the new families yet
+	}
 	s.followed = families
-	if s.cells == nil {
-		gr := game.S1MapGrid(m)
-		w, h := gr.Width(), gr.Height()
-		s.cells = make([]pathsMiningCell, w*h)
-		s.structVer = game.S1MapStructVer(m)
-		s.fogVer = game.S1FogStateVer(game.S1MapFog(m))
-		s.roofVer = game.S1MapRoofVer(m)
-		s.minesVer = game.S1MapMinesVer(m)
-		s.gridVer = gr.Version()
-		if res := game.S1MapReserve(m); res != nil {
-			s.reserveVer = res.Ver()
-		}
-		s.hx, s.hy = s.home.at(s.at)
-		s.mineDiff = game.S1DiffYield(g, game.DiffMine, 10000)
-		if s.followed&nativeResourceMineOre != 0 {
-			s.ores = behaviorMiningOreYields(g)
-		}
-		s.marks = maps.Clone(game.S1MapMines(m))
-		s.lastRoofs = slices.Clone(game.S1MapRoofs(m))
-		var bfs *haulread.HomeReachCache
-		if s.followed&nativeResourceMineAccess != 0 {
-			bfs = miningHomeBFS(g)
-		}
-		for i := range w * h {
-			x, y := i%w, i/w
-			if c := s.readCell(x, y, i, bfs); c.present {
-				s.cells[i] = c
-				s.ids = append(s.ids, uint64(i+1))
-			}
-		}
-		return
-	}
-	if added&nativeResourceMineAccess != 0 {
-		bfs := miningHomeBFS(g)
-		gr := game.S1MapGrid(m)
-		w, h := gr.Width(), gr.Height()
-		for _, id := range s.ids {
-			i := int(id - 1)
-			x, y := i%w, i/w
-			d := bfs.Distances[i]
-			if s.cells[i].rockWall {
-				d = miningHomeAdjacentDistance(bfs, w, h, x, y)
-			}
-			s.cells[i].distance = int32(d)
-		}
-	}
-	if added&nativeResourceMineOre != 0 {
-		s.mineDiff = game.S1DiffYield(g, game.DiffMine, 10000)
-		s.ores = behaviorMiningOreYields(g)
+}
+
+func (s *miningSource) Refresh(modapi.FamilyMask) {
+	if s.followed != 0 {
+		s.look(s.followed, false)
 	}
 }
 
-func (s *pathsMiningSource) tellCell(id uint64, x, y int, old, now pathsMiningCell, changed modapi.FamilyMask) {
-	tell := func(log *observe.Log, was, is bool, diff modapi.FamilyMask) {
-		switch {
-		case was && !is:
-			log.Remove(id, nativeResourceMineRows&s.followed)
-		case is && !was:
-			log.Mark(id, nativeResourceMineRows&s.followed)
-		case is:
-			log.Mark(id, diff&s.followed)
-		}
-	}
-	tell(s.log, old.present, now.present, changed)
-	for _, p := range s.picks {
-		inR := p.inRadius(x, y)
-		wasIn := old.present && (inR || old.marked)
-		nowIn := now.present && (inR || now.marked)
-		tell(p.log, wasIn, nowIn, changed)
-	}
-}
-
-func (s *pathsMiningSource) Refresh(modapi.FamilyMask) {
-	if s.cells == nil {
-		return
-	}
+// look compares all cells, or those that can have changed.
+func (s *miningSource) look(families modapi.FamilyMask, all bool) {
 	g, m := s.at.G, s.at.M
-	gr := game.S1MapGrid(m)
-	w, h := gr.Width(), gr.Height()
-
-	structVer := game.S1MapStructVer(m)
-	fogVer := game.S1FogStateVer(game.S1MapFog(m))
-	roofVer := game.S1MapRoofVer(m)
-	minesVer := game.S1MapMinesVer(m)
-	gridVer := gr.Version()
-	var reserveVer uint64
-	res := game.S1MapReserve(m)
-	if res != nil {
-		reserveVer = res.Ver()
+	x, y := s.x, s.y
+	s.find()
+	if yield := game.S1DiffYield(g, game.DiffMine, 10000); yield != s.yield {
+		s.yield = yield
+		s.markAux(nativeResourceMineOre)
 	}
-	hx, hy := s.home.at(s.at)
-
-	structMoved := structVer != s.structVer
-	fogMoved := fogVer != s.fogVer
-	curRoofs := game.S1MapRoofs(m)
-	roofMoved := roofVer != s.roofVer || !slices.Equal(s.lastRoofs, curRoofs)
-	minesMoved := minesVer != s.minesVer
-	gridMoved := gridVer != s.gridVer
-	reserveMoved := reserveVer != s.reserveVer
-	homeMoved := hx != s.hx || hy != s.hy
-
-	var auxChanged modapi.FamilyMask
-	if homeMoved {
-		s.hx, s.hy = hx, hy
-		for _, p := range s.picks {
-			if p.x != hx || p.y != hy {
-				p.x, p.y = hx, hy
-				p.bound++
+	walk := walkOf(s.at)
+	all = all || walk != s.walk || x != s.x || y != s.y
+	s.walk = walk
+	if roofs := game.S1MapRoofs(m); !slices.Equal(roofs, s.roofs) { // no version counts the plans
+		s.roofs = append(s.roofs[:0], roofs...)
+		all = true
+	}
+	var touched []uint64
+	if ver := game.S1MapMinesVer(m); ver != s.marks {
+		s.marks = ver
+		if !all {
+			touched = s.marksMoved()
+		}
+	}
+	w := game.S1MapGrid(m).Width()
+	if claims := game.S1MapReserve(m); claims != nil && claims.Ver() != s.claims {
+		// It is asked in any case: a history that is too short needs all cells.
+		all = claims.ChangedSince(s.claims, func(target entity.EntityID, x, y int) bool {
+			if target == 0 {
+				touched = append(touched, uint64(y*w+x+1))
 			}
-		}
-		auxChanged |= nativeResourceMineAnchor
-	}
-	if s.followed&nativeResourceMineOre != 0 {
-		if md := game.S1DiffYield(g, game.DiffMine, 10000); md != s.mineDiff {
-			s.mineDiff = md
-			if ores := behaviorMiningOreYields(g); !slices.Equal(ores, s.ores) {
-				s.ores = ores
-				auxChanged |= nativeResourceMineOre
-			}
-		}
-	}
-	if auxChanged &= s.followed; auxChanged != 0 {
-		s.log.Mark(nativeResourceAuxID, auxChanged)
-		for _, p := range s.picks {
-			p.log.Mark(nativeResourceAuxID, auxChanged)
-		}
+			return false
+		}) || all
+		s.claims = claims.Ver()
 	}
 
-	checkAccess := s.followed&nativeResourceMineAccess != 0
-	var bfs *haulread.HomeReachCache
-	getBFS := func() *haulread.HomeReachCache {
-		if checkAccess && bfs == nil {
-			bfs = miningHomeBFS(g)
-		}
-		return bfs
+	families = families&nativeResourceMineRows | nativeResourceMineDesignation // a mark makes a row
+	var home *haulread.HomeReachCache
+	if (all || len(touched) != 0) && families&nativeResourceMineAccess != 0 {
+		home = miningHomeBFS(g)
 	}
-
-	recheckCell := func(x, y int, updateIDs bool) {
-		if x < 0 || y < 0 || x >= w || y >= h {
-			return
+	if all {
+		for i := range s.cells {
+			s.check(i, families, home)
 		}
-		i := y*w + x
-		old := s.cells[i]
-		now := s.readCell(x, y, i, getBFS())
-		if !old.present && !now.present {
-			return
-		}
-		if !checkAccess {
-			now.distance = old.distance
-		}
-		s.cells[i] = now
-		id := uint64(i + 1)
-		if updateIDs && old.present != now.present {
-			at, found := slices.BinarySearch(s.ids, id)
-			if now.present && !found {
-				s.ids = slices.Insert(s.ids, at, id)
-			} else if !now.present && found {
-				s.ids = slices.Delete(s.ids, at, at+1)
-			}
-		}
-		s.tellCell(id, x, y, old, now, pathsMiningCellDiff(old, now, checkAccess))
+		return
 	}
-
-	if structMoved || fogMoved {
-		s.ids = s.ids[:0]
-		for i := range w * h {
-			x, y := i%w, i/w
-			old := s.cells[i]
-			if !old.present && !nativeResourceMiningPresent(m, x, y) {
-				continue
-			}
-			now := s.readCell(x, y, i, getBFS())
-			if !checkAccess {
-				now.distance = old.distance
-			}
-			s.cells[i] = now
-			id := uint64(i + 1)
-			if now.present {
-				s.ids = append(s.ids, id)
-			}
-			s.tellCell(id, x, y, old, now, pathsMiningCellDiff(old, now, checkAccess))
-		}
-		if minesMoved {
-			s.marks = maps.Clone(game.S1MapMines(m))
-		}
-	} else {
-		if minesMoved {
-			cur := game.S1MapMines(m)
-			var touched [][2]int
-			for k := range cur {
-				if !s.marks[k] {
-					touched = append(touched, k)
-				}
-			}
-			for k := range s.marks {
-				if !cur[k] {
-					touched = append(touched, k)
-				}
-			}
-			sort.Slice(touched, func(a, b int) bool {
-				if touched[a][1] != touched[b][1] {
-					return touched[a][1] < touched[b][1]
-				}
-				return touched[a][0] < touched[b][0]
-			})
-			for _, k := range touched {
-				recheckCell(k[0], k[1], true)
-			}
-			s.marks = maps.Clone(cur)
-		}
-		scanPresent := roofMoved || (checkAccess && (gridMoved || homeMoved))
-		if !scanPresent && reserveMoved && res != nil {
-			var tiles [][2]int
-			if res.ChangedSince(s.reserveVer, func(target entity.EntityID, x, y int) bool {
-				if target == 0 {
-					tiles = append(tiles, [2]int{x, y})
-				}
-				return false
-			}) {
-				scanPresent = true
-			} else {
-				for _, k := range tiles {
-					if k[0] >= 0 && k[1] >= 0 && k[0] < w && k[1] < h && s.cells[k[1]*w+k[0]].present {
-						recheckCell(k[0], k[1], false)
-					}
-				}
-			}
-		}
-		if scanPresent {
-			for _, id := range s.ids {
-				i := int(id - 1)
-				recheckCell(i%w, i/w, false)
-			}
-		}
+	slices.Sort(touched)
+	for _, id := range slices.Compact(touched) {
+		s.check(int(id-1), families, home)
 	}
-
-	s.structVer = structVer
-	s.fogVer = fogVer
-	s.roofVer = roofVer
-	if roofMoved {
-		if len(s.lastRoofs) == len(curRoofs) {
-			copy(s.lastRoofs, curRoofs)
-		} else {
-			s.lastRoofs = slices.Clone(curRoofs)
-		}
-	}
-	s.minesVer = minesVer
-	s.gridVer = gridVer
-	s.reserveVer = reserveVer
 }
 
-type pathsMiningRows struct {
-	s           *pathsMiningSource
-	pick        *pathsMiningPick
-	asked       modapi.FamilyMask
-	marks       [][2]int
-	marksLoaded bool
-	home        *haulread.HomeReachCache
-}
-
-func (r *pathsMiningRows) allIDs() []uint64 {
-	if r.s.cells != nil {
-		return r.s.ids
+// marksMoved are the cells with a new mark or without their old one.
+func (s *miningSource) marksMoved() (ids []uint64) {
+	w, marks := game.S1MapGrid(s.at.M).Width(), game.S1MapMines(s.at.M)
+	for _, id := range s.there() {
+		if i := int(id - 1); s.cells[i].marked && !marks[[2]int{i % w, i / w}] {
+			ids = append(ids, id)
+		}
 	}
-	m := r.s.at.M
-	gr := game.S1MapGrid(m)
-	w, h := gr.Width(), gr.Height()
-	var ids []uint64
-	for i := range w * h {
-		if nativeResourceMiningPresent(m, i%w, i/w) {
+	for _, at := range game.S1MineList(s.at.G) {
+		if i := at[1]*w + at[0]; !s.cells[i].marked {
 			ids = append(ids, uint64(i+1))
 		}
 	}
 	return ids
 }
 
-func (r *pathsMiningRows) Next(after uint64) (uint64, bool) {
+func (s *miningSource) there() []uint64 {
+	if s.ids == nil {
+		s.ids = []uint64{}
+		for i := range s.cells {
+			if s.cells[i].there {
+				s.ids = append(s.ids, uint64(i+1))
+			}
+		}
+	}
+	return s.ids
+}
+
+func (s *miningSource) Scope(selector []byte, asked modapi.FamilyMask) observe.Scope {
+	scope := observe.Scope{
+		Full:  nativeResourceMineRows | nativeResourceMineAux,
+		Delta: nativeResourceMineRows | nativeResourceMineOre | nativeResourceMineAnchor,
+	}
+	rows := &miningRows{s: s, asked: asked}
+	scope.Rows = rows
+	if len(selector) == 0 {
+		return scope
+	}
+	q := nativeMiningSelection(s.at.M, selector)
+	if q == nil {
+		return observe.Scope{}
+	}
+	s.find()
+	i := slices.IndexFunc(s.radii, func(r *miningRadius) bool { return r.radius == q.radius })
+	if i < 0 {
+		i = len(s.radii)
+		s.radii = append(s.radii, &miningRadius{s.log.Selection(), q.radius})
+	}
+	rows.radius, scope.Log = s.radii[i], s.radii[i].log
+	scope.Binds = []observe.Bind{{Families: scope.Full, Value: fmt.Sprint(s.moves)}}
+	return scope
+}
+
+type miningRows struct {
+	s      *miningSource
+	radius *miningRadius
+	asked  modapi.FamilyMask
+}
+
+func (r *miningRows) Next(after uint64) (uint64, bool) {
 	if after == nativeResourceAuxID {
 		return 0, false
 	}
 	if r.asked&nativeResourceMineRows != 0 {
-		ids := r.allIDs()
-		if r.pick == nil {
-			i, found := slices.BinarySearch(ids, after)
-			if found {
-				i++
-			}
-			if i < len(ids) {
-				return ids[i], true
-			}
-		} else {
-			m := r.s.at.M
-			gr := game.S1MapGrid(m)
-			w, h := gr.Width(), gr.Height()
-			var next uint64
-			if after < uint64(w)*uint64(h) {
-				y, x := int(after)/w, int(after)%w
-				if firstY := max(0, r.pick.y-r.pick.radius); y < firstY {
-					y, x = firstY, 0
-				}
-				for ; y <= min(h-1, r.pick.y+r.pick.radius); y, x = y+1, 0 {
-					dy := y - r.pick.y
-					span := r.pick.radius - max(dy, -dy)
-					left, right := max(0, r.pick.x-span), min(w-1, r.pick.x+span)
-					x = max(x, left)
-					if x <= right {
-						lo, hi := uint64(y*w+x)+1, uint64(y*w+right)+1
-						at, _ := slices.BinarySearch(ids, lo)
-						if at < len(ids) && ids[at] <= hi {
-							next = ids[at]
-							break
-						}
-					}
-				}
-			}
-			if !r.marksLoaded {
-				r.marks = game.S1MineList(r.s.at.G)
-				r.marksLoaded = true
-			}
-			at := sort.Search(len(r.marks), func(i int) bool {
-				p := r.marks[i]
-				return uint64(p[1]*w+p[0])+1 > after
-			})
-			if at < len(r.marks) {
-				p := r.marks[at]
-				id := uint64(p[1]*w+p[0]) + 1
-				if next == 0 || id < next {
-					next = id
-				}
-			}
-			if next != 0 {
-				return next, true
+		for id, ok := nextID(r.s.there(), after); ok; id, ok = nextID(r.s.there(), id) {
+			if r.s.inside(r.radius, int(id-1), r.s.cells[id-1]) {
+				return id, true
 			}
 		}
 	}
-	if r.asked&nativeResourceMineAux != 0 {
-		return nativeResourceAuxID, true
-	}
-	return 0, false
+	return nativeResourceAuxID, r.asked&nativeResourceMineAux != 0
 }
 
-func (r *pathsMiningRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMask {
+func (r *miningRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMask {
 	return nativeObservationResourceDomainRowMask(nativeResourceMiningFacet, id, asked)
 }
 
-func (r *pathsMiningRows) Read(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-	if id != nativeResourceAuxID && families&nativeResourceMineAccess != 0 && r.home == nil {
-		r.home = r.s.at.Share(pathsHomeKey{}, func() any {
-			return miningHomeBFS(r.s.at.G)
-		}).(*haulread.HomeReachCache)
-	}
-	return pathsMiningSiteFields(r.s.at.G, r.s.at.M, id, families, r.home)
+func (r *miningRows) Read(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
+	return observationResourceDomainFieldsMiningSites(r.s.at.G, r.s.at.M, nativeResourceMiningFacet, id, families)
 }
 
-// --- Facet 101: PawnOpinions ---
-
-func pawnOpinionsGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetPawnOpinions},
-		Open: func(at observe.Site, _ []*observe.Log) []observe.Source {
-			return []observe.Source{current(func(selector []byte, asked modapi.FamilyMask) observe.Scope {
-				q, full := nativeObservationDirect(at.M, modapi.ObservationFacetPawnOpinions, selector)
-				if q == nil {
-					return observe.Scope{}
-				}
-				return observe.Scope{
-					Full: full,
-					Rows: picked{
-						n: len(q.pairs),
-						read: func(i int, families modapi.FamilyMask) (map[string]any, bool) {
-							p := q.pairs[i]
-							fields, ok := observationPawnOpinionFields(at.G, at.M, behavior.PawnOpinionPair{Pawn: p.Pawn, Other: p.Target}, families)
-							if !ok {
-								return map[string]any{}, true
-							}
-							return fields, true
-						},
-					},
-				}
-			})}
-		},
-	}
+func newOpinionSource(at observe.Site, _ *observe.Log) observe.Source {
+	return current(func(selector []byte, _ modapi.FamilyMask) observe.Scope {
+		q, full := nativeObservationDirect(at.M, modapi.ObservationFacetPawnOpinions, selector)
+		if q == nil {
+			return observe.Scope{}
+		}
+		return observe.Scope{Full: full, Rows: picked{len(q.pairs), func(i int, families modapi.FamilyMask) (map[string]any, bool) {
+			pair := behavior.PawnOpinionPair{Pawn: q.pairs[i].Pawn, Other: q.pairs[i].Target}
+			fields, ok := observationPawnOpinionFields(at.G, at.M, pair, families)
+			if !ok {
+				return map[string]any{}, true // the families that are left out are unknown
+			}
+			return fields, true
+		}}}
+	})
 }
 
-// --- Facets 102 & 108: PawnPaths and ProspectivePawnPaths ---
-
-func pawnPathsGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetPawnPaths},
-		Open: func(at observe.Site, _ []*observe.Log) []observe.Source {
-			return []observe.Source{current(func(selector []byte, asked modapi.FamilyMask) observe.Scope {
-				return pathsDirectScope(at, modapi.ObservationFacetPawnPaths, selector)
-			})}
-		},
+// asked leaves of fields those of the families.
+func asked(facet modapi.FacetID, families modapi.FamilyMask, fields map[string]any) map[string]any {
+	for path := range fields {
+		if nativeObservationFamily(facet, path)&families == 0 {
+			delete(fields, path)
+		}
 	}
+	return fields
 }
 
-func prospectivePawnPathsGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetProspectivePawnPaths},
-		Open: func(at observe.Site, _ []*observe.Log) []observe.Source {
-			return []observe.Source{current(func(selector []byte, asked modapi.FamilyMask) observe.Scope {
-				return pathsDirectScope(at, modapi.ObservationFacetProspectivePawnPaths, selector)
-			})}
-		},
-	}
-}
-
-func pathsDirectScope(at observe.Site, facet modapi.FacetID, selector []byte) observe.Scope {
-	q, full := nativeObservationDirect(at.M, facet, selector)
-	if q == nil {
-		return observe.Scope{}
-	}
-	selMask := nativeObservationFamily(facet, "Pawn")
-	routeMask := nativeObservationFamily(facet, "Path")
-	roomMask := nativeObservationFamily(facet, "DestinationRoomKnown")
-	guardMask := nativeObservationFamily(facet, "GuardClearance")
-	prospMask := modapi.FamilyMask(0)
-	if facet == modapi.ObservationFacetProspectivePawnPaths {
-		prospMask = nativeObservationFamily(facet, "ProspectiveReach")
-	}
-	return observe.Scope{
-		Full: full,
-		Rows: picked{
-			n: len(q.paths),
-			read: func(i int, families modapi.FamilyMask) (map[string]any, bool) {
-				req := q.paths[i]
-				reach := 0
-				if prospMask != 0 && families&prospMask != 0 {
-					reach = q.reach
+// newWaySource is facets 102 and 108. All requests of a selector are answered
+// together, for one page: they share what the core works out for a search.
+func newWaySource(facet modapi.FacetID) func(observe.Site, *observe.Log) observe.Source {
+	room, guard := nativeObservationFamily(facet, "DestinationRoom"), nativeObservationFamily(facet, "GuardClearance")
+	return func(at observe.Site, _ *observe.Log) observe.Source {
+		return current(func(selector []byte, families modapi.FamilyMask) observe.Scope {
+			q, full := nativeObservationDirect(at.M, facet, selector)
+			if q == nil {
+				return observe.Scope{}
+			}
+			reach := 0
+			if families&nativeObservationFamily(facet, "ProspectiveClearance") != 0 {
+				reach = q.reach
+			}
+			var ways []behavior.PawnPathWitness
+			return observe.Scope{Full: full, Rows: picked{len(q.paths), func(i int, families modapi.FamilyMask) (map[string]any, bool) {
+				if ways == nil {
+					var ok bool
+					if ways, ok = behaviorPawnPaths(at.G, q.paths, reach, false, families&room != 0, families&guard != 0); !ok {
+						return nil, false
+					}
 				}
-				rows, ok := behaviorPawnPaths(at.G, q.paths[i:i+1], reach, false, families&roomMask != 0, families&guardMask != 0)
-				if !ok || len(rows) != 1 {
-					return nil, false
-				}
-				r := rows[0]
-				if r.Pawn != req.Pawn || r.Destination != req.Destination {
-					return nil, false
-				}
-				fields := make(map[string]any)
-				if families&selMask != 0 {
-					fields["Pawn"], fields["From"], fields["Destination"] = r.Pawn, r.From, r.Destination
-				}
-				if families&routeMask != 0 {
-					fields["Known"], fields["Found"], fields["Path"] = r.Known, r.Found, r.Path
-				}
-				if families&roomMask != 0 {
-					fields["DestinationRoomKnown"], fields["DestinationRoom"], fields["DestinationRoomWalkable"] = r.DestinationRoomKnown, r.DestinationRoom, r.DestinationRoomWalkable
-				}
-				if families&guardMask != 0 {
-					fields["GuardClearance"] = r.GuardClearance
-				}
-				if prospMask != 0 && families&prospMask != 0 {
-					fields["ProspectiveReach"], fields["ProspectiveClearance"] = r.ProspectiveReach, r.ProspectiveClearance
-				}
-				return fields, true
-			},
-		},
+				r := ways[i]
+				return asked(facet, families, map[string]any{
+					"Pawn": r.Pawn, "From": r.From, "Destination": r.Destination,
+					"Known": r.Known, "Found": r.Found, "Path": r.Path,
+					"DestinationRoomKnown": r.DestinationRoomKnown, "DestinationRoom": r.DestinationRoom, "DestinationRoomWalkable": r.DestinationRoomWalkable,
+					"GuardClearance":   r.GuardClearance,
+					"ProspectiveReach": r.ProspectiveReach, "ProspectiveClearance": r.ProspectiveClearance,
+				}), true
+			}}}
+		})
 	}
 }
 
-// --- Facet 109: ExitAccess ---
-
-func exitAccessGroup() observe.Group {
-	return observe.Group{
-		Facets: []modapi.FacetID{modapi.ObservationFacetExitAccess},
-		Open: func(at observe.Site, _ []*observe.Log) []observe.Source {
-			return []observe.Source{current(func(selector []byte, asked modapi.FamilyMask) observe.Scope {
-				q := decodeNativeFacilityProbe(at.M, modapi.ObservationFacetExitAccess, selector)
-				if q == nil {
-					return observe.Scope{}
+// newExitSource is facet 109. What was asked for is all that stays the same.
+func newExitSource(at observe.Site, _ *observe.Log) observe.Source {
+	facet := modapi.ObservationFacetExitAccess
+	return current(func(selector []byte, _ modapi.FamilyMask) observe.Scope {
+		q := decodeNativeFacilityProbe(at.M, facet, selector)
+		if q == nil {
+			return observe.Scope{}
+		}
+		var ways []behavior.ExitAccessWitness
+		return observe.Scope{Full: modapi.ObservationFamilyMask(facet), Delta: nativeObsExitSelection, Rows: picked{len(q.exit.Requests), func(i int, families modapi.FamilyMask) (map[string]any, bool) {
+			r := q.exit.Requests[i]
+			fields := map[string]any{"Pawn": r.Pawn, "Destination": r.Destination, "BlockIDs": q.exit.BlockIDs}
+			if families&^nativeObsExitSelection != 0 {
+				if ways == nil {
+					var ok bool
+					if ways, ok = BehaviorExitAccess(at.G, q.exit); !ok {
+						return nil, false
+					}
 				}
-				full := nativeObsExitSelection | nativeObsExitRoute | nativeObsExitObstruction
-				return observe.Scope{
-					Full:  full,
-					Delta: nativeObsExitSelection,
-					Rows: picked{
-						n: len(q.exit.Requests),
-						read: func(i int, families modapi.FamilyMask) (map[string]any, bool) {
-							r := q.exit.Requests[i]
-							fields := make(map[string]any)
-							if families&nativeObsExitSelection != 0 {
-								fields["Pawn"], fields["Destination"], fields["BlockIDs"] = r.Pawn, r.Destination, slices.Clone(q.exit.BlockIDs)
-							}
-							if families&(nativeObsExitRoute|nativeObsExitObstruction) != 0 {
-								rows, ok := BehaviorExitAccess(at.G, behavior.ExitAccessSelection{
-									Requests: q.exit.Requests[i : i+1],
-									BlockIDs: q.exit.BlockIDs,
-								})
-								if !ok || len(rows) != 1 {
-									return nil, false
-								}
-								w := rows[0]
-								if w.Pawn != r.Pawn || w.Destination != r.Destination || !slices.Equal(w.BlockIDs, q.exit.BlockIDs) {
-									return nil, false
-								}
-								if families&nativeObsExitRoute != 0 {
-									fields["Known"], fields["InArea"], fields["Reachable"], fields["PathFound"], fields["Path"] = w.Known, w.InArea, w.Reachable, w.PathFound, w.Path
-								}
-								if families&nativeObsExitObstruction != 0 {
-									fields["ObstructionKnown"], fields["ObstructionFound"], fields["Route"], fields["Obstacles"] = w.ObstructionKnown, w.ObstructionFound, w.Route, w.Obstacles
-								}
-							}
-							return fields, true
-						},
-					},
-				}
-			})}
-		},
-	}
+				w := ways[i]
+				fields["Known"], fields["InArea"], fields["Reachable"], fields["PathFound"], fields["Path"] = w.Known, w.InArea, w.Reachable, w.PathFound, w.Path
+				fields["ObstructionKnown"], fields["ObstructionFound"], fields["Route"], fields["Obstacles"] = w.ObstructionKnown, w.ObstructionFound, w.Route, w.Obstacles
+			}
+			return asked(facet, families, fields), true
+		}}}
+	})
 }

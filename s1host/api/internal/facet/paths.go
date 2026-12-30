@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"rimworld-go/api/internal/coreview"
-	"rimworld-go/api/internal/haulread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/ai/pathing"
 	"rimworld-go/internal/domain/sim/entity"
@@ -173,10 +172,10 @@ func behaviorPawnPaths(g *game.Game, reqs []behavior.PawnPathRequest, prospectiv
 // observationTacticalGeometryFields reads terrain, roof, cover and indoor walk
 // planes for one 16x16 tactical chunk without mutating core state.
 func observationTacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
-	return pathsTacticalGeometryFields(g, m, id, mask, nil)
+	return tacticalGeometryFields(g, m, id, mask, nil)
 }
 
-func pathsTacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask, snap *coreview.SightSnapshot) (map[string]any, bool) {
+func tacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask, snap *coreview.SightSnapshot) (map[string]any, bool) {
 	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObsTacticalGeometry != 0 {
 		return nil, false
 	}
@@ -256,66 +255,4 @@ func pathsTacticalGeometryFields(g *game.Game, m *game.S1MapState, id uint64, ma
 		f["Cells.RoomWalk"] = cells.RoomWalk
 	}
 	return f, true
-}
-
-// observationResourceDomainFieldsMiningSites reads one mining site cell or the
-// aggregate row (^0) for facet 97.
-func observationResourceDomainFieldsMiningSites(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
-	return pathsMiningSiteFields(g, m, id, mask, nil)
-}
-
-func pathsMiningSiteFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask, home *haulread.HomeReachCache) (map[string]any, bool) {
-	if m == nil {
-		return nil, false
-	}
-	mask = nativeObservationResourceDomainRowMask(nativeResourceMiningFacet, id, mask)
-	if mask == 0 {
-		return nil, false
-	}
-	previous := game.S1CurrentMap(g)
-	game.S1SetMap(g, m)
-	defer func() { game.S1SetMap(g, previous) }()
-	fields := make(map[string]any)
-	if id == nativeResourceAuxID {
-		if mask&nativeResourceMineAnchor != 0 {
-			x, y := game.S1Home(g)
-			fields["HomeX"], fields["HomeY"] = x, y
-		}
-		if mask&(nativeResourceMineOre|nativeResourceMineWorkers) != 0 {
-			ores := behaviorMiningOreYields(g)
-			if mask&nativeResourceMineOre != 0 {
-				fields["OreYields"] = ores
-			}
-			if mask&nativeResourceMineWorkers != 0 {
-				fields["Workers"] = nativeResourceMiningWorkers(g, ores)
-			}
-		}
-		return fields, len(fields) != 0
-	}
-	w := game.S1MapGrid(m).Width()
-	if id == 0 || id > uint64(w*game.S1MapGrid(m).Height()) {
-		return nil, false
-	}
-	i := int(id - 1)
-	x, y := i%w, i/w
-	if !nativeResourceMiningPresent(m, x, y) {
-		return nil, false
-	}
-	r := nativeResourceMineInput(g, home, x, y, mask).row(x, y)
-	if mask&nativeResourceMinePosition != 0 {
-		fields["Rows.X"], fields["Rows.Y"] = r.X, r.Y
-	}
-	if mask&nativeResourceMineRock != 0 {
-		fields["Rows.Stone"], fields["Rows.Ore"], fields["Rows.RockWall"], fields["Rows.RoofFlags"], fields["Rows.Smoothed"], fields["Rows.Visible"] = r.Stone, r.Ore, r.RockWall, r.RoofFlags, r.Smoothed, r.Visible
-	}
-	if mask&nativeResourceMineDesignation != 0 {
-		fields["Rows.MineMarked"], fields["Rows.ClaimOwner"] = r.MineMarked, r.ClaimOwner
-	}
-	if mask&nativeResourceMineAccess != 0 {
-		fields["Rows.HomeDistance"] = r.HomeDistance
-	}
-	if mask&nativeResourceMineYield != 0 {
-		fields["Rows.WorkTicks"], fields["Rows.ChunkKind"], fields["Rows.ChunkCount"], fields["Rows.ChunkChanceDenominator"] = r.WorkTicks, r.ChunkKind, r.ChunkCount, r.ChunkChanceDenominator
-	}
-	return fields, len(fields) != 0
 }

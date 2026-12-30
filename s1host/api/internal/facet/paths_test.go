@@ -862,7 +862,7 @@ func TestNativeObservationDirtyRoomPathPhysicalParity(t *testing.T) {
 		{Pawn: ^uint64(0), Destination: behavior.Cell{X: 15, Y: 15}},
 	}
 	before := w.g.StateHash()
-	roofVer := game.S1MapRoofVer(w.m)
+	roofs := slices.Clone(game.S1MapRoofs(w.m))
 	roomGrid := slices.Clone(game.S1MapRoomGrid(w.m))
 	for _, reach := range []int{0, 18} {
 		var expected []behavior.PawnPathWitness
@@ -873,7 +873,7 @@ func TestNativeObservationDirtyRoomPathPhysicalParity(t *testing.T) {
 		if !ok || !reflect.DeepEqual(expected, actual) {
 			t.Fatalf("cold room and clearance mismatch at reach %d: %v / %v", reach, actual, expected)
 		}
-		if !game.S1MapRoomDirty(w.m) || game.S1MapRoofVer(w.m) != roofVer || !slices.Equal(roomGrid, game.S1MapRoomGrid(w.m)) || w.g.StateHash() != before {
+		if !game.S1MapRoomDirty(w.m) || !slices.Equal(game.S1MapRoofs(w.m), roofs) || !slices.Equal(roomGrid, game.S1MapRoomGrid(w.m)) || w.g.StateHash() != before {
 			t.Fatal("read consumed room mutation")
 		}
 		if actual[0].DestinationRoom < 0 || !actual[0].DestinationRoomWalkable || actual[1].DestinationRoom >= 0 || actual[2].DestinationRoom >= 0 || actual[3].Known {

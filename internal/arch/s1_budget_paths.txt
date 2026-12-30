@@ -1,3 +1,0 @@
-# Read accessors for the path facets.
-files rimworld-go/internal/application/game +1
-lines rimworld-go/internal/application/game +9

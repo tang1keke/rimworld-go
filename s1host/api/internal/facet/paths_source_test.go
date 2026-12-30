@@ -161,6 +161,23 @@ func TestTacticalCellsFamiliesFollowTheirCauses(t *testing.T) {
 		t.Fatalf("chunk cover missing at (2,2): got %d", plane[2*16+2])
 	}
 
+	// A roof plan that comes and goes, in the block of cell 5,5.
+	for _, when := range []string{"plan", "no plan", "plan again"} {
+		game.S1MapRoofs(w.m)[5*32+5] ^= roof.NoAuto
+		cells.expect(when, wantRow{1, nativeObsTacticalRoof, false})
+	}
+
+	// A wall holds roofs before its rooms are built, and reading builds none.
+	if !w.g.BuildNow("wall", "wood", "south", 8, 24) {
+		t.Fatal("wall")
+	}
+	built := cells.expect("wall", wantRow{3, nativeObsTacticalTerrain | nativeObsTacticalRoof, false})
+	if roofs := built[0]["Cells.Roof"].([]byte); roof.Cell(roofs[8*16+8])&roof.Supported == 0 || !game.S1MapRoomDirty(w.m) {
+		t.Fatal("the wall holds nothing, or the read built the rooms")
+	}
+	game.S1EnsureRooms(w.g)
+	cells.expect("rooms built")
+
 	// 7. Fog change on a landed colony updates Terrain and Room.
 	fw := watchOver(landed(t, 11), pathGroups()...)
 	fcells := fw.scope(modapi.ObservationFacetTacticalCells, deltaMask)
@@ -372,6 +389,31 @@ func TestMiningSitesFamiliesFollowTheirCauses(t *testing.T) {
 		t.Fatal("radius 20 scope did not restart on home move")
 	}
 	rad20.agree("home moved rad20")
+
+	// The way home is worked out for those who ask for it later, and only for them.
+	late := watchOver(landed(t, 7), pathGroups()...)
+	lw := late.g.Width()
+	late.g.ClearPlants(0, 0, lw-1, late.g.Height()-1)
+	late.g.SetGround(0, 0, lw-1, late.g.Height()-1, "soil", "", "")
+	lx, ly := game.S1Home(late.g)
+	late.g.SetGround(lx+4, ly, lx+4, ly, "rock", "granite", "steel")
+	late.g.SetGround(lx-4, ly, lx-4, ly, "rock", "granite", "")
+	late.g.Step(1)
+	oneID := pathsMineCellID(lw, lx+4, ly)
+	early := late.scope(modapi.ObservationFacetMiningSites, nativeResourceMineRock|nativeResourceMineDesignation)
+	access := late.scope(modapi.ObservationFacetMiningSites, nativeResourceMineRock|nativeResourceMineAccess)
+	game.S1MapRoofs(late.m)[ly*lw+lx+4] ^= roof.NoAuto
+	early.expect("roof plan", wantRow{oneID, nativeResourceMineRock, false})
+	access.expect("roof plan", wantRow{oneID, nativeResourceMineRock, false})
+
+	// More claims than the core remembers.
+	digger := game.S1MapPawnIDs(late.m)[0]
+	game.S1MapReserve(late.m).TryTile(digger, lx+4, ly)
+	for range 600 {
+		game.S1MapReserve(late.m).TryTile(digger, 1, 1)
+		game.S1MapReserve(late.m).ReleaseTile(1, 1)
+	}
+	early.expect("claim long ago", wantRow{oneID, nativeResourceMineDesignation, false})
 
 	// 10. Workers is Full-only (not in Delta).
 	workerRead := modapi.FacetFamilies{Facet: modapi.ObservationFacetMiningSites, Families: deltaMask | nativeResourceMineWorkers}
@@ -622,7 +664,7 @@ func TestPathsReadsArePureWithDirtyRoomsAndAskedTwice(t *testing.T) {
 	hashBefore := w.g.StateHash()
 	resVerBefore := game.S1MapReserve(w.m).Ver()
 	resBefore := game.S1MapReserve(w.m).Export()
-	roofVerBefore := game.S1MapRoofVer(w.m)
+	roofsBefore := slices.Clone(game.S1MapRoofs(w.m))
 
 	readAll := func() [][]modapi.ChangeRow {
 		out := make([][]modapi.ChangeRow, len(reads))
@@ -638,7 +680,7 @@ func TestPathsReadsArePureWithDirtyRoomsAndAskedTwice(t *testing.T) {
 	if w.g.StateHash() != hashBefore {
 		t.Fatal("reads changed StateHash")
 	}
-	if !game.S1MapRoomDirty(w.m) || game.S1MapRoofVer(w.m) != roofVerBefore {
+	if !game.S1MapRoomDirty(w.m) || !slices.Equal(game.S1MapRoofs(w.m), roofsBefore) {
 		t.Fatal("reads committed room or roof state")
 	}
 	if game.S1MapReserve(w.m).Ver() != resVerBefore || !slices.Equal(game.S1MapReserve(w.m).Export(), resBefore) {
@@ -652,6 +694,48 @@ func TestPathsReadsArePureWithDirtyRoomsAndAskedTwice(t *testing.T) {
 			if first[i][j].ID != second[i][j].ID || first[i][j].Families != second[i][j].Families || !bytes.Equal(first[i][j].Fields, second[i][j].Fields) {
 				t.Fatalf("read %d row %d changed on second read", i, j)
 			}
+		}
+	}
+}
+
+// TestAskingForPathsLeavesNoTrace plays two equal colonies, one of which is
+// asked for ways, opinions and rock in every tick. A cache or a claim left
+// behind would send somebody another way.
+func TestAskingForPathsLeavesNoTrace(t *testing.T) {
+	asked, alone := landed(t, 11), landed(t, 11)
+	w := watchOver(asked, pathGroups()...)
+	pawns := game.S1MapPawnIDs(w.m)
+	x, y := game.S1LandingSpot(w.g)
+	var ways []behavior.PawnPathRequest
+	for i, id := range pawns {
+		ways = append(ways, behavior.PawnPathRequest{Pawn: uint64(id), Destination: behavior.Cell{X: x + 6*i - 6, Y: y + 5}})
+	}
+	all := modapi.ObservationFamilyMask
+	reads := []modapi.FacetFamilies{
+		{Facet: modapi.ObservationFacetTacticalCells, Families: all(modapi.ObservationFacetTacticalCells)},
+		{Facet: modapi.ObservationFacetMiningSites, Families: all(modapi.ObservationFacetMiningSites)},
+		{Facet: modapi.ObservationFacetPawnPaths, Families: all(modapi.ObservationFacetPawnPaths), Selector: encodePathRequests(0, false, ways...)},
+		{Facet: modapi.ObservationFacetProspectivePawnPaths, Families: all(modapi.ObservationFacetProspectivePawnPaths), Selector: encodePathRequests(12, true, ways...)},
+		{Facet: modapi.ObservationFacetExitAccess, Families: all(modapi.ObservationFacetExitAccess), Selector: encodeExitSelection(t, behavior.ExitAccessSelection{Requests: ways})},
+	}
+	do := func(c command.Command) { asked.do(c); alone.do(c) }
+	do(command.Command{Kind: command.DesignateMine, X: 0, Y: 0, X2: asked.g.Width() - 1, Y2: asked.g.Height() - 1, Enabled: true})
+	for tick := range 1500 {
+		if tick%100 == 50 { // rooms to be built while the next reads come
+			at := x - 8 + tick/100
+			for _, c := range []colony{asked, alone} {
+				c.g.BuildNow("wall", "wood", "south", at, y-6)
+			}
+		}
+		if tick%5 == 0 || tick%100 < 53 && tick%100 >= 50 {
+			for _, r := range reads {
+				w.pages(modapi.ChangeBatch{}, r, 128)
+			}
+		}
+		asked.g.Step(1)
+		alone.g.Step(1)
+		if tick%50 == 0 && asked.g.StateHash() != alone.g.StateHash() {
+			t.Fatalf("tick %d: the colony that is asked went another way", tick)
 		}
 	}
 }

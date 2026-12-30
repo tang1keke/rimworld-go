@@ -23,17 +23,12 @@ import (
 // cellGroups are the zones and areas, the masks, the reach from home, the fires
 // and chosen cells: facets 8, 14, 90, 94 and 106.
 func cellGroups() []observe.Group {
-	one := func(id modapi.FacetID, open func(observe.Site, *observe.Log) observe.Source) observe.Group {
-		return observe.Group{Facets: []modapi.FacetID{id}, Open: func(at observe.Site, logs []*observe.Log) []observe.Source {
-			return []observe.Source{open(at, logs[0])}
-		}}
-	}
 	return []observe.Group{
-		one(modapi.ObservationFacetAreas, newAreaSource),
-		one(modapi.ObservationFacetMasks, newMaskSource),
-		one(modapi.ObservationFacetHomeReach, newHomeReachSource),
-		one(modapi.ObservationFacetFireCells, newFireSource),
-		one(modapi.ObservationFacetCurrentGroundFacts, newGroundSource),
+		single(modapi.ObservationFacetAreas, newAreaSource),
+		single(modapi.ObservationFacetMasks, newMaskSource),
+		single(modapi.ObservationFacetHomeReach, newHomeReachSource),
+		single(modapi.ObservationFacetFireCells, newFireSource),
+		single(modapi.ObservationFacetCurrentGroundFacts, newGroundSource),
 	}
 }
 
@@ -236,8 +231,9 @@ type homeReachSource struct {
 	bits       []byte
 }
 
-// groundWalk moves with the terrain and with where colonists can walk: a fence
-// index is made anew after every change of terrain and buildings.
+// groundWalk moves with the terrain, the walls, the fog and where colonists can
+// walk: a fence index is made anew after every change of terrain and buildings,
+// and only that lifts fog.
 type groundWalk struct{ grid, fences uint64 }
 
 func walkOf(at observe.Site) groundWalk {
