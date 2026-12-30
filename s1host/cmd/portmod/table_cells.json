@@ -1,0 +1,15 @@
+{
+	"groups": [
+		{
+			"name": "cells",
+			"roots": [
+				"Game.nativeResourceHomeBitsFlood"
+			]
+		}
+	],
+	"objects": {
+		"Game.nativeResourceHomeBits": {
+			"call": "nativeResourceHomeBitsFlood($r)"
+		}
+	}
+}
