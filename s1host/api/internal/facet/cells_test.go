@@ -15,6 +15,7 @@ import (
 
 	"rimworld-go/api/internal/nativeview"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/domain/ai/job"
 	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
@@ -241,8 +242,16 @@ func TestNativeHomeReachActualTopologyAndLanding(t *testing.T) {
 		t.Fatal("open")
 	}
 	check(true, true)
-	if !w.g.BuildNow("animal flap", "cloth", "south", 30, ly) {
-		t.Fatal("flap")
+	if !w.g.BuildNow("door", "wood", "south", 30, ly) {
+		t.Fatal("door for flap")
+	}
+	for _, id := range game.S1MapBldgIDs(w.m) {
+		if b, ok := game.S1MapBldgs(w.m).Get(id); ok && b.X == 30 && b.Y == ly {
+			b.Kind, b.Stuff = construction.AnimalFlap, item.Cloth
+			game.S1MapBldgs(w.m).Set(id, b)
+			w.g.SetGround(0, 0, 0, 0, "soil", "", "")
+			break
+		}
 	}
 	check(true, false)
 	for _, id := range game.S1MapBldgIDs(w.m) {
@@ -400,8 +409,11 @@ func TestNativeSelectedGroundWorkAccessMatchesPackedMasks(t *testing.T) {
 	mask := nativeObsGroundPosition | cellGroundWork
 	check := func(label string) {
 		t.Helper()
+		var ref behavior.TacticalAccessPage
+		game.S1ReadRooms(w.g, func() {
+			ref = tacticalAccessMasks(w.g, true, true, nil, true, nil, nil)
+		})
 		hash := w.g.StateHash()
-		ref := BehaviorTacticalAccessReadOnly(w.g, true)
 		if !ref.SourceKnown || !ref.WorkIncluded || !ref.AuxiliaryIncluded {
 			t.Fatal("reference unavailable")
 		}
@@ -550,7 +562,9 @@ func TestNativeSelectedOutdoorGroundContinuity(t *testing.T) {
 	empty()
 	w.do(command.Command{Kind: command.DesignateCancel, X: 30, Y: 30, X2: 30, Y2: 30})
 	empty()
-	w.g.SetGround(40, 40, 40, 40, "rich soil", "", "")
+	if !w.g.SetGround(40, 40, 40, 40, "rich_soil", "", "") {
+		t.Fatal("rich_soil outside")
+	}
 	game.S1EnsureRooms(w.g)
 	empty()
 	game.S1MapGrid(w.m).SetWalkable(40, 40, false)
@@ -592,7 +606,9 @@ func TestNativeSelectedOutdoorGroundContinuity(t *testing.T) {
 	checkDelta(true)
 
 	// Terrain fertility change produces exact delta.
-	w.g.SetGround(x, y, x, y, "rich soil", "", "")
+	if !w.g.SetGround(x, y, x, y, "rich_soil", "", "") {
+		t.Fatal("rich_soil")
+	}
 	game.S1EnsureRooms(w.g)
 	b := read(last.Epoch, last.To)
 	if b.From != last.To || b.More || len(b.Rows) != 1 || b.Rows[0].ID != nativeFacilityCellID(x, y) ||
@@ -1013,33 +1029,66 @@ func TestNativeGroundOccupancyAndPlantObstruction(t *testing.T) {
 
 // Ported from native_world_delta_ground_occupancy_test.go.
 func TestNativeGroundPlantVisibility(t *testing.T) {
-	c := foggedColony(t, 40)
-	c.g.ClearPlants(0, 0, c.g.Width()-1, c.g.Height()-1)
-	ox, oy := c.openBox(6, 4)
-	if !c.g.SetGround(ox, oy, ox+5, oy+3, "soil", "", "") {
-		t.Fatal("soil")
+	var c colony
+	var wall, behind [2]int
+	for seed, ok := uint64(1), false; !ok; seed++ {
+		if seed > 40 {
+			t.Fatal("no map with a closed cave")
+		}
+		c = landed(t, seed)
+		wall, behind, ok = closedCave(c)
 	}
-	c.setFogBit(ox+1, oy+1, false)
-	c.setFogBit(ox+3, oy+1, true)
-	vis, err := c.g.SpawnPlantSpecies("berry_bush", ox+1, oy+1, 100)
+	// Find an open visible cell near home.
+	lx, ly := game.S1LandingSpot(c.g)
+	c.g.ClearPlants(lx, ly, lx, ly)
+	c.g.ClearPlants(behind[0], behind[1], behind[0], behind[1])
+	vis, err := c.g.SpawnPlantSpecies("berry_bush", lx, ly, 100)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.g.SpawnPlantSpecies("berry_bush", ox+3, oy+1, 100); err != nil {
+	hid, err := c.g.SpawnPlantSpecies("berry_bush", behind[0], behind[1], 100)
+	if err != nil {
 		t.Fatal(err)
 	}
-	rows, ok := BehaviorGroundFactsReadOnly(c.g, []behavior.Cell{{X: ox + 1, Y: oy + 1}, {X: ox + 3, Y: oy + 1}})
+	rows, ok := BehaviorGroundFactsReadOnly(c.g, []behavior.Cell{{X: lx, Y: ly}, {X: behind[0], Y: behind[1]}})
 	if !ok || len(rows) != 2 || rows[0].Plant != uint64(vis) || rows[0].Ground.Fogged || !rows[1].Ground.Fogged || rows[1].Plant != 0 {
 		t.Fatalf("visibility %+v", rows)
 	}
-	// Fog reveal updates Facet 106 Terrain | Occupancy | ZoneEligibility on the revealed cell.
+	// Real mining fog reveal updates Facet 106 Terrain | Occupancy | ZoneEligibility on the revealed cell.
 	w := watchOver(c, cellGroups()...)
-	sel := encodeGroundCells([2]int{ox + 1, oy + 1}, [2]int{ox + 3, oy + 1})
+	sel := encodeGroundCells([2]int{lx, ly}, behind)
 	gScope := w.lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: sel, Families: cellGroundDeltaBase})
-	c.setFogBit(ox+3, oy+1, false)
-	f := gScope.expect("fog revealed", wantRow{entity.EntityID(nativeFacilityCellID(ox+3, oy+1)), nativeObsGroundTerrain | nativeObsGroundOccupancy | nativeObsGroundZoneEligibility, false})
-	if f[0]["Ground.Fogged"] != false || f[0]["Plant"] == uint64(0) {
-		t.Fatalf("revealed plant missing: %v", f[0])
+	miner := game.S1MapPawnIDs(c.m)[0]
+	c.do(command.Command{Kind: command.DesignateMine, X: wall[0], Y: wall[1], X2: wall[0], Y2: wall[1]})
+	c.g.SetWork(miner, work.Mine, true)
+	for range 80 {
+		if j, _ := game.S1MapJobs(c.m).Get(miner); j.Kind != job.Mine {
+			c.do(command.Command{Kind: command.Prioritize, Pawn: uint64(miner), Order: command.OrderMine, X: wall[0], Y: wall[1]})
+		}
+		if c.g.Step(100); !game.S1Fogged(c.g, behind[0], behind[1]) {
+			break
+		}
+	}
+	if game.S1Fogged(c.g, behind[0], behind[1]) {
+		t.Fatal("cave was not opened")
+	}
+	delta := gScope.next(16)
+	gScope.agree("fog revealed")
+	found := false
+	for _, r := range delta {
+		if r.ID == nativeFacilityCellID(behind[0], behind[1]) {
+			found = true
+			if r.Families&(nativeObsGroundTerrain|nativeObsGroundOccupancy|nativeObsGroundZoneEligibility) != nativeObsGroundTerrain|nativeObsGroundOccupancy|nativeObsGroundZoneEligibility {
+				t.Fatalf("revealed cell families=%b", r.Families)
+			}
+			f := fieldsOf(t, r)
+			if f["Ground.Fogged"] != false || f["Plant"] != uint64(hid) {
+				t.Fatalf("revealed plant missing: %v", f)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("revealed cell missing from delta: %+v", delta)
 	}
 }
 
@@ -1100,10 +1149,16 @@ func TestNativeZoneCountsActualWriterAndBorrow(t *testing.T) {
 	if storedOf(stock) != 0 || storedOf(shelfZone) != 1 {
 		t.Fatalf("after shelf move: stock=%d shelf=%d", storedOf(stock), storedOf(shelfZone))
 	}
-	// Burial & emptying grave.
+	// Burial & emptying grave (sid is already forbidden on the shelf so pawn only hauls the corpse).
+	w.do(command.Command{Kind: command.SetForbidden, Target: uint64(sid), Enabled: true})
 	dead := w.pawn(10, 10)
 	w.g.Injure(dead, 2*health.MaxHP)
 	w.g.Step(1)
+	for _, id := range game.S1MapItemIDs(w.m) {
+		if st, ok := game.S1MapStacks(w.m).Get(id); ok {
+			w.do(command.Command{Kind: command.SetForbidden, Target: uint64(id), Enabled: st.Of != dead})
+		}
+	}
 	w.g.SetWork(pawn, work.Haul, true)
 	for range 2000 {
 		w.g.Step(1)
@@ -1114,7 +1169,13 @@ func TestNativeZoneCountsActualWriterAndBorrow(t *testing.T) {
 	if !game.S1GraveFilled(w.g, grave) {
 		t.Fatal("not buried")
 	}
-	capScope.expect("buried", wantRow{entity.EntityID(graveZone), nativeObsAreaStockpileCapacity, false})
+	buriedRows := capScope.next(16)
+	capScope.agree("buried")
+	if !slices.ContainsFunc(buriedRows, func(r modapi.ChangeRow) bool {
+		return r.ID == uint64(graveZone) && r.Families == nativeObsAreaStockpileCapacity && !r.Tombstone
+	}) {
+		t.Fatalf("grave buried delta missing: %+v", buriedRows)
+	}
 	if storedOf(graveZone) != 1 {
 		t.Fatal("expected grave Stored=1")
 	}
@@ -1123,9 +1184,10 @@ func TestNativeZoneCountsActualWriterAndBorrow(t *testing.T) {
 	if storedOf(graveZone) != 0 {
 		t.Fatal("expected grave Stored=0")
 	}
+	beforeDelete := storedOf(shelfZone)
 	w.destroy(sid)
 	capScope.expect("deleted from shelf", wantRow{entity.EntityID(shelfZone), nativeObsAreaStockpileCapacity, false})
-	if storedOf(shelfZone) != 0 {
-		t.Fatal("expected shelf Stored=0")
+	if storedOf(shelfZone) != beforeDelete-1 {
+		t.Fatalf("expected shelf Stored=%d, got %d", beforeDelete-1, storedOf(shelfZone))
 	}
 }

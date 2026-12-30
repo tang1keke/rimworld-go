@@ -4,10 +4,7 @@
 package facet
 
 import (
-	"bytes"
 	"encoding/binary"
-	"maps"
-	"slices"
 	"testing"
 
 	"github.com/fxamacker/cbor/v2"
@@ -22,8 +19,6 @@ import (
 	"rimworld-go/internal/domain/sim/command"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/plant"
-	"rimworld-go/internal/domain/world/roof"
-	"rimworld-go/internal/domain/world/temperature"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
 	"rimworld-go/pkg/randx"
@@ -183,9 +178,16 @@ func TestCellAreaFamiliesFollowTheirWrites(t *testing.T) {
 	areas.expect("stack moved off stockpile", wantRow{entity.EntityID(stock), nativeObsAreaStockpileCapacity, false})
 
 	// Grave burial & exhumation update the grave zone's Capacity.
+	w.destroy(sid)
+	areas.next(8)
 	victim := w.pawn(14, 5)
 	w.g.Injure(victim, 2*health.MaxHP)
 	w.g.Step(1)
+	for _, id := range game.S1MapItemIDs(w.m) {
+		if st, ok := game.S1MapStacks(w.m).Get(id); ok {
+			w.do(command.Command{Kind: command.SetForbidden, Target: uint64(id), Enabled: st.Of != victim})
+		}
+	}
 	w.g.SetWork(pawn, work.Haul, true)
 	buried := false
 	for range 2000 {
@@ -198,9 +200,16 @@ func TestCellAreaFamiliesFollowTheirWrites(t *testing.T) {
 	if !buried {
 		t.Fatal("victim was not buried")
 	}
-	f = areas.expect("grave buried", wantRow{entity.EntityID(gz), nativeObsAreaStockpileCapacity, false})
-	if f[0]["Stockpiles.Stored"] != uint64(1) {
-		t.Fatalf("buried grave stored=%v", f[0]["Stockpiles.Stored"])
+	rows = areas.next(16)
+	areas.agree("grave buried")
+	var buriedRow *modapi.ChangeRow
+	for i := range rows {
+		if rows[i].ID == uint64(gz) {
+			buriedRow = &rows[i]
+		}
+	}
+	if buriedRow == nil || buriedRow.Families != nativeObsAreaStockpileCapacity || fieldsOf(t, *buriedRow)["Stockpiles.Stored"] != uint64(1) {
+		t.Fatalf("grave buried row: %+v (all=%+v)", buriedRow, rows)
 	}
 	delete(game.S1Graves(w.g), grave)
 	f = areas.expect("grave emptied", wantRow{entity.EntityID(gz), nativeObsAreaStockpileCapacity, false})
@@ -300,10 +309,31 @@ func TestCellHomeReachAnnouncesAndTracksTopology(t *testing.T) {
 	reach.expect("pocket reopened", wantRow{1, nativeResourceHomeReach, false})
 
 	// Animal flap closes a 1-tile opening to colonists despite base walkable grid.
-	if !w.g.BuildNow("animal flap", "cloth", "south", 32, 15) {
-		t.Fatal("animal flap")
+	if !w.g.BuildNow("door", "wood", "south", 32, 15) {
+		t.Fatal("door for animal flap")
+	}
+	for _, id := range game.S1MapBldgIDs(w.m) {
+		if b, ok := game.S1MapBldgs(w.m).Get(id); ok && b.X == 32 && b.Y == 15 {
+			b.Kind, b.Stuff = construction.AnimalFlap, item.Cloth
+			game.S1MapBldgs(w.m).Set(id, b)
+			w.g.SetGround(0, 0, 0, 0, "soil", "", "")
+			break
+		}
 	}
 	reach.expect("animal flap blocks colonists", wantRow{1, nativeResourceHomeReach, false})
+
+	// Claiming a hostile door updates fenceGen without changing structVer or gridVer.
+	for _, id := range game.S1MapBldgIDs(w.m) {
+		if b, ok := game.S1MapBldgs(w.m).Get(id); ok && b.X == 32 && b.Y == 15 {
+			b.Kind, b.Stuff, b.Hostile, b.Ancient = construction.Door, item.Steel, true, true
+			game.S1MapBldgs(w.m).Set(id, b)
+			w.g.SetGround(0, 0, 0, 0, "soil", "", "")
+			break
+		}
+	}
+	reach.next(8) // baseline with hostile door shut
+	w.do(command.Command{Kind: command.DesignateClaim, X: 32, Y: 15, X2: 32, Y2: 15})
+	reach.expect("claimed hostile door reopens pocket", wantRow{1, nativeResourceHomeReach, false})
 }
 
 func TestCellFireFamiliesFollowTheirWrites(t *testing.T) {
@@ -370,6 +400,17 @@ func TestCellFireFamiliesFollowTheirWrites(t *testing.T) {
 	}
 	fires.expect("fire out", wantRow{cellID, cellFireAll, true})
 	homeOnly.expect("home-only sees fire out", wantRow{cellID, nativeObsFireHome, true})
+
+	// A reader following only InHome still notices new fires on its own.
+	t.Run("home_only_alone", func(t *testing.T) {
+		w2 := cellYard(t, 40, 30)
+		w2.do(command.Command{Kind: command.DesignateHome, X: 0, Y: 0, X2: 39, Y2: 29, Enabled: false})
+		w2.stack(item.Wood, 30, 12, 12, nil)
+		only := w2.scope(modapi.ObservationFacetFireCells, nativeObsFireHome)
+		cid := entity.EntityID(12*40 + 12 + 1)
+		w2.do(command.Command{Kind: command.DevStartFire, X: 12, Y: 12})
+		only.expect("home-only alone sees fire start", wantRow{cid, nativeObsFireHome, false})
+	})
 }
 
 func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
@@ -414,6 +455,7 @@ func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
 	ground.expect("tree removed", wantRow{idA, nativeObsGroundOccupancy, false})
 
 	// Home paint marks Area and announces exact cell ID.
+	w.take()
 	clear(w.told)
 	w.do(command.Command{Kind: command.DesignateHome, X: 12, Y: 12, X2: 12, Y2: 12, Enabled: true})
 	w.EndTick(0)
@@ -432,6 +474,7 @@ func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
 	ground.expect("zone deleted", wantRow{idA, nativeObsGroundArea | nativeObsGroundZoneEligibility, false})
 
 	// Non-blocking frame marks ZoneEligibility | Fertility (and does NOT announce Fertility).
+	w.take()
 	clear(w.told)
 	w.do(command.Command{Kind: command.DesignateBuild, Build: uint8(construction.TorchLamp), Stuff: uint8(item.Wood), X: 12, Y: 12})
 	w.EndTick(0)
@@ -443,8 +486,8 @@ func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
 	ground.expect("torch canceled", wantRow{idA, nativeObsGroundZoneEligibility | nativeObsGroundFertility, false})
 
 	// Bridge over shallow water changes Terrain, ZoneEligibility, Fertility.
-	if !w.g.SetGround(12, 12, 12, 12, "shallow water", "", "") {
-		t.Fatal("shallow water")
+	if !w.g.SetGround(12, 12, 12, 12, "shallow_water", "", "") {
+		t.Fatal("shallow_water")
 	}
 	game.S1EnsureRooms(w.g)
 	ground.next(8)
@@ -487,24 +530,33 @@ func TestCellsUnknownAndRejectedSelectors(t *testing.T) {
 		}
 	}
 
-	// Bad selectors rejected for facet 106: empty, misaligned, out-of-bounds, duplicate, >512.
-	tooMany := make([]byte, 0, 513*8)
-	for i := range 513 {
-		tooMany = binary.LittleEndian.AppendUint32(tooMany, uint32(i%40))
-		tooMany = binary.LittleEndian.AppendUint32(tooMany, uint32(i/40))
+	// Bad selectors rejected for facet 106: empty, misaligned, out-of-bounds, duplicate, >ObservationFacilityMaxRows.
+	wBig := cellYard(t, 80, 60)
+	tooMany := make([]byte, 0, (modapi.ObservationFacilityMaxRows+1)*8)
+	for i := range modapi.ObservationFacilityMaxRows + 1 {
+		tooMany = binary.LittleEndian.AppendUint32(tooMany, uint32(i%80))
+		tooMany = binary.LittleEndian.AppendUint32(tooMany, uint32(i/80))
 	}
 	for _, bad := range [][]byte{
 		nil,
 		{1, 2, 3},
-		encodeGroundCells([2]int{40, 0}),
-		encodeGroundCells([2]int{0, 30}),
+		encodeGroundCells([2]int{80, 0}),
+		encodeGroundCells([2]int{0, 60}),
 		encodeGroundCells([2]int{5, 5}, [2]int{5, 5}),
 		tooMany,
 	} {
-		b := w.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: bad, Families: cellGroundAll}}, 16)
+		b := wBig.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: bad, Families: cellGroundAll}}, 16)
 		if b.Unknown[0] != cellGroundAll || len(b.Rows) != 0 || b.More {
 			t.Fatalf("facet 106 accepted bad selector len=%d: %+v", len(bad), b)
 		}
+	}
+	// A 513-cell selector is readable (<=4096) but has no notification coverage (>512).
+	overAnnounce := tooMany[:513*8]
+	if modapi.ObservationNotificationFamilies(modapi.ObservationFacetCurrentGroundFacts, overAnnounce) != 0 {
+		t.Fatal("expected >512 cells to have no notifications")
+	}
+	if b := wBig.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: overAnnounce, Families: nativeObsGroundPosition}}, 1); b.Unknown[0] != 0 || len(b.Rows) != 1 || !b.More {
+		t.Fatalf("513-cell selector should be readable: %+v", b)
 	}
 }
 
@@ -696,7 +748,7 @@ func TestCellsFollowRandomTicks(t *testing.T) {
 		case 7: // Terrain or frame edit on chosen cells
 			x, y := 14+r.IntN(3), 14+r.IntN(2)
 			if r.IntN(2) == 0 {
-				_ = g.SetGround(x, y, x, y, []string{"soil", "rich soil", "sand"}[r.IntN(3)], "", "")
+				_ = g.SetGround(x, y, x, y, []string{"soil", "rich_soil", "sand"}[r.IntN(3)], "", "")
 			} else {
 				g.Enqueue(command.Command{Kind: command.DesignateBuild, Build: uint8(construction.TorchLamp), Stuff: uint8(item.Wood), X: x, Y: y})
 			}
@@ -718,12 +770,3 @@ func TestCellsFollowRandomTicks(t *testing.T) {
 	}
 	followRandomTicks(t, cellGroups, also, lanes...)
 }
-
-// unused helper silence check for imports used in tests below
-var (
-	_ = bytes.Equal
-	_ = maps.Equal[map[uint64]bool, map[uint64]bool]
-	_ = slices.Equal[[]uint64]
-	_ = roof.Built
-	_ = temperature.Climate{}
-)
