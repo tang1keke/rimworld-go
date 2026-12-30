@@ -9,9 +9,13 @@ import (
 	"slices"
 
 	"rimworld-go/api/internal/careread"
+	"rimworld-go/api/internal/coreview"
+	"rimworld-go/api/internal/rosterread"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/pawn/body"
 	"rimworld-go/internal/domain/pawn/health"
+	"rimworld-go/internal/domain/pawn/skill"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -37,6 +41,115 @@ func BehaviorPatientMeal(g *game.Game, feeder, patient entity.EntityID) behavior
 		_, _, out.PatientAccessible = game.S1BesideSpot(g, feeder, p.X, p.Y)
 	}
 	return out
+}
+
+// BehaviorPawnClinical reads selected rows from the same native owners as
+// PF100, without projecting full Pawn rows, diet maps, jobs' paths,
+// unrelated work/skill columns, or unrelated per-pawn detail.
+func BehaviorPawnClinical(g *game.Game, ids []uint64) (out []behavior.PawnClinicalRow, ok bool) {
+	if g == nil || game.S1CurrentMap(g) == nil {
+		return nil, false
+	}
+	read := func() {
+		out = make([]behavior.PawnClinicalRow, 0, len(ids))
+		for _, id := range ids {
+			row, found := behaviorPawnClinicalRow(g, entity.EntityID(id), clinicalPawnAll)
+			if !found {
+				out = nil
+				return
+			}
+			out = append(out, row)
+		}
+		ok = true
+	}
+	if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	return
+}
+
+func behaviorPawnClinicalRow(g *game.Game, id entity.EntityID, mask modapi.FamilyMask) (behavior.PawnClinicalRow, bool) {
+	if id == 0 || !game.S1IsPawn(g, id) {
+		return behavior.PawnClinicalRow{}, false
+	}
+	pos, present := game.S1MapPositions(game.S1CurrentMap(g)).Get(id)
+	vital, aliveKnown := game.S1Vital(g).Get(id)
+	if !present || !aliveKnown || !behaviorPublicPawn(g, id, pos.X, pos.Y) {
+		return behavior.PawnClinicalRow{}, false
+	}
+	identity := behavior.PawnClinicalIdentity{
+		ID: uint64(id), X: pos.X, Y: pos.Y, Alive: vital.Status != health.Dead,
+		Colonist: game.S1Colonist(g, id), Drafted: game.S1Drafted(g, id), Prisoner: game.S1Prison(g).Is(id),
+	}
+	f := behavior.PawnClinicalFacts{
+		ID: identity.ID, Map: uint64(game.S1MapId(game.S1CurrentMap(g))), Tick: uint64(game.S1Clock(g).Now()),
+		X: identity.X, Y: identity.Y, Alive: identity.Alive, Colonist: identity.Colonist, Drafted: identity.Drafted,
+		Visitor: game.S1Visitor(g, id), HomeVisibleKnown: true, HomeVisible: visibleHomeResident(g, id),
+	}
+	if mask&clinicalActivity != 0 {
+		f.Asleep, f.Breaking = game.S1Asleep(g, id), game.S1Breaking(g, id)
+		if state, exists := game.S1Breaks(g)[id]; exists {
+			f.Break = game.S1BreakStateKind(&state).String()
+		}
+	}
+	if mask&clinicalOrders != 0 {
+		f.OrderDue, f.QueuedOrderCount = game.S1OrderDue(g, id), len(game.S1OrderQueue(g)[id])
+	}
+	if mask&clinicalJob != 0 {
+		current, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		f.Job = behavior.PawnClinicalJob{
+			Kind: current.Kind.String(), State: current.State.String(), Source: behaviorJobSource(g, id, current),
+			Active: current.Active(), Forced: current.Forced, Idle: current.Kind.IsIdle(), Target: uint64(current.Target), Destination: uint64(current.Dest),
+			TargetX: current.TX, TargetY: current.TY, DestinationX: current.DestX, DestinationY: current.DestY,
+		}
+	}
+	if mask&clinicalSchedule != 0 {
+		f.ScheduleCurrent = game.S1ScheduleOf(g, id).At(g.Date().Hour).String()
+	}
+	if mask&clinicalNeeds != 0 {
+		need, _ := game.S1Need(g).Get(id)
+		f.Needs = behaviorPawnNeedsFacts(g, id, need)
+		level, smoothed := game.S1SmoothedMood(g, id)
+		if !smoothed {
+			level = game.S1ThoughtLevel(g, id)
+		}
+		f.Needs.Mood = level
+	}
+	if mask&clinicalPawnHealthMask != 0 {
+		f.Health = behaviorPawnHealthFactsForFamilies(g, id, vital, mask)
+	}
+	if mask&clinicalCare != 0 {
+		current, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		f.Care = behaviorPawnCareFacts(g, id, current)
+	}
+
+	if mask&clinicalReservations != 0 && game.S1MapReserve(game.S1CurrentMap(g)) != nil {
+		f.ReservationCountKnown = true
+		f.ReservationCount = len(coreview.TableExportOwner(game.S1MapReserve(game.S1CurrentMap(g)), id))
+
+	}
+	if mask&clinicalWork != 0 {
+		configured, _ := game.S1Labor(g).Get(id)
+		priorities, incapable := game.S1PrioOf(g, id), game.S1IncapableWork(g, id)
+		for order, kind := range work.Order {
+			switch kind {
+			case work.Doctor:
+				f.DoctorWork = rosterread.WorkFact(kind, order, priorities, configured, incapable)
+				f.DoctorWorkKnown = true
+			case work.Haul:
+				f.HaulWork = rosterread.WorkFact(kind, order, priorities, configured, incapable)
+				f.HaulWorkKnown = true
+			}
+		}
+	}
+	if mask&clinicalSkill != 0 {
+		sk := game.S1SkillOf(g, id, skill.Medicine)
+		f.MedicineSkill = behavior.PawnSkillFact{Skill: skill.Medicine.Key(), Level: int(sk.Level), Passion: int(sk.Passion)}
+		f.MedicineSkillKnown = true
+	}
+	return behavior.PawnClinicalRow{Pawn: identity, FactsPresent: true, Facts: f}, true
 }
 
 func medicalPatientOperations(g *game.Game, id entity.EntityID, surgeries func(entity.EntityID) []behavior.Surgery) []behavior.MedicalOperation {
@@ -202,6 +315,179 @@ func observationClinicalPairFields(g *game.Game, m *game.S1MapState, facet modap
 		}
 	default:
 		return nil, false
+	}
+	return fields, true
+}
+
+// Exact selected field projection from the existing Native owners.
+// No behavior result is stored across ticks, and there is no JSON diff.
+func observationClinicalFieldsMedicalFacts(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	mask = observationClinicalRowMask(g, m, facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	eid := entity.EntityID(id)
+	fields := make(map[string]any)
+	{
+		switch {
+		case mask&clinicalDietPolicies != 0:
+			fields["Diets"] = BehaviorDiets(g)
+		case mask&clinicalMedicineMask != 0:
+			st, _ := game.S1MapStacks(m).Get(eid)
+			if mask&clinicalMedicineIdentity != 0 {
+				stuff := ""
+				if material := st.StuffOfStack(); material != 0 {
+					stuff = material.String()
+				}
+				fields["Medicines.ID"], fields["Medicines.Kind"], fields["Medicines.Stuff"] = id, game.S1SkillStateContent(game.S1Sk(g)).Items.Name(st.Kind), stuff
+			}
+			if mask&clinicalMedicinePosition != 0 {
+				fields["Medicines.X"], fields["Medicines.Y"], fields["Medicines.Carrier"], fields["Medicines.Fogged"] = st.X, st.Y, uint64(st.Carrier), game.S1Fogged(g, st.X, st.Y)
+			}
+			if mask&clinicalMedicineQuantity != 0 {
+				free := nativeStackFree(m, eid, st)
+				fields["Medicines.Quantity"], fields["Medicines.Free"], fields["Medicines.Reserved"] = st.Qty, free, st.Qty-free
+			}
+			if mask&clinicalMedicineDesignation != 0 {
+				fields["Medicines.Forbidden"], fields["Medicines.Unclaimed"], fields["Medicines.HaulMarked"] = st.Forbidden, st.Unclaimed, st.HaulMarked
+			}
+			if mask&clinicalMedicineDecay != 0 {
+				fields["Medicines.Rotten"] = st.Rotten()
+			}
+			if mask&clinicalMedicineStorage != 0 {
+				storage, ok := observationFacilityStockStorageFields(g, m, id)
+				if !ok {
+					return nil, false
+				}
+				for key, value := range storage {
+					fields["Medicines."+key] = value
+				}
+			}
+		case mask&clinicalBedMask != 0:
+			b, _ := game.S1MapBldgs(m).Get(eid)
+			if mask&clinicalBedIdentity != 0 {
+				fields["Beds.ID"], fields["Beds.X"], fields["Beds.Y"] = id, b.X, b.Y
+			}
+			if mask&clinicalBedCare != 0 {
+				fields["Beds.Monitor"], fields["Beds.Medical"], fields["Beds.Sleepers"], fields["Beds.Eligible"] = uint64(game.S1BedMonitor(g, eid)), b.Medical, b.Kind.Sleepers(), true
+			}
+			if mask&clinicalBedOwnership != 0 {
+				fields["Beds.Forbidden"], fields["Beds.Ancient"], fields["Beds.Hostile"], fields["Beds.Ruin"] = b.Forbidden, b.Ancient, b.Hostile, b.Ruin
+				fields["Beds.Deconstruct"], fields["Beds.Prisoners"], fields["Beds.Claimed"] = b.Deconstruct, b.ForPrisoners, b.Claimant != 0 || b.Claimant2 != 0
+			}
+		case mask&clinicalPatientMask != 0:
+			if mask&clinicalPatientIdentity != 0 {
+				fields["Patients.ID"] = id
+			}
+			if mask&clinicalPatientDiet != 0 {
+				_, assigned := coreview.BookAssigned(game.S1SkillStateDiet(game.S1Sk(g)), eid)
+				fields["Patients.FoodPolicy"], fields["Patients.FoodAssigned"] = game.S1SkillStateDiet(game.S1Sk(g)).Of(eid, false).ID, assigned
+			}
+			if mask&clinicalPatientCare != 0 {
+				fields["Patients.NeedsTending"], fields["Patients.NeedsBedRest"], fields["Patients.Helpless"], fields["Patients.MonitorActive"] = game.S1NeedsTending(g, eid), game.S1Care(g).Rest.NeedsBedRest(eid), game.S1Care(g).Feed.Helpless(eid), game.S1MonitorBy(g, eid)
+			}
+			if mask&clinicalPatientOperations != 0 {
+				fields["Patients.Operations"] = medicalPatientOperations(g, eid, func(a0 entity.EntityID) []behavior.Surgery { return clinicSurgeries(g, a0) })
+			}
+		}
+	}
+	return fields, true
+}
+
+// Exact selected field projection from the existing Native owners.
+// No behavior result is stored across ticks, and there is no JSON diff.
+func observationClinicalFieldsPawnClinical(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	mask = observationClinicalRowMask(g, m, facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	eid := entity.EntityID(id)
+	fields := make(map[string]any)
+	{
+		var row behavior.PawnClinicalRow
+		var ok bool
+		read := func() { row, ok = behaviorPawnClinicalRow(g, eid, mask) }
+		if mask&(clinicalNeeds|clinicalTemperature|clinicalCare) != 0 && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
+			game.S1ReadRooms(g, read)
+		} else {
+			read()
+		}
+		if !ok {
+			return nil, false
+		}
+		p, f, h := row.Pawn, row.Facts, row.Facts.Health
+		if mask&clinicalIdentity != 0 {
+			fields["Pawn.ID"], fields["Facts.ID"], fields["Facts.Map"] = p.ID, f.ID, f.Map
+		}
+		if mask&clinicalPosition != 0 {
+			fields["Pawn.X"], fields["Pawn.Y"], fields["Facts.X"], fields["Facts.Y"] = p.X, p.Y, f.X, f.Y
+		}
+		if mask&clinicalMembership != 0 {
+			fields["Pawn.Alive"], fields["Pawn.Colonist"], fields["Pawn.Prisoner"] = p.Alive, p.Colonist, p.Prisoner
+			fields["Facts.Alive"], fields["Facts.Colonist"], fields["Facts.Visitor"] = f.Alive, f.Colonist, f.Visitor
+			fields["Facts.HomeVisibleKnown"], fields["Facts.HomeVisible"] = f.HomeVisibleKnown, f.HomeVisible
+		}
+		if mask&clinicalDraft != 0 {
+			fields["Pawn.Drafted"], fields["Facts.Drafted"] = p.Drafted, f.Drafted
+		}
+		if mask&clinicalActivity != 0 {
+			fields["Facts.Asleep"], fields["Facts.Breaking"], fields["Facts.Break"] = f.Asleep, f.Breaking, f.Break
+		}
+		if mask&clinicalOrders != 0 {
+			fields["Facts.OrderDue"], fields["Facts.QueuedOrderCount"] = f.OrderDue, f.QueuedOrderCount
+		}
+		if mask&clinicalNeeds != 0 {
+			fields["Facts.Needs"] = f.Needs
+		}
+		if mask&clinicalHealth != 0 {
+			fields["Facts.Health.Status"], fields["Facts.Health.Cause"], fields["Facts.Health.HitPoints"], fields["Facts.Health.Injury"] = h.Status, h.Cause, h.HitPoints, h.Injury
+			fields["Facts.Health.HasBody"], fields["Facts.Health.Standing"], fields["Facts.Health.Wounded"] = h.HasBody, h.Standing, h.Wounded
+		}
+		if mask&clinicalCapacity != 0 {
+			fields["Facts.Health.ConsciousnessPermille"], fields["Facts.Health.MovingPermille"], fields["Facts.Health.ManipulationPermille"] = h.ConsciousnessPermille, h.MovingPermille, h.ManipulationPermille
+			fields["Facts.Health.PainPermille"], fields["Facts.Health.MalnutritionPermille"] = h.PainPermille, h.MalnutritionPermille
+		}
+		if mask&clinicalBleeding != 0 {
+			fields["Facts.Health.Bleeding"], fields["Facts.Health.BleedPerDayPermille"], fields["Facts.Health.BleedDeathHours"] = h.Bleeding, h.BleedPerDayPermille, h.BleedDeathHours
+			fields["Facts.Health.InfectionPercent"], fields["Facts.Health.InfectionLosing"], fields["Facts.Health.UntendedHours"] = h.InfectionPercent, h.InfectionLosing, h.UntendedHours
+		}
+		if mask&clinicalTemperature != 0 {
+			fields["Facts.Health.Hypothermia"], fields["Facts.Health.Heatstroke"], fields["Facts.Health.AirTemperature"] = h.Hypothermia, h.Heatstroke, h.AirTemperature
+			fields["Facts.Health.ComfortMin"], fields["Facts.Health.ComfortMax"] = h.ComfortMin, h.ComfortMax
+		}
+		if mask&clinicalBodyParts != 0 {
+			fields["Facts.Health.Missing"], fields["Facts.Health.MissingUncovered"], fields["Facts.Health.Replaceable"], fields["Facts.Health.ReplaceableKnown"] = h.Missing, h.MissingUncovered, h.Replaceable, h.ReplaceableKnown
+		}
+		if mask&clinicalCare != 0 {
+			fields["Facts.Care"] = f.Care
+		}
+		if mask&clinicalJob != 0 {
+			fields["Facts.Job"] = f.Job
+		}
+		if mask&clinicalWork != 0 {
+			fields["Facts.DoctorWork"], fields["Facts.DoctorWorkKnown"], fields["Facts.HaulWork"], fields["Facts.HaulWorkKnown"] = f.DoctorWork, f.DoctorWorkKnown, f.HaulWork, f.HaulWorkKnown
+		}
+		if mask&clinicalReservations != 0 {
+			fields["Facts.ReservationCount"], fields["Facts.ReservationCountKnown"] = f.ReservationCount, f.ReservationCountKnown
+		}
+		if mask&clinicalSkill != 0 {
+			fields["Facts.MedicineSkill"], fields["Facts.MedicineSkillKnown"] = f.MedicineSkill, f.MedicineSkillKnown
+		}
+		if mask&clinicalSchedule != 0 {
+			fields["Facts.ScheduleCurrent"] = f.ScheduleCurrent
+		}
+		if mask&clinicalClock != 0 {
+			fields["Facts.Tick"] = f.Tick
+		}
+		if mask&clinicalPresence != 0 {
+			fields["FactsPresent"] = row.FactsPresent
+		}
 	}
 	return fields, true
 }

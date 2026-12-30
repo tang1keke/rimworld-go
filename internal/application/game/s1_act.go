@@ -224,6 +224,9 @@ func s1Order(g *Game, id entity.EntityID, c command.Command) string {
 	case c.Kind == command.MovePawn && !g.reachable(id, c.X, c.Y):
 		why = ReasonUnreachable
 	case c.Kind == command.Prioritize && c.Order.TargetsPawn():
+		if s1Command(g, c) {
+			return ""
+		}
 		delete(g.orderQueue, id)
 		why = g.care.Force(id, c.Order, entity.EntityID(c.Target))
 		g.followPlainOrder(id, c)

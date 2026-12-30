@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"rimworld-go/api/internal/coreview"
 	"rimworld-go/api/internal/herdread"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/combat"
@@ -217,6 +218,43 @@ var nativeObsEcologyLivestockTask = nativeObservationFamily(nativeObsEcologyAnim
 var nativeObsEcologyLivestockWork = nativeObservationFamily(nativeObsEcologyAnimalFacet, "Animals.RopeHandler")
 
 var nativeObsEcologyHuntAnimal = nativeObservationFamily(nativeObsEcologyAnimalFacet, "HuntAnimal")
+
+func observationLivestockFields(m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	e := entity.EntityID(id)
+	if !observationAnimalListed(m, e) {
+		return nil, false
+	}
+	s := coreview.RegistryObservationState(game.S1MapAnimals(m), e)
+	_, positioned := game.S1MapPositions(m).Get(e)
+	if !observationLivestockPresent(s, positioned) {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsLivestockIdentity != 0 {
+		fields["Animals.ID"] = id
+		fields["Animals.Species"] = s.Species.String()
+		fields["Animals.Pet"] = animal.RosterOf(s.Species).Behaviour == animal.Pet
+	}
+	if mask&nativeObsLivestockDesignation != 0 {
+		fields["Animals.Designated"] = s.Designated
+	}
+
+	if mask&nativeObsLivestockPresence != 0 {
+		fields["Animals.Leaving"], fields["Animals.Downed"], fields["Animals.Pregnant"] = s.Leaving, s.Downed, s.Pregnant
+	}
+	if mask&nativeObsLivestockOwnership != 0 {
+		fields["Animals.ManagedTame"], fields["Animals.ManagedMark"] = s.Tame, s.TameMark
+	}
+	if mask&nativeObsLivestockManagedMembership != 0 && observationLivestockManaged(s, positioned) {
+		fields["ManagedAnimals.ID"], fields["ManagedAnimals.Species"] = id, s.Species.String()
+		fields["ManagedAnimals.Tame"], fields["ManagedAnimals.Marked"] = s.Tame, s.TameMark
+	}
+	if mask&nativeObsLivestockNeeds != 0 {
+		fields["Animals.Diet"] = animal.EcologyOf(s.Species).Diet.String()
+		fields["Animals.Food"] = s.Food
+	}
+	return fields, true
+}
 
 func nativeLivestockCaps(g *game.Game) (out []behavior.AnimalCap) {
 	game.S1HerdOf(g).Auto.Each(func(species string, c herd.Caps) {

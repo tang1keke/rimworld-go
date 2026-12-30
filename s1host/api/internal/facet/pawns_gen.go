@@ -25,6 +25,7 @@ import (
 	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/pawn/mood"
 	"rimworld-go/internal/domain/pawn/needs"
+	"rimworld-go/internal/domain/pawn/recreation"
 	"rimworld-go/internal/domain/pawn/social"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
@@ -42,6 +43,33 @@ func behaviorGearStackFact(g *game.Game, s behavior.NativeStack, groundFirst boo
 	return behavior.GearStack{NativeStack: s, Category: cat, GroundFirst: groundFirst, CanEquip: candidate && groundFirst && s.Free > 0 && !s.Forbidden && !s.Rotten}, true
 }
 
+// BehaviorFoodEaters reports precisely the native FoodReserve.Eaters
+// denominator, including off-map or unresolved people still in need.All.
+// It is a fact projection, not a policy decision or a modified denominator.
+func BehaviorFoodEaters(g *game.Game) ([]behavior.FoodEaterFact, bool) {
+	if g == nil || game.S1CurrentMap(g) == nil || game.S1Need(g) == nil {
+		return nil, false
+	}
+	out := []behavior.FoodEaterFact{}
+	game.S1Need(g).All(func(id entity.EntityID, nd needs.Pair) {
+		if f, eligible := gameNativeFoodEaterInput(g, id, nd); eligible {
+			out = append(out, f.fact(id))
+		}
+	})
+	// Store.All is in insertion order; use stable IDs for independent saves,
+	// paging, and comparisons of restored state.
+	slices.SortFunc(out, func(a, b behavior.FoodEaterFact) int {
+		if a.ID < b.ID {
+			return -1
+		}
+		if a.ID > b.ID {
+			return 1
+		}
+		return 0
+	})
+	return out, true
+}
+
 // Native eligibility and location inputs, shared by the full read and the
 // existing sampled row journal. No serialized or historical row cache.
 type nativeFoodEaterInput struct {
@@ -52,12 +80,43 @@ type nativeFoodEaterInput struct {
 	personWhere                                            game.S1Where
 }
 
+func gameNativeFoodEaterInput(g *game.Game, id entity.EntityID, nd needs.Pair) (nativeFoodEaterInput, bool) {
+	f, eligible := nativeFoodEaterIdentity(g, id)
+	if !eligible {
+		return nativeFoodEaterInput{}, false
+	}
+	f.hunger = nd.Hunger
+	fillNativeFoodEaterPresence(g, id, &f)
+	return f, true
+}
+
 func nativeFoodEaterIdentity(g *game.Game, id entity.EntityID) (nativeFoodEaterInput, bool) {
 	animal, eligible := (*game.S1NewDietEatersG(g)).Eater(id)
 	if !eligible || animal {
 		return nativeFoodEaterInput{}, false
 	}
 	return nativeFoodEaterInput{colonist: game.S1Colonist(g, id) && !game.S1Visitor(g, id), prisoner: game.S1Prison(g).Is(id)}, true
+}
+
+func fillNativeFoodEaterPresence(g *game.Game, id entity.EntityID, f *nativeFoodEaterInput) {
+	for _, m := range game.S1Maps(g) {
+		if _, present := game.S1MapPositions(m).Get(id); present {
+			f.mapPresent, f.mapID = true, uint32(game.S1MapId(m))
+			break
+		}
+	}
+	if game.S1WorldSt(g) != nil {
+		if i, found := slices.BinarySearchFunc(game.S1WorldStateStashed(game.S1WorldSt(g)), id, game.S1StashCmp); found {
+			s := game.S1WorldStateStashed(game.S1WorldSt(g))[i]
+			f.stashed, f.stashMap, f.holder = true, s.Map, s.Holder
+		}
+	}
+	if p := game.S1PersonOf(g, id); p != nil {
+		f.personPresent, f.personWhere = true, p.Where
+		if w, legacy := p.Where, false; legacy {
+			f.personWhere = w
+		}
+	}
 }
 
 func (f nativeFoodEaterInput) fact(id entity.EntityID) behavior.FoodEaterFact {
@@ -225,6 +284,36 @@ func (c *PawnFactsReadContext) opinion(a, b entity.EntityID) int32 {
 	return got
 }
 
+func behaviorPawnJobFacts(g *game.Game, id entity.EntityID, j job.Record) behavior.PawnJobFacts {
+	var source string
+	billRecipe, haulKind, hasBill := "", "", false
+	switch j.Kind {
+	case job.Bill, job.HaulIngredients, job.PackIngredients:
+		if bills := game.S1Craft(g).Bills.Of(j.Dest); j.BillIndex >= 0 && j.BillIndex < len(bills) {
+			billRecipe = game.S1Craft(g).Bills.Book().DefOf(bills[j.BillIndex].Recipe).Name
+			hasBill = true
+		}
+	}
+	var claims rosterread.JobClaims
+	source = behaviorJobSource(g, id, j)
+	if j.Kind.Hauls() || j.Kind == job.HaulIngredients || j.Kind == job.PackIngredients {
+		if st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(j.Target); ok {
+			haulKind = st.Kind.String()
+		}
+	}
+	claims = rosterread.JobClaims{
+		Target:          behaviorPawnEntityReservation(g, id, j.Target),
+		Destination:     behaviorPawnEntityReservation(g, id, j.Dest),
+		TargetTile:      behaviorPawnTileReservation(g, j.TX, j.TY),
+		DestinationTile: behaviorPawnTileReservation(g, j.DestX, j.DestY),
+	}
+	if j.HasSpare {
+		claims.SpareTile = behaviorPawnTileReservation(g, j.SpareX, j.SpareY)
+	}
+
+	return rosterread.JobFacts(j, source, billRecipe, haulKind, hasBill, claims)
+}
+
 func behaviorPawnPackFacts(g *game.Game, id entity.EntityID) behavior.PawnPackFacts {
 	return behaviorPawnPackFactsAt(g, id, game.S1Capacity(g, id, body.Manipulation))
 }
@@ -277,6 +366,17 @@ func behaviorPawnTileReservation(g *game.Game, x, y int) behavior.PawnTileReserv
 
 func behaviorPawnHealthFacts(g *game.Game, id entity.EntityID, vital health.Record) behavior.PawnHealthFacts {
 	return behaviorPawnHealthFactsForFamilies(g, id, vital, clinicalPawnHealthMask)
+}
+
+// The roster read model owns tie ordering and dialogue bands; the host
+// reads only the current native relationships and their social journal.
+func behaviorPawnSocialFacts(g *game.Game, id entity.EntityID, ctx *PawnFactsReadContext) behavior.PawnSocialFacts {
+	if ctx != nil {
+		ctx.pin(id)
+		host := pawnFactsSocialRead{rosterSocial{g}, ctx}
+		return rosterread.SocialFactsFrom(rosterSocial{g}, id, rosterread.OpinionRows(host, id))
+	}
+	return rosterread.SocialFacts(rosterSocial{g}, id)
 }
 
 // The original SocialFacts rules keep their order and kin labels. Only
@@ -480,6 +580,18 @@ func eachBehaviorRecreationJob(g *game.Game, ids []uint64, visit func(behavior.R
 	return ok
 }
 
+// BehaviorClinic reads pawn id's clinical state on the viewed map into m's
+// clinical fields; the other PawnMedical fields come from the pawn's view.
+// Surgery admission and the reachable-meal count are worked out only for a
+// pawn that is ill, injured, on bed rest or has a procedure queued.
+func BehaviorClinic(g *game.Game, id uint64, m *behavior.PawnMedical) {
+	behaviorClinic(g, id, m, func(a0 entity.EntityID) int { return clinicMeals(g, a0) })
+}
+
+func behaviorClinic(g *game.Game, id uint64, m *behavior.PawnMedical, countMeals func(entity.EntityID) int) {
+	behaviorClinicRead(g, id, m, countMeals, func(a0 entity.EntityID) []behavior.Surgery { return clinicSurgeries(g, a0) })
+}
+
 func behaviorClinicRead(g *game.Game, id uint64, m *behavior.PawnMedical, countMeals func(entity.EntityID) int, surgeries func(entity.EntityID) []behavior.Surgery) {
 	e := entity.EntityID(id)
 	v, ok := game.S1Vital(g).Get(e)
@@ -570,6 +682,56 @@ var nativeObsOperationalBreak = nativeObservationFamily(nativeObsOperationalFace
 var nativeObsOperationalSpeech = nativeObservationFamily(nativeObsOperationalFacet, "Operational.CanTalk")
 
 var nativeObsOperationalActivityMask = nativeObsOperationalActivity | nativeObsOperationalBreak | nativeObsOperationalSpeech
+
+func nativeObservationRosterFullRowMask(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, requested modapi.FamilyMask) modapi.FamilyMask {
+	if facet == nativeObsSurvivalFacet {
+		if observationSurvivalPresent(g, m, entity.EntityID(id)) {
+			return requested & nativeObsSurvivalFullMask
+		}
+		return 0
+	}
+	if m == nil || game.S1MapGrid(m) == nil || id == 0 {
+		return 0
+	}
+	mask := nativeObservationRosterRowMask(facet, id, requested)
+	if mask == 0 {
+		return 0
+	}
+	e := entity.EntityID(id)
+	switch facet {
+	case nativeObsOperationalFacet, nativeObsRecreationFacet:
+		if observationPawnSource(g, m, e).visible(m) {
+			return mask
+		}
+	case nativeObsGearFacet:
+		if mask&nativeObsGearPawnProjectionMask != 0 && observationGearPawnPresent(g, m, e) {
+			return mask & nativeObsGearPawnProjectionMask
+		}
+		if mask&nativeObsGearStackProjectionMask != 0 {
+			if _, ok := observationGearStackPresent(g, m, e); ok {
+				return mask & nativeObsGearStackProjectionMask
+			}
+		}
+	case modapi.ObservationFacetLivestock:
+		if id == nativeObservationRosterAuxID {
+			return mask
+		}
+		_, positioned := game.S1MapPositions(m).Get(e)
+		state := coreview.RegistryObservationState(game.S1MapAnimals(m), e)
+		if observationAnimalListed(m, e) && observationLivestockPresent(state, positioned) {
+			if !observationLivestockManaged(state, positioned) {
+				mask &^= nativeObsLivestockManagedMembership
+			}
+			return mask
+		}
+	case nativeObsEcologyAnimalFacet:
+		if observationEcologyAnimalVisible(m, e, game.S1MapAnimals(m).Has(e)) {
+			return mask
+		}
+	}
+	return 0
+
+}
 
 var nativeObsOperationalBiography = nativeObservationFamily(nativeObsOperationalFacet, "Operational.BioKnown")
 
@@ -832,6 +994,157 @@ func observationPhysicalNeedFields(g *game.Game, id entity.EntityID, s nativeObs
 	fields[prefix+"Needs.Tired"], fields[prefix+"Needs.Exhausted"], fields[prefix+"Needs.Starving"] = f.Tired, f.Exhausted, f.Starving
 }
 
+func observationOperationalWorkNeedFields(g *game.Game, m *game.S1MapState, id entity.EntityID, s nativeObservationPawnSource, mask modapi.FamilyMask, ctx *nativeObservationRosterReadContext, fields map[string]any) {
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	present := s.factsPresent()
+	if mask&nativeObsOperationalJobMask != 0 {
+		observationOperationalJobFields(g, id, s, present, mask, fields)
+	}
+	if mask&nativeObsOperationalWork != 0 {
+		facts := behaviorPawnWorkFacts(g, id)
+		var operational []behavior.PawnWorkFact
+		if present {
+			operational = facts
+		}
+		configured, _ := game.S1Labor(g).Get(id)
+		fields["Pawn.Native.Work"], fields["Operational.Work"] = facts, operational
+		fields["Pawn.CanConstruct"], fields["Pawn.CanMine"], fields["Pawn.CanHaul"], fields["Pawn.CanCraft"] =
+			s.resident && configured.Enabled(work.Construct),
+			s.resident && configured.Enabled(work.Mine),
+			s.resident && configured.Enabled(work.Haul),
+			s.resident && configured.Enabled(work.Cook)
+	}
+	if mask&nativeObsOperationalDoctorReady != 0 {
+		v, _ := game.S1Vital(g).Get(id)
+		doctorReady, idle := false, false
+		if v.Status != health.Dead {
+			doctorReady, idle = doctorReadiness(g, id)
+		}
+		fields["Pawn.DoctorReady"], fields["Pawn.Idle"] = doctorReady, idle
+	}
+	if mask&nativeObsOperationalNeeds != 0 {
+		observationPhysicalNeedFields(g, id, s, "Operational.", fields)
+	}
+	if mask&(nativeObsOperationalNeedsEnvironment|nativeObsOperationalProductionReady) == 0 {
+		return
+	}
+	ctx.readOperationalRooms(g, m, func() {
+		v, _ := game.S1Vital(g).Get(id)
+		if mask&nativeObsOperationalProductionReady != 0 {
+			configured, _ := game.S1Labor(g).Get(id)
+			cook, craft := s.resident && configured.Enabled(work.Cook), s.resident && configured.Enabled(work.Craft)
+			cookReady, craftReady := false, false
+			if v.Status != health.Dead && (cook || craft) {
+				if ctx == nil {
+					ctx = &nativeObservationRosterReadContext{}
+				}
+				if ctx.productionReady == nil {
+					ctx.productionReady = coreview.BillReady(game.S1Craft(g).Shop, func(id, bench entity.EntityID) bool { return workFoodBillPostponedRead(g, id, bench) })
+				}
+				ready := ctx.productionReady
+				if cook {
+					cookReady = ready(id, work.Mask(0).Set(work.Cook, true))
+				}
+				if craft {
+					craftReady = ready(id, work.Mask(0).Set(work.Craft, true))
+				}
+			}
+			fields["Pawn.CookReady"], fields["Pawn.CraftReady"] = cookReady, craftReady
+		}
+
+		if mask&nativeObsOperationalNeedsEnvironment != 0 {
+			n, _ := game.S1Need(g).Get(id)
+			displayed := 0
+			if present || s.resident {
+				var known bool
+				displayed, known = game.S1SmoothedMood(g, id)
+				if !known {
+					displayed = mood.Level(game.S1Thoughts(g, id))
+				}
+			}
+			publicMood, joy := 0, 0
+			if s.resident {
+				publicMood, joy = displayed, game.S1Joy(g)[id]*100/recreation.Full
+			} else if game.S1Prison(g).Is(id) || game.S1MapRaiders(m)[id].Leaving {
+				publicMood, joy = mood.Level(game.S1PrisonerThoughtList(g, id)), game.S1Joy(g)[id]*100/recreation.Full
+			}
+			fields["Pawn.Recreation"], fields["Pawn.Mood"] = joy, publicMood
+			var nfacts behavior.PawnNeedsFacts
+			if present {
+				nfacts = behaviorPawnNeedsFacts(g, id, n)
+				nfacts.Mood = displayed
+			}
+			fields["Operational.Needs.NeedsComfort"] = nfacts.NeedsComfort
+			fields["Operational.Needs.PasteReady"], fields["Operational.Needs.Recreation"], fields["Operational.Needs.Mood"] = nfacts.PasteReady, nfacts.Recreation, nfacts.Mood
+			fields["Operational.Needs.Comfort"], fields["Operational.Needs.Beauty"], fields["Operational.Needs.Outdoors"] = nfacts.Comfort, nfacts.Beauty, nfacts.Outdoors
+		}
+	})
+}
+
+// The job family does not allocate paths or inspect reservation claims.
+// Those are separate K2 families and must be read only when requested.
+func observationOperationalJobFields(g *game.Game, id entity.EntityID, s nativeObservationPawnSource, present bool, mask modapi.FamilyMask, fields map[string]any) {
+	j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+	if mask&nativeObsOperationalJob != 0 {
+		label := j.Line()
+		if s.resident && game.S1Care(g).Rest.On(id) && j.Kind == job.Sleep && j.Active() {
+			label = care.RestingLabel
+		}
+		fields["Pawn.Job"] = label
+		nativeJob, nativeState, active := "", "", false
+		if s.positioned {
+			nativeJob, nativeState, active = j.Kind.String(), j.State.String(), j.Active()
+		}
+		fields["Pawn.Native.Job"], fields["Pawn.Native.JobState"], fields["Pawn.Native.JobActive"] = nativeJob, nativeState, active
+		var f behavior.PawnJobFacts
+		if present {
+			f.Kind, f.State, f.Failure, f.KindID, f.Source = j.Kind.String(), j.State.String(), j.Fail.String(), uint8(j.Kind), behaviorJobSource(g, id, j)
+			f.Active, f.Forced, f.Idle, f.Eating = j.Active(), j.Forced, j.Kind.IsIdle(), j.Kind.Eating()
+		}
+		fields["Operational.Job.Kind"], fields["Operational.Job.State"], fields["Operational.Job.Failure"], fields["Operational.Job.KindID"], fields["Operational.Job.Source"] = f.Kind, f.State, f.Failure, f.KindID, f.Source
+		fields["Operational.Job.Active"], fields["Operational.Job.Forced"], fields["Operational.Job.Idle"], fields["Operational.Job.Eating"] = f.Active, f.Forced, f.Idle, f.Eating
+	}
+	if mask&nativeObsOperationalJobAssignment != 0 {
+		var f behavior.PawnJobFacts
+		if present {
+			f.Target, f.Carry, f.Destination = uint64(j.Target), uint64(j.Carry), uint64(j.Dest)
+			f.TargetX, f.TargetY, f.DestinationX, f.DestinationY, f.BillIndex = j.TX, j.TY, j.DestX, j.DestY, j.BillIndex
+		}
+		fields["Operational.Job.Target"], fields["Operational.Job.Carry"], fields["Operational.Job.Destination"] = f.Target, f.Carry, f.Destination
+		fields["Operational.Job.TargetX"], fields["Operational.Job.TargetY"], fields["Operational.Job.DestinationX"], fields["Operational.Job.DestinationY"] = f.TargetX, f.TargetY, f.DestinationX, f.DestinationY
+		fields["Operational.Job.BillIndex"] = f.BillIndex
+	}
+	if mask&nativeObsOperationalJobProgress != 0 {
+		var f behavior.PawnJobFacts
+		if present {
+			f.WorkLeft, f.Count = j.WorkLeft, j.Count
+		}
+		fields["Operational.Job.WorkLeft"], fields["Operational.Job.Count"] = f.WorkLeft, f.Count
+	}
+	// These values depend on the current external bill/stack owners, not
+	// merely the job record. Only materialize them for an actual request.
+	if mask&nativeObsOperationalJobContext != 0 {
+		var f behavior.PawnJobFacts
+		if present {
+			switch j.Kind {
+			case job.Bill, job.HaulIngredients, job.PackIngredients:
+				if bills := game.S1Craft(g).Bills.Of(j.Dest); j.BillIndex >= 0 && j.BillIndex < len(bills) {
+					f.BillBench = uint64(j.Dest)
+					f.BillRecipe = game.S1Craft(g).Bills.Book().DefOf(bills[j.BillIndex].Recipe).Name
+				}
+			}
+			if j.Kind.Hauls() || j.Kind == job.HaulIngredients || j.Kind == job.PackIngredients {
+				if st, ok := game.S1MapStacks(game.S1CurrentMap(g)).Get(j.Target); ok {
+					f.HaulKind = st.Kind.String()
+				}
+			}
+		}
+		fields["Operational.Job.BillBench"], fields["Operational.Job.BillRecipe"], fields["Operational.Job.HaulKind"] = f.BillBench, f.BillRecipe, f.HaulKind
+	}
+}
+
 var nativeObsOperationalApparel = nativeObservationFamily(nativeObsOperationalFacet, "Pawn.Apparel")
 
 // These are the original PawnView apparel fields and behaviorhost wornOf
@@ -904,6 +1217,52 @@ func observationRosterFieldsReadRecreationJobs(g *game.Game, m *game.S1MapState,
 	}
 
 	return observationRecreationFields(g, m, id, mask)
+
+}
+
+// Borrow only the synchronous internal map context, not the viewed map.
+// The existing eater predicate depends on actual local visitor/raider and
+// animal membership as well as the global needs and vital stores.
+func observationWorkFoodEaterAt(g *game.Game, m *game.S1MapState, id entity.EntityID, mask modapi.FamilyMask) (nativeFoodEaterInput, bool) {
+	nd, ok := game.S1Need(g).Get(id)
+	if !ok {
+		return nativeFoodEaterInput{}, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	f, ok := nativeFoodEaterIdentity(g, id)
+	if !ok {
+		return nativeFoodEaterInput{}, false
+	}
+	if mask&nativeObsFoodEaterHunger != 0 {
+		f.hunger = nd.Hunger
+	}
+	if mask&nativeObsFoodEaterPresence != 0 {
+		fillNativeFoodEaterPresence(g, id, &f)
+	}
+	return f, true
+}
+
+func observationWorkFoodFieldsFoodEaters(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+
+	f, ok := observationWorkFoodEaterAt(g, m, entity.EntityID(id), mask)
+	if !ok {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsFoodEaterIdentity != 0 {
+		fields["ID"], fields["Colonist"], fields["Prisoner"] = id, f.colonist, f.prisoner
+	}
+	if mask&nativeObsFoodEaterHunger != 0 {
+		fields["Hunger"] = f.hunger
+	}
+	if mask&nativeObsFoodEaterPresence != 0 {
+		a := f.fact(entity.EntityID(id))
+		fields["MapPresent"], fields["MapID"], fields["Stashed"], fields["StashMap"], fields["Holder"] = a.MapPresent, a.MapID, a.Stashed, a.StashMap, a.Holder
+		fields["PersonRecordPresent"], fields["PersonWhereKnown"], fields["PersonWhere"] = a.PersonRecordPresent, a.PersonWhereKnown, a.PersonWhere
+	}
+	return fields, true
 
 }
 

@@ -1,0 +1,34 @@
+{
+	"objects": {
+		"agingSalt": {
+			"call": "{@Game.agingSalt}($1, $2)"
+		},
+		"domain/animal/training.NumSkills": {
+			"to": "domain/animal/training.Haul"
+		},
+		"Game.nativeObservationCombatAnimalCandidates": {
+			"call": "{@mapState.animalIDs}($1)"
+		},
+		"application/game/gameview.PenView": {
+			"to": "rimworld-go/pkg/behavior.PenView"
+		},
+		"application/game/configview.PenView": {
+			"to": "rimworld-go/pkg/behavior.PenView"
+		},
+		"application/game/configview.PenSettings": {
+			"to": "rimworld-go/pkg/behavior.PenSettings"
+		},
+		"application/game/configview.PenSpecies": {
+			"to": "rimworld-go/pkg/behavior.NativePenSpecies"
+		},
+		"Game.penViews": {
+			"call": "behaviorPenViews($r)"
+		},
+		"Game.legacyDetachedWhere": {
+			"call": "$2.Where, false"
+		}
+	},
+	"judged": {
+		"Game.snapshot": "core: omits old host-only PawnView fields and adds DamageTaken and NoRecreation; tacticalProbeHost.Pawns only reads ID, X, Y, Hostile, Prisoner and Status, which agree"
+	}
+}
