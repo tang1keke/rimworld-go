@@ -15,6 +15,7 @@ import (
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/geology"
+	"rimworld-go/internal/domain/world/roof"
 	"rimworld-go/internal/domain/world/terrain"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -93,6 +94,7 @@ func newPathsTacticalCellsSource(at observe.Site, log *observe.Log) *pathsTactic
 				now: func() any {
 					return [2]uint64{game.S1MapRoofVer(m), game.S1MapStructVer(m)}
 				},
+				rows: pathsRoofChangedChunks(m),
 			},
 			{
 				families: nativeObsTacticalTerrain,
@@ -119,6 +121,51 @@ func newPathsTacticalCellsSource(at observe.Site, log *observe.Log) *pathsTactic
 		},
 	}
 	return s
+}
+
+// pathsRoofChangedChunks reports tactical chunk IDs whose roof flags changed
+// since the last check (roofx.ver only counts Roofed transitions, not plans or
+// build areas).
+func pathsRoofChangedChunks(m *game.S1MapState) func() []uint64 {
+	var last []roof.Cell
+	return func() []uint64 {
+		cur := game.S1MapRoofs(m)
+		if slices.Equal(last, cur) {
+			return nil
+		}
+		gr := game.S1MapGrid(m)
+		w, h := gr.Width(), gr.Height()
+		cols := (w + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
+		rows := (h + nativeObservationTacticalChunk - 1) / nativeObservationTacticalChunk
+		if len(last) != len(cur) {
+			out := make([]uint64, cols*rows)
+			for i := range out {
+				out[i] = uint64(i + 1)
+			}
+			last = slices.Clone(cur)
+			return out
+		}
+		var out []uint64
+		for cy := range rows {
+			y0, y1 := cy*nativeObservationTacticalChunk, min(h, (cy+1)*nativeObservationTacticalChunk)
+			for cx := range cols {
+				x0, x1 := cx*nativeObservationTacticalChunk, min(w, (cx+1)*nativeObservationTacticalChunk)
+				changed := false
+				for y := y0; y < y1; y++ {
+					row := y * w
+					if !slices.Equal(last[row+x0:row+x1], cur[row+x0:row+x1]) {
+						changed = true
+						break
+					}
+				}
+				if changed {
+					out = append(out, uint64(cy*cols+cx+1))
+				}
+			}
+		}
+		copy(last, cur)
+		return out
+	}
 }
 
 func (s *pathsTacticalCellsSource) Scope(selector []byte, asked modapi.FamilyMask) observe.Scope {
@@ -211,6 +258,7 @@ type pathsMiningSource struct {
 	cells      []pathsMiningCell
 	ids        []uint64
 	marks      map[[2]int]bool
+	lastRoofs  []roof.Cell
 	home       homeSpot
 	hx, hy     int
 	mineDiff   int
@@ -346,7 +394,7 @@ func pathsMiningCellDiff(old, now pathsMiningCell, checkAccess bool) (changed mo
 func (s *pathsMiningSource) Follow(families modapi.FamilyMask) {
 	if families == 0 {
 		s.followed = 0
-		s.cells, s.ids, s.marks, s.picks, s.ores = nil, nil, nil, nil, nil
+		s.cells, s.ids, s.marks, s.lastRoofs, s.picks, s.ores = nil, nil, nil, nil, nil, nil
 		return
 	}
 	g, m := s.at.G, s.at.M
@@ -370,6 +418,7 @@ func (s *pathsMiningSource) Follow(families modapi.FamilyMask) {
 			s.ores = behaviorMiningOreYields(g)
 		}
 		s.marks = maps.Clone(game.S1MapMines(m))
+		s.lastRoofs = slices.Clone(game.S1MapRoofs(m))
 		var bfs *haulread.HomeReachCache
 		if s.followed&nativeResourceMineAccess != 0 {
 			bfs = miningHomeBFS(g)
@@ -445,7 +494,8 @@ func (s *pathsMiningSource) Refresh(modapi.FamilyMask) {
 
 	structMoved := structVer != s.structVer
 	fogMoved := fogVer != s.fogVer
-	roofMoved := roofVer != s.roofVer
+	curRoofs := game.S1MapRoofs(m)
+	roofMoved := roofVer != s.roofVer || !slices.Equal(s.lastRoofs, curRoofs)
 	minesMoved := minesVer != s.minesVer
 	gridMoved := gridVer != s.gridVer
 	reserveMoved := reserveVer != s.reserveVer
@@ -589,6 +639,13 @@ func (s *pathsMiningSource) Refresh(modapi.FamilyMask) {
 	s.structVer = structVer
 	s.fogVer = fogVer
 	s.roofVer = roofVer
+	if roofMoved {
+		if len(s.lastRoofs) == len(curRoofs) {
+			copy(s.lastRoofs, curRoofs)
+		} else {
+			s.lastRoofs = slices.Clone(curRoofs)
+		}
+	}
 	s.minesVer = minesVer
 	s.gridVer = gridVer
 	s.reserveVer = reserveVer
