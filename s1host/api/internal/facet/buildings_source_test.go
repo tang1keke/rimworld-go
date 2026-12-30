@@ -381,15 +381,28 @@ func TestBuildingDetailsPowerSelectorAndLargePages(t *testing.T) {
 		t.Fatalf("all detail rows: %d", len(allDet.rows))
 	}
 
-	// Removing a wall tombstones allDet, not powDet.
+	// Removing a wall tombstones allDet, and neither wakes nor advances powDet.
+	powCursor := powDet.at.To
 	game.S1MapBldgs(w.m).Delete(wallIDs[0])
 	allDet.expect("wall removed", wantRow{wallIDs[0], detailAllMask, true})
 	powDet.expect("wall removal ignored by power selector")
+	if powDet.at.To != powCursor {
+		t.Fatalf("wall removal woke power detail cursor: %d -> %d", powCursor, powDet.at.To)
+	}
 
-	// Removing the lamp tombstones both allDet and powDet.
-	game.S1MapBldgs(w.m).Delete(lamp)
-	allDet.expect("lamp removed from all", wantRow{lamp, detailAllMask, true})
-	powDet.expect("lamp removed from power selector", wantRow{lamp, nativeObsDetailPower, true})
+	// A power building losing its power role in-place sends one tombstone on
+	// powDet without restarting the cursor, while allDet updates in place.
+	b, _ := game.S1MapBldgs(w.m).Get(lamp)
+	b.Kind = construction.Wall
+	game.S1MapBldgs(w.m).Set(lamp, b)
+	powDet.expect("lamp lost power role", wantRow{lamp, nativeObsDetailPower, true})
+	allDet.next(16)
+	allDet.agree("lamp turned into wall")
+
+	// Removing the generator tombstones both allDet and powDet.
+	game.S1MapBldgs(w.m).Delete(gen)
+	allDet.expect("gen removed from all", wantRow{gen, detailAllMask, true})
+	powDet.expect("gen removed from power selector", wantRow{gen, nativeObsDetailPower, true})
 
 	// Wide budgeted page parity between CBOR and typed rows.
 	reads := []modapi.FacetFamilies{

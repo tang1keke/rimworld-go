@@ -733,47 +733,75 @@ func (r *configurationRows) Read(id uint64, families modapi.FamilyMask) (map[str
 // --- Facet 84: BuildingDetails -----------------------------------------------
 
 type buildingDetailsSource struct {
-	compared
 	at       observe.Site
-	powerIDs map[uint64]bool
+	all      compared
+	power    compared
+	powerLog *observe.Log
+}
+
+func visiblePowerBuildingIDs(m *game.S1MapState) []uint64 {
+	raw := game.S1MapBldgIDs(m)
+	bldgs := game.S1MapBldgs(m)
+	var ids []uint64
+	for _, id := range raw {
+		if b := bldgs.Ref(id); b != nil && power.SpecOf(b.Kind).Role != power.None && observationConstructionVisible(m, b.X, b.Y) {
+			ids = append(ids, uint64(id))
+		}
+	}
+	slices.Sort(ids)
+	return ids
 }
 
 func newBuildingDetailsSource(at observe.Site, log *observe.Log) *buildingDetailsSource {
-	s := &buildingDetailsSource{at: at}
+	s := &buildingDetailsSource{at: at, powerLog: log.Selection()}
 	fog := func() uint64 { return game.S1FogStateVer(game.S1MapFog(at.M)) }
-	s.compared = compared{
+	s.all = compared{
 		facet: modapi.ObservationFacetBuildingDetails,
 		log:   log,
 		ids:   func() []uint64 { return visibleBuildingIDs(at.M) },
 		read:  s.readRow,
 		listen: func() []func() {
-			s.powerIDs = make(map[uint64]bool)
-			bldgs := game.S1MapBldgs(at.M)
-			for _, id := range game.S1MapBldgIDs(at.M) {
-				if b := bldgs.Ref(id); b != nil && power.SpecOf(b.Kind).Role != power.None {
-					s.powerIDs[uint64(id)] = true
-				}
-			}
-			stop := at.Buildings.Listen(false, func(id entity.EntityID, _, after *construction.Building) {
-				if after != nil && power.SpecOf(after.Kind).Role != power.None {
-					s.powerIDs[uint64(id)] = true
-				}
+			return []func(){at.Buildings.Listen(false, func(id entity.EntityID, _, after *construction.Building) {
 				if after == nil {
-					s.gone(uint64(id))
+					s.all.gone(uint64(id))
 				} else {
-					s.touch(uint64(id))
+					s.all.touch(uint64(id))
 				}
-			})
-			return []func(){func() {
-				stop()
-				s.powerIDs = nil
-			}}
+			})}
 		},
 		gates: []gate{
 			{families: detailStaticMask, now: func() any { return fog() }},
 		},
 	}
+	s.power = compared{
+		facet: modapi.ObservationFacetBuildingDetails,
+		log:   s.powerLog,
+		ids:   func() []uint64 { return visiblePowerBuildingIDs(at.M) },
+		read:  s.readPowerRow,
+		listen: func() []func() {
+			return []func(){at.Buildings.Listen(false, func(id entity.EntityID, before, after *construction.Building) {
+				was := before != nil && power.SpecOf(before.Kind).Role != power.None
+				is := after != nil && power.SpecOf(after.Kind).Role != power.None
+				switch {
+				case was && !is:
+					s.power.gone(uint64(id))
+				case is:
+					s.power.touch(uint64(id))
+				}
+			})}
+		},
+	}
 	return s
+}
+
+func (s *buildingDetailsSource) Follow(families modapi.FamilyMask) {
+	s.all.Follow(families)
+	s.power.Follow(families & nativeObsDetailPower)
+}
+
+func (s *buildingDetailsSource) Refresh(families modapi.FamilyMask) {
+	s.all.Refresh(families)
+	s.power.Refresh(families & nativeObsDetailPower)
 }
 
 func (s *buildingDetailsSource) readRow(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
@@ -787,61 +815,25 @@ func (s *buildingDetailsSource) readRow(id uint64, families modapi.FamilyMask) (
 	return observationFacilityFieldsBuildingDetails(s.at.G, s.at.M, modapi.ObservationFacetBuildingDetails, id, families)
 }
 
+func (s *buildingDetailsSource) readPowerRow(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
+	b, ok := game.S1MapBldgs(s.at.M).Get(entity.EntityID(id))
+	if !ok || power.SpecOf(b.Kind).Role == power.None || !observationConstructionVisible(s.at.M, b.X, b.Y) {
+		return nil, false
+	}
+	return observationFacilityFieldsBuildingDetails(s.at.G, s.at.M, modapi.ObservationFacetBuildingDetails, id, families&nativeObsDetailPower)
+}
+
 func (s *buildingDetailsSource) Scope(selector []byte, _ modapi.FamilyMask) observe.Scope {
 	if len(selector) == 0 {
-		return observe.Scope{Full: detailAllMask, Delta: detailAllMask, Rows: s.rows()}
+		return observe.Scope{Full: detailAllMask, Delta: detailAllMask, Rows: s.all.rows()}
 	}
 	if modapi.IsObservationBuildingPowerSelector(selector) {
 		return observe.Scope{
 			Full:  nativeObsDetailPower,
 			Delta: nativeObsDetailPower,
-			Rows:  &powerDetailRows{s: s},
+			Log:   s.powerLog,
+			Rows:  s.power.rows(),
 		}
 	}
 	return observe.Scope{}
-}
-
-type powerDetailRows struct {
-	s   *buildingDetailsSource
-	ids []uint64
-}
-
-func (r *powerDetailRows) Next(after uint64) (uint64, bool) {
-	if r.ids == nil {
-		bldgs := game.S1MapBldgs(r.s.at.M)
-		for _, id := range game.S1MapBldgIDs(r.s.at.M) {
-			if b := bldgs.Ref(id); b != nil && power.SpecOf(b.Kind).Role != power.None && observationConstructionVisible(r.s.at.M, b.X, b.Y) {
-				r.ids = append(r.ids, uint64(id))
-			}
-		}
-		slices.Sort(r.ids)
-	}
-	i, found := slices.BinarySearch(r.ids, after)
-	if found {
-		i++
-	}
-	if i == len(r.ids) {
-		return 0, false
-	}
-	return r.ids[i], true
-}
-
-func (r *powerDetailRows) Families(_ uint64, asked modapi.FamilyMask) modapi.FamilyMask {
-	return asked & nativeObsDetailPower
-}
-
-func (r *powerDetailRows) Read(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-	b, ok := game.S1MapBldgs(r.s.at.M).Get(entity.EntityID(id))
-	if !ok || power.SpecOf(b.Kind).Role == power.None || !observationConstructionVisible(r.s.at.M, b.X, b.Y) {
-		return nil, false
-	}
-	return observationFacilityFieldsBuildingDetails(r.s.at.G, r.s.at.M, modapi.ObservationFacetBuildingDetails, id, families&nativeObsDetailPower)
-}
-
-func (r *powerDetailRows) Has(id uint64) bool {
-	if r.s.powerIDs != nil {
-		return r.s.powerIDs[id]
-	}
-	b, ok := game.S1MapBldgs(r.s.at.M).Get(entity.EntityID(id))
-	return ok && power.SpecOf(b.Kind).Role != power.None
 }

@@ -23,13 +23,15 @@ func Buildings(out io.Writer, content game.Content, attach func(g *game.Game) Re
 	g := game.New(game.Config{Seed: 7, Width: 44, Height: 36, Content: content})
 	g.ClearPlants(0, 0, 43, 35)
 	g.SetGround(0, 0, 43, 35, "grass", "", "")
+	billsMask, _ := modapi.ObservationFieldFamily(modapi.ObservationFacetBuildings, "Bills")
+	detailPowerMask, _ := modapi.ObservationFieldFamily(modapi.ObservationFacetBuildingDetails, "Power")
 	s := tell(out, g, attach(g),
 		Whole(modapi.ObservationFacetBuildings),
-		Whole(modapi.ObservationFacetBuildings, 1),
+		modapi.FacetFamilies{Facet: modapi.ObservationFacetBuildings, Selector: []byte{1}, Families: billsMask},
 		Whole(modapi.ObservationFacetConstruction),
 		Whole(modapi.ObservationFacetConfiguration),
 		Whole(modapi.ObservationFacetBuildingDetails),
-		Whole(modapi.ObservationFacetBuildingDetails, 1),
+		modapi.FacetFamilies{Facet: modapi.ObservationFacetBuildingDetails, Selector: modapi.ObservationBuildingPowerSelector(), Families: detailPowerMask},
 	)
 	look, do, add := s.look, s.do, s.add
 
@@ -79,11 +81,11 @@ func Buildings(out io.Writer, content game.Content, attach func(g *game.Game) Re
 	// lamp, a heater, a campfire, a grave, a fenced pen with a marker and a trough.
 	build("wall", "wood", 10, 10)
 	for x := 13; x <= 15; x++ {
-		for y := 9; y <= 11; y++ {
+		for y := 8; y <= 12; y++ {
 			switch {
-			case x == 14 && y == 11:
+			case x == 14 && y == 12:
 				build("door", "wood", x, y)
-			case x == 13 || x == 15 || y == 9 || y == 11:
+			case x == 13 || x == 15 || y == 8 || y == 12:
 				build("wall", "wood", x, y)
 			}
 		}
@@ -124,8 +126,8 @@ func Buildings(out io.Writer, content game.Content, attach func(g *game.Game) Re
 	do("second bill", command.Command{Kind: command.AddBill, X: 18, Y: 10, Recipe: uint8(recipe.Spear), Mode: uint8(recipe.Forever), Count: 1})
 
 	// A door held open and released.
-	do("hold a door open", command.Command{Kind: command.SetDoorHoldOpen, X: 14, Y: 11, Enabled: true})
-	do("let the door close", command.Command{Kind: command.SetDoorHoldOpen, X: 14, Y: 11, Enabled: false})
+	do("hold a door open", command.Command{Kind: command.SetDoorHoldOpen, X: 14, Y: 12, Enabled: true})
+	do("let the door close", command.Command{Kind: command.SetDoorHoldOpen, X: 14, Y: 12, Enabled: false})
 
 	// Trough, pen and heater configuration.
 	do("trough filter", command.Command{Kind: command.SetTroughFilter, Target: troughID, Mode: uint8(game.TroughMeat)})
@@ -175,6 +177,8 @@ func Buildings(out io.Writer, content game.Content, attach func(g *game.Game) Re
 		return err
 	}
 	g.Injure(bo, 1000)
+	g.Enqueue(command.Command{Kind: command.DesignateForbid, X: 27, Y: 10, X2: 27, Y2: 10, Enabled: false})
+	g.ApplyPending()
 	g.SetWork(ada, work.Construct, false)
 	g.SetWork(ada, work.Haul, true)
 	draft(false)
