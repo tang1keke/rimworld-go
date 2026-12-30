@@ -1,4 +1,2 @@
-# Host-layer SOLID budget deltas for wire21 (world and trade).
-# One line per entry: `rule key +delta`.
-files rimworld-go/internal/application/game +1
-lines rimworld-go/internal/application/game +14
+# Read accessors for the world facets.
+lines rimworld-go/internal/application/game +2

@@ -195,6 +195,8 @@ func S1PenCacheBits(v *penCache) []uint64 { return v.bits }
 
 func S1PenCacheEnclosed(v *penCache) bool { return v.enclosed }
 
+func S1PeopleRegistryIds(v *peopleRegistry) []entity.EntityID { return v.ids }
+
 func S1PowerCacheGraph(v *powerCache) *power.Graph { return &v.graph }
 
 func S1PowerCacheIds(v *powerCache) []entity.EntityID { return v.ids }

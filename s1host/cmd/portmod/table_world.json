@@ -1,0 +1,14 @@
+{
+	"groups": [
+		{
+			"name": "world",
+			"roots": [
+				"nativeObservationQuoteRequests",
+				"nativeObservationWorldSelection",
+				"Game.observationWorldStashPresent",
+				"Game.observationWorldStashNext",
+				"Game.observationWorldNext"
+			]
+		}
+	]
+}

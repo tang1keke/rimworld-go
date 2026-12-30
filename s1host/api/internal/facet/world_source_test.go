@@ -204,12 +204,9 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	}
 	personScope.expect("quiet departed person")
 
-	// Stable stash refreshes to contain a; renaming a while stashed is a pure Delta!
-	sRows := stableScope.next(8)
-	if len(sRows) != 1 || sRows[0].ID != uint64(a) {
-		t.Fatalf("stable stash after departure: %+v", sRows)
-	}
-	stableScope.agree("stable stash after departure")
+	// Stable stash delivers one row on departure WITHOUT restarting its cursor.
+	stableScope.expect("stable stash after departure", wantRow{a, worldStashStable, false})
+	stableScope.expect("quiet stable stash")
 
 	g.Enqueue(command.Command{Kind: command.RenamePawn, Pawn: uint64(a), Name: command.RenameName("Alpha", "Ali", "One")})
 	g.ApplyPending()
@@ -224,6 +221,9 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	stepUntil(t, g, 12000, "second caravan", func() bool {
 		return observationWorldStashPresent(g, 0, b) && observationWorldStashPresent(g, 0, c)
 	})
+	// Stable stash gets b and c as pure Deltas (no cursor restart).
+	stableScope.expect("stable stash b and c", wantRow{b, worldStashStable, false}, wantRow{c, worldStashStable, false})
+
 	stashRead := []modapi.FacetFamilies{{
 		Facet:    modapi.ObservationFacetVisitsWorld,
 		Families: nativeObsWorldPawnIdentity | nativeObsWorldPawnHealth,
@@ -240,13 +240,16 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	if second.From != first.To || !second.More || len(second.Rows) != 1 || second.Rows[0].ID != uint64(b) {
 		t.Fatalf("second stash page: %+v", second)
 	}
-	// Return pawn a home: stash roster changes -> in-flight Full restarts!
+	// Return pawn a home: current-only stash Full restarts, while stable stash
+	// delivers a tombstone for a and the rename for b WITHOUT restarting!
 	g.Enqueue(command.Command{Kind: command.CaravanReturn, Target: cid})
 	stepUntil(t, g, 12000, "caravan return", func() bool { return !observationWorldPawnPresent(g, a) })
 	restarted := w.e.ChangesSince(0, second.Epoch, second.To, stashRead, 1)
 	if restarted.From != 0 || !restarted.More || len(restarted.Rows) != 1 || restarted.Rows[0].ID != uint64(b) {
 		t.Fatalf("stash roster change did not restart Full: %+v", restarted)
 	}
+	stableScope.expect("stable stash rename b and remove a", wantRow{b, nativeObsWorldPawnIdentity, false}, wantRow{a, worldStashStable, true})
+	stableScope.expect("quiet stable stash after return")
 	// Person selector receives a Tombstone when a returns onto map 0.
 	personScope.expect("returned person", wantRow{a, nativeObsWorldPawnPresence, true})
 	personScope.expect("quiet after return")

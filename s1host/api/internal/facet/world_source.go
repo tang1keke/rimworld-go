@@ -5,7 +5,6 @@ package facet
 
 import (
 	"encoding/binary"
-	"math"
 	"slices"
 
 	"rimworld-go/api/internal/coreview"
@@ -55,26 +54,31 @@ func World() observe.Group {
 }
 
 // visitsWorld is facet 10: off-map people and the aggregate world row (^0).
+// The stable stash selection has its own log so a pawn entering or leaving the
+// map's stash writes one row or one tombstone without restarting any cursor.
 type visitsWorld struct {
-	compared
-	at observe.Site
+	main  compared
+	stash compared
+	at    observe.Site
 }
 
 func openVisitsWorld(at observe.Site, log *observe.Log) *visitsWorld {
 	w := &visitsWorld{at: at}
-	w.compared = compared{
+	w.main = compared{
 		facet: modapi.ObservationFacetVisitsWorld,
 		log:   log,
 		ids: func() []uint64 {
 			var out []uint64
-			if w.followed&nativeObsWorldPawnMask != 0 {
-				for _, id := range game.S1PeopleIDs(at.G) {
-					if observationWorldPawnPresent(at.G, id) {
-						out = append(out, uint64(id))
+			if w.main.followed&nativeObsWorldPawnMask != 0 {
+				if people := game.S1People(at.G); people != nil {
+					for _, id := range game.S1PeopleRegistryIds(people) {
+						if observationWorldPawnPresent(at.G, id) {
+							out = append(out, uint64(id))
+						}
 					}
 				}
 			}
-			if w.followed&worldAggregateFull != 0 {
+			if w.main.followed&worldAggregateFull != 0 {
 				out = append(out, nativeObsWorldAggregateID)
 			}
 			return out
@@ -86,7 +90,7 @@ func openVisitsWorld(at observe.Site, log *observe.Log) *visitsWorld {
 			return nativeObsWorldPawnMask
 		},
 		read: func(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-			return observationWorldFields(at.G, at.M, id, families)
+			return worldFields(at.G, at.M, id, families)
 		},
 		gates: []gate{
 			// A quest's OfferLetterID comes from the letter stack, so a letter
@@ -99,7 +103,30 @@ func openVisitsWorld(at observe.Site, log *observe.Log) *visitsWorld {
 			}},
 		},
 	}
+	w.stash = compared{
+		facet: modapi.ObservationFacetVisitsWorld,
+		log:   log.Selection(),
+		ids: func() []uint64 {
+			return worldStashIDs(at.G, at.ID)
+		},
+		read: func(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
+			if !observationWorldStashPresent(at.G, at.ID, entity.EntityID(id)) {
+				return nil, false
+			}
+			return observationWorldPawnFields(at.G, id, families&worldStashStable)
+		},
+	}
 	return w
+}
+
+func (w *visitsWorld) Follow(families modapi.FamilyMask) {
+	w.main.Follow(families)
+	w.stash.Follow(families & worldStashStable)
+}
+
+func (w *visitsWorld) Refresh(families modapi.FamilyMask) {
+	w.main.Refresh(families)
+	w.stash.Refresh(families & worldStashStable)
 }
 
 func (w *visitsWorld) Scope(selector []byte, asked modapi.FamilyMask) observe.Scope {
@@ -118,12 +145,11 @@ func (w *visitsWorld) Scope(selector []byte, asked modapi.FamilyMask) observe.Sc
 			Rows:  &worldStashRows{at: w.at, ids: ids},
 		}
 	case modapi.IsObservationWorldStashStableSelector(selector):
-		ids := worldStashIDs(w.at.G, w.at.ID)
 		return observe.Scope{
 			Full:  worldStashStable,
 			Delta: worldStashStable,
-			Binds: []observe.Bind{{Families: worldStashStable, Value: encodeWorldIDs(ids)}},
-			Rows:  &worldStashRows{at: w.at, ids: ids},
+			Log:   w.stash.log,
+			Rows:  &worldStashRows{at: w.at, ids: worldStashIDs(w.at.G, w.at.ID)},
 		}
 	}
 	if id, ok := modapi.DecodeObservationWorldPersonSelector(selector); ok {
@@ -144,25 +170,7 @@ type worldRows struct {
 }
 
 func (r *worldRows) Next(after uint64) (uint64, bool) {
-	if after == nativeObsWorldAggregateID {
-		return 0, false
-	}
-	if r.mask&nativeObsWorldPawnMask != 0 {
-		ids := game.S1PeopleIDs(r.at.G)
-		i, found := slices.BinarySearch(ids, entity.EntityID(after))
-		if found {
-			i++
-		}
-		for _, id := range ids[i:] {
-			if observationWorldPawnPresent(r.at.G, id) {
-				return uint64(id), true
-			}
-		}
-	}
-	if r.mask&worldAggregateFull != 0 {
-		return nativeObsWorldAggregateID, true
-	}
-	return 0, false
+	return observationWorldNext(r.at.G, r.mask, after)
 }
 
 func (r *worldRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMask {
@@ -170,18 +178,13 @@ func (r *worldRows) Families(id uint64, asked modapi.FamilyMask) modapi.FamilyMa
 }
 
 func (r *worldRows) Read(id uint64, families modapi.FamilyMask) (map[string]any, bool) {
-	return observationWorldFields(r.at.G, r.at.M, id, families)
+	return worldFields(r.at.G, r.at.M, id, families)
 }
 
 // worldStashRows enumerates off-map people stashed on one map.
 type worldStashRows struct {
 	at  observe.Site
 	ids []uint64
-}
-
-func (r *worldStashRows) Has(id uint64) bool {
-	_, ok := slices.BinarySearch(r.ids, id)
-	return ok
 }
 
 func (r *worldStashRows) Next(after uint64) (uint64, bool) {
@@ -235,26 +238,10 @@ func (r worldPersonRows) Read(id uint64, families modapi.FamilyMask) (map[string
 	return observationWorldPawnFields(r.at.G, id, families&nativeObsWorldPawnPresence)
 }
 
-func observationWorldStashPresent(g *game.Game, mapID uint32, id entity.EntityID) bool {
-	ws := game.S1WorldSt(g)
-	if ws == nil {
-		return false
-	}
-	stashed := game.S1WorldStateStashed(ws)
-	i, ok := slices.BinarySearchFunc(stashed, id, game.S1StashCmp)
-	return ok && stashed[i].Map == mapID && observationWorldPawnPresent(g, id)
-}
-
 func worldStashIDs(g *game.Game, mapID uint32) []uint64 {
-	ws := game.S1WorldSt(g)
-	if ws == nil {
-		return nil
-	}
 	var out []uint64
-	for _, rec := range game.S1WorldStateStashed(ws) {
-		if rec.Map == mapID && observationWorldPawnPresent(g, rec.ID) {
-			out = append(out, uint64(rec.ID))
-		}
+	for id, ok := observationWorldStashNext(g, mapID, 0); ok; id, ok = observationWorldStashNext(g, mapID, id) {
+		out = append(out, id)
 	}
 	return out
 }
@@ -312,8 +299,8 @@ func worldLettersGate(g *game.Game) [2]uint64 {
 	return [2]uint64{ver, open}
 }
 
-// observationWorldFields projects facet 10 for one off-map person or ^0.
-func observationWorldFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+// worldFields projects facet 10 for one off-map person or ^0.
+func worldFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
 	mask = nativeObservationWorldRowMask(id, mask) & worldFull
 	if m == nil || mask == 0 {
 		return nil, false
@@ -381,7 +368,7 @@ func openTradeState(at observe.Site, log *observe.Log) *tradeState {
 		log:   log,
 		ids:   func() []uint64 { return []uint64{1} },
 		read: func(_ uint64, families modapi.FamilyMask) (map[string]any, bool) {
-			return observationTradeStateFields(at.G, at.M, families)
+			return tradeStateFields(at.G, at.M, families)
 		},
 	}}
 }
@@ -393,8 +380,8 @@ func (s *tradeState) Scope(selector []byte, _ modapi.FamilyMask) observe.Scope {
 	return observe.Scope{Full: tradeStateFull, Delta: tradeStateFull, Rows: s.rows()}
 }
 
-// observationTradeStateFields projects the readable families of facet 67.
-func observationTradeStateFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
+// tradeStateFields projects the readable families of facet 67.
+func tradeStateFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
 	mask &= tradeStateFull
 	if m == nil || mask == 0 {
 		return nil, false
@@ -438,34 +425,6 @@ func tradeQuoteSource(at observe.Site) current {
 	}
 }
 
-func nativeObservationQuoteRequests(input []byte) ([]behavior.TradeQuoteRequest, bool) {
-	if len(input) < 13 || len(input) > behavior.TradeQuoteChannelMax ||
-		binary.LittleEndian.Uint64(input[:8]) != 0 || string(input[8:12]) != "TQ01" ||
-		input[12] == 0 || input[12] > behavior.TradeQuoteSelectionMax {
-		return nil, false
-	}
-	count := int(input[12])
-	input = input[13:]
-	requests := make([]behavior.TradeQuoteRequest, 0, count)
-	for range count {
-		if len(input) < 2 {
-			return nil, false
-		}
-		n := int(binary.LittleEndian.Uint16(input[:2]))
-		input = input[2:]
-		if n < 18 || n > len(input) || input[16] > 1 {
-			return nil, false
-		}
-		requests = append(requests, behavior.TradeQuoteRequest{
-			Buyer:  binary.LittleEndian.Uint64(input[:8]),
-			Trader: binary.LittleEndian.Uint64(input[8:16]),
-			Gift:   input[16] == 1, Offer: string(input[17:n]),
-		})
-		input = input[n:]
-	}
-	return requests, len(input) == 0 && behavior.ValidTradeQuoteRequests(requests)
-}
-
 // worldSelectionSource is facets 73, 103 and 112: home-map selector queries.
 func worldSelectionSource(at observe.Site, facet modapi.FacetID, full modapi.FamilyMask) current {
 	return func(selector []byte, _ modapi.FamilyMask) observe.Scope {
@@ -486,41 +445,4 @@ func worldSelectionSource(at observe.Site, facet modapi.FacetID, full modapi.Fam
 			}},
 		}
 	}
-}
-
-func nativeObservationWorldSelection(m *game.S1MapState, facet modapi.FacetID, selector []byte) (*nativeWorldSelection, modapi.FamilyMask) {
-	if m == nil || game.S1MapId(m) != 0 {
-		return nil, 0
-	}
-	q := &nativeWorldSelection{facet: facet}
-	switch facet {
-	case modapi.ObservationFacetCaravanRoute:
-		if len(selector) != 16 {
-			return nil, 0
-		}
-		member, destination := binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:])
-		if member == 0 || destination > math.MaxInt32 {
-			return nil, 0
-		}
-		q.member, q.destination = member, int(destination)
-		return q, nativeObsWorldSelected
-	case modapi.ObservationFacetCommsPreview, modapi.ObservationFacetTradeOrderReadiness:
-		if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
-			return nil, 0
-		}
-		for len(selector) != 0 {
-			q.pairs = append(q.pairs, behavior.TradeOrderPair{Pawn: binary.LittleEndian.Uint64(selector), Target: binary.LittleEndian.Uint64(selector[8:])})
-			selector = selector[16:]
-		}
-		if !validSocialPairs(q.pairs) {
-			return nil, 0
-		}
-		if facet == modapi.ObservationFacetCommsPreview {
-			return q, nativeObsWorldSelected
-		}
-		// Order is derived from the live target and absent when unknown, so
-		// selection is not constant across ticks for TradeOrderReadiness.
-		return q, 0
-	}
-	return nil, 0
 }
