@@ -10,7 +10,7 @@ trap 'rm -rf "$here/.old"' EXIT
 mkdir -p "$here/.old" "$out"
 git -C "$old" archive "$rev" go.mod go.sum internal pkg mods api | tar x -C "$here/.old" --exclude='*_test.go' --exclude='testdata'
 args=; [ $# = 0 ] || printf -v args '%q ' "$@"
-RGO_LANE=${RGO_LANE:-spark} RGO_PATHS='go.mod go.sum internal pkg mods s1host' "${RGO_RUN:-$HOME/.local/share/rgo-tools/rgo-run}" "$root" "
+RGO_PATHS='go.mod go.sum internal pkg mods s1host' "${RGO_RUN:-$HOME/.local/share/rgo-tools/rgo-run}" "$root" "
   set -e; cd s1host/cmd/portmod; go vet . >&2; go test . >&2; go build -o \$TMPDIR/portmod .
   touch \$TMPDIR/start; \$TMPDIR/portmod -old .old -report \$TMPDIR/report.md $args >&2
   cd ../../..; find internal s1host -name '*_gen.go' -newer \$TMPDIR/start > \$TMPDIR/files
