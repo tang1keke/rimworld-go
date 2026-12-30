@@ -7,6 +7,7 @@ package facet
 
 import (
 	"cmp"
+	"encoding/binary"
 	"math"
 	"slices"
 
@@ -165,27 +166,33 @@ func observationTradeQuoteFields(g *game.Game, m *game.S1MapState, req behavior.
 	return fields, len(fields) != 0
 }
 
-// PF67 requests are a global singleton. Their deadlines are absolute, so
-// advancing the clock without a queue mutation does not change the row.
-// Admission remains in the shared dispatcher until both writers are wired.
-const nativeObsWorldTradeRequests modapi.FamilyMask = 1 << 5
-
-func tradePendingAidViews(g *game.Game) []behavior.TradeRequestView {
-	var out []behavior.TradeRequestView
-	for _, a := range game.S1TradeStateAid(game.S1Trade(g)) {
-		out = append(out, behavior.TradeRequestView{Faction: a.Faction, At: a.At, Here: a.Here})
-	}
-	return out
-}
-
-// PF67 orbital includes ship presence, stock and actual purchased delivery rows.
-const nativeObsWorldTradeOrbital modapi.FamilyMask = 1 << 3
-
 const nativeObsWorldTradeInventory modapi.FamilyMask = 1 << 1
 
-const nativeObsWorldTradeCaravans modapi.FamilyMask = 1 << 2
-
 const nativeObsWorldTradeComms modapi.FamilyMask = 1 << 6
+
+// Project only the requested families from their existing native owners.
+// The shared dispatcher must intersect mask with proven writer coverage.
+func observationTradeStateFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	goods := tradeReadGoods(g)
+	fields := make(map[string]any)
+	if mask&nativeObsWorldTradeInventory != 0 {
+		fields["Inventory"] = tradeInventoryFromGoods(g, goods(false), goods(true))
+	}
+
+	if mask&nativeObsWorldTradeComms != 0 {
+		v, open := behaviorCommsViewOK(g.CommsView())
+		fields["Comms"], fields["CommsOpen"] = v, open
+		fields["RadioConsoleIDsKnown"], fields["RadioConsoleIDs"] = true, tradeRadioConsoleIDs(g)
+		fields["RadioFacilitiesKnown"], fields["RadioFacilities"] = true, tradeRadioFacilities(g)
+	}
+	return fields, true
+}
 
 const nativeObsWorldSelected modapi.FamilyMask = 1 << 0
 
@@ -202,6 +209,43 @@ type nativeWorldSelection struct {
 	pairs       []behavior.TradeOrderPair
 	member      uint64
 	destination int
+}
+
+func nativeObservationWorldSelection(m *game.S1MapState, facet modapi.FacetID, selector []byte) (*nativeWorldSelection, modapi.FamilyMask) {
+	if m == nil || game.S1MapId(m) != 0 {
+		return nil, 0
+	}
+	q := &nativeWorldSelection{facet: facet}
+	switch facet {
+	case modapi.ObservationFacetCaravanRoute:
+		if len(selector) != 16 {
+			return nil, 0
+		}
+		member, destination := binary.LittleEndian.Uint64(selector), binary.LittleEndian.Uint64(selector[8:])
+		if member == 0 || destination > math.MaxInt32 {
+			return nil, 0
+		}
+		q.member, q.destination = member, int(destination)
+		return q, nativeObsWorldSelected
+	case modapi.ObservationFacetCommsPreview, modapi.ObservationFacetTradeOrderReadiness:
+		if len(selector) == 0 || len(selector)%16 != 0 || len(selector)/16 > 32 {
+			return nil, 0
+		}
+		for len(selector) != 0 {
+			q.pairs = append(q.pairs, behavior.TradeOrderPair{Pawn: binary.LittleEndian.Uint64(selector), Target: binary.LittleEndian.Uint64(selector[8:])})
+			selector = selector[16:]
+		}
+		if !validSocialPairs(q.pairs) {
+			return nil, 0
+		}
+		if facet == modapi.ObservationFacetCommsPreview {
+			return q, nativeObsWorldSelected
+		}
+		// The Order field is derived from actual target and path visibility.
+		// This mask describes Delta coverage, not Full readability.
+		return q, 0
+	}
+	return nil, 0
 }
 
 func (q *nativeWorldSelection) next(after uint64) (uint64, bool) {
@@ -332,6 +376,28 @@ func observationWorldPawnPresent(g *game.Game, id entity.EntityID) bool {
 	return true
 }
 
+func observationWorldNext(g *game.Game, mask modapi.FamilyMask, after uint64) (uint64, bool) {
+	if after == nativeObsWorldAggregateID {
+		return 0, false
+	}
+	if mask&nativeObsWorldPawnMask != 0 && game.S1People(g) != nil {
+		ids := game.S1PeopleRegistryIds(game.S1People(g))
+		i, found := slices.BinarySearch(ids, entity.EntityID(after))
+		if found {
+			i++
+		}
+		for _, id := range ids[i:] {
+			if observationWorldPawnPresent(g, id) {
+				return uint64(id), true
+			}
+		}
+	}
+	if mask&nativeObsWorldAggregateMask != 0 {
+		return nativeObsWorldAggregateID, true
+	}
+	return 0, false
+}
+
 func observationWorldPawnFields(g *game.Game, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
 	if !observationWorldPawnPresent(g, entity.EntityID(id)) {
 		return nil, false
@@ -378,7 +444,121 @@ func observationWorldPawnFields(g *game.Game, id uint64, mask modapi.FamilyMask)
 	return fields, true
 }
 
+func observationWorldFields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	mask = nativeObservationWorldRowMask(id, mask)
+	if m == nil || mask == 0 {
+		return nil, false
+	}
+	current := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, current) }()
+	if id != nativeObsWorldAggregateID {
+		return observationWorldPawnFields(g, id, mask)
+	}
+	fields := make(map[string]any)
+	if mask&nativeObsWorldVisits != 0 {
+		fields["Groups"] = behaviorVisitGroupsForMap(g, game.S1MapId(m))
+	}
+	if mask&nativeObsWorldLetters != 0 {
+		var out []behavior.Letter
+		for _, l := range game.S1OpenLetters(g) {
+			out = append(out, coreview.BehaviorLetter(l))
+		}
+		fields["Expeditions.Letters"] = out
+	}
+	if mask&nativeObsWorldSettlements != 0 {
+		var out []behavior.Settlement
+		for _, site := range g.WorldSites() {
+			f := game.S1FactionOf(g, game.S1SettlementFaction(g, site.Tile))
+			out = append(out, behavior.Settlement{Tile: site.Tile, Name: site.Name, Faction: site.Faction, Relation: site.Relation, Visitable: site.Visitable, Besieged: f != nil && f.Besieged})
+		}
+		fields["Expeditions.Settlements"] = out
+	}
+	if mask&nativeObsWorldQuests != 0 {
+		var out []behavior.Quest
+		queries := WorldQuestSources(g).Queries()
+		for id := range queries.QuestIDs() {
+			n, _ := queries.Quest(id)
+			out = append(out, n)
+		}
+		fields["Expeditions.Quests"] = out
+	}
+	if mask&nativeObsWorldSites != 0 {
+		var sites []behavior.SiteMap
+		var requests []behavior.MapRequest
+		if game.S1WorldSt(g) != nil {
+			for _, site := range game.S1WorldStateAtlas(game.S1WorldSt(g)).Maps {
+				sites = append(sites, coreview.BehaviorSiteMap(site))
+			}
+			for _, req := range game.S1WorldStateAtlas(game.S1WorldSt(g)).Queue {
+				requests = append(requests, coreview.BehaviorMapRequest(req))
+			}
+		}
+		fields["Expeditions.SiteMaps"], fields["Expeditions.MapRequests"] = sites, requests
+	}
+
+	return fields, true
+}
+
+// The stash store is the native owner of this population. Iterate its
+// ordered records rather than scanning the historical person registry.
+func observationWorldStashPresent(g *game.Game, mapID uint32, id entity.EntityID) bool {
+	if game.S1WorldSt(g) == nil {
+		return false
+	}
+	i, ok := slices.BinarySearchFunc(game.S1WorldStateStashed(game.S1WorldSt(g)), id, game.S1StashCmp)
+	return ok && game.S1WorldStateStashed(game.S1WorldSt(g))[i].Map == mapID && observationWorldPawnPresent(g, id)
+}
+
+func observationWorldStashNext(g *game.Game, mapID uint32, after uint64) (uint64, bool) {
+	if game.S1WorldSt(g) == nil {
+		return 0, false
+	}
+	records := game.S1WorldStateStashed(game.S1WorldSt(g))
+	i, found := slices.BinarySearchFunc(records, entity.EntityID(after), game.S1StashCmp)
+	if found {
+		i++
+	}
+	for _, record := range records[i:] {
+		if record.Map == mapID && observationWorldPawnPresent(g, record.ID) {
+			return uint64(record.ID), true
+		}
+	}
+	return 0, false
+}
+
 var nativeObsQuoteSelection = nativeObservationFamily(modapi.ObservationFacetTradeQuote, "Buyer")
+
+// The existing TQ01 selector describes exact tuples. Their membership and
+// selection fields are constant for this scope. Quote computation coverage
+// is a distinct family and must not be inferred from tuple membership.
+func nativeObservationQuoteRequests(input []byte) ([]behavior.TradeQuoteRequest, bool) {
+	if len(input) < 13 || len(input) > behavior.TradeQuoteChannelMax ||
+		binary.LittleEndian.Uint64(input[:8]) != 0 || string(input[8:12]) != "TQ01" ||
+		input[12] == 0 || input[12] > behavior.TradeQuoteSelectionMax {
+		return nil, false
+	}
+	count := int(input[12])
+	input = input[13:]
+	requests := make([]behavior.TradeQuoteRequest, 0, count)
+	for range count {
+		if len(input) < 2 {
+			return nil, false
+		}
+		n := int(binary.LittleEndian.Uint16(input[:2]))
+		input = input[2:]
+		if n < 18 || n > len(input) || input[16] > 1 {
+			return nil, false
+		}
+		requests = append(requests, behavior.TradeQuoteRequest{
+			Buyer:  binary.LittleEndian.Uint64(input[:8]),
+			Trader: binary.LittleEndian.Uint64(input[8:16]),
+			Gift:   input[16] == 1, Offer: string(input[17:n]),
+		})
+		input = input[n:]
+	}
+	return requests, len(input) == 0 && behavior.ValidTradeQuoteRequests(requests)
+}
 
 // One synchronous read shares each actual physical goods projection.
 // The values are local to the call and never retained across owner writes.

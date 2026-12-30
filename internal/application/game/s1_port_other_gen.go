@@ -277,8 +277,6 @@ func S1TradeSessionNegotiator(v *tradeSession) entity.EntityID { return v.negoti
 
 func S1TradeSessionTrader(v *tradeSession) entity.EntityID { return v.trader }
 
-func S1TradeStateAid(v *tradeState) []visit.Call { return v.aid }
-
 func S1TradeStateComms(v *tradeState) *commsSession { return v.comms }
 
 func S1TradeStateSession(v *tradeState) *tradeSession { return v.session }

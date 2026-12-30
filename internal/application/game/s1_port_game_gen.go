@@ -171,7 +171,7 @@ func S1EnsureRooms(v *Game) { v.ensureRooms() }
 
 func S1Entities(v *Game) *entity.Allocator { return v.entities }
 
-func S1Fences(v *Game) *fenceIndex { return v.fences() }
+func S1FactionOf(v *Game, a0 int) *faction.Faction { return v.factionOf(a0) }
 
 func S1FightsBack(v *Game, a0 entity.EntityID) bool { return v.fightsBack(a0) }
 
@@ -349,8 +349,6 @@ func S1PenHerds(v *Game) map[entity.EntityID][]entity.EntityID { return v.penHer
 
 func S1PenIndex(v *Game, a0 entity.EntityID) int { return v.penIndex(a0) }
 
-func S1PenMarkers(v *Game) []entity.EntityID { return v.penMarkers() }
-
 func S1PenName(v *Game, a0 entity.EntityID) string { return v.penName(a0) }
 
 func S1PenRegion(v *Game, a0 entity.EntityID) *penCache { return v.penRegion(a0) }
@@ -374,8 +372,6 @@ func S1PersonOf(v *Game, a0 entity.EntityID) *person { return v.personOf(a0) }
 func S1PlanDelivery(v *Game, a0 entity.EntityID, a1 Position) (job.Record, []haul.Share, bool) {
 	return v.planDelivery(a0, a1)
 }
-
-func S1PlantAtIndexed(v *Game, a0 int, a1 int) entity.EntityID { return v.plantAtIndexed(a0, a1) }
 
 func S1PlantViews(v *Game) []viewmodel.PlantView { return v.plantViews() }
 
@@ -452,6 +448,8 @@ func S1Searcher(v *Game) *pathing.Searcher { return v.searcher() }
 func S1Season(v *Game, a0 uint64) string { return v.season(a0) }
 
 func S1SetMap(v *Game, m *mapState) { v.mapState = m }
+
+func S1SettlementFaction(v *Game, a0 int) int { return v.settlementFaction(a0) }
 
 func S1Shining(v *Game, a0 entity.EntityID, a1 construction.Building) (bool, int, float64) {
 	return v.shining(a0, a1)
