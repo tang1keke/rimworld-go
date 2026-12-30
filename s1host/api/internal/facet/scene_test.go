@@ -45,8 +45,8 @@ func onTheOldCore(t *testing.T, name string) string {
 
 // asOnTheOldCore plays a scene and compares it with testdata/<name>_old.txt,
 // which scene/old/run.sh wrote. The values of each step must be the same, and
-// so must the families that came, except where one of the two cores started
-// over and sent every row. differences are lines of the old core and what the
+// so must the families that came, except where the old core started over and
+// sent every row. differences are lines of the old core and what the
 // new one says instead; each must have a reason in its comment.
 func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differences [][2]string) {
 	t.Helper()
@@ -56,14 +56,17 @@ func asOnTheOldCore(t *testing.T, name string, groups []observe.Group, differenc
 		t.Fatalf("%d steps, the old core has %d", len(now), len(was))
 	}
 	for i := range now {
-		over := ""
-		for _, l := range append(slices.Clone(was[i]), now[i]...) {
-			if strings.HasSuffix(l, " starts over") {
-				over += l[:3] + "|"
+		// Only the old core may start over: rows that come without need cost
+		// the planner a page.
+		var over []string
+		for _, l := range was[i] {
+			if lane, ok := strings.CutSuffix(l, " starts over"); ok {
+				over = append(over, lane+" ")
 			}
 		}
 		skip := func(l string) bool {
-			return len(l) > 3 && strings.Contains(over, l[:3]) && (strings.Contains(l, " families ") || strings.HasSuffix(l, " starts over"))
+			return (strings.Contains(l, " families ") || strings.HasSuffix(l, " starts over")) &&
+				slices.ContainsFunc(over, func(lane string) bool { return strings.HasPrefix(l, lane) })
 		}
 		a, b := slices.DeleteFunc(was[i], skip), slices.DeleteFunc(now[i], skip)
 		for k, d := range differences {

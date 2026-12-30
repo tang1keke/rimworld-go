@@ -98,6 +98,8 @@ type facet struct {
 	// held counts the cursors per family that a log must be kept for.
 	held      [64]int32
 	following modapi.FamilyMask
+	// told are the families that somebody hears of, over all its logs.
+	told modapi.FamilyMask
 }
 
 func (e *Engine) tracker(m *watch.Map) *tracker {
@@ -134,14 +136,14 @@ func (t *tracker) facet(id modapi.FacetID) *facet {
 func (t *tracker) announce() {
 	var done *Group
 	for _, f := range t.facets { // the facets of a group stand together
-		if f.log.tell == 0 || f.group == done {
+		if f.told == 0 || f.group == done {
 			continue
 		}
 		if a, ok := f.source.(Announcer); ok {
 			a.Announce()
 			done = f.group
 		} else {
-			f.source.Refresh(f.log.tell)
+			f.source.Refresh(f.told)
 		}
 	}
 }
@@ -149,7 +151,7 @@ func (t *tracker) announce() {
 // follow asks the source for the families that a cursor, an announcement or
 // the read at hand needs.
 func (f *facet) follow(now modapi.FamilyMask) {
-	need := f.log.tell | now
+	need := f.told | now
 	for i, n := range f.held {
 		if n > 0 {
 			need |= 1 << i

@@ -1,0 +1,20 @@
+{
+	"groups": [
+		{
+			"name": "plants",
+			"roots": [
+				"nativeCultivationSelected",
+				"mapState.nativeCultivationCrop",
+				"nativeCultivationLocalWood",
+				"nativeMaterialWood",
+				"nativeLocalWoodRadius"
+			]
+		},
+		{
+			"name": "cells",
+			"roots": [
+				"decodeNativeFacilityGround"
+			]
+		}
+	]
+}

@@ -1,0 +1,469 @@
+== start
+ 18      5 Candidates.Designated false
+ 18      5 Candidates.FoodKind "berries"
+ 18      5 Candidates.Harvestable true
+ 18      5 Candidates.HomeReachable true
+ 18      5 Candidates.ID 5
+ 18      5 Candidates.NutritionPerUnit 500
+ 18      5 Candidates.Reachable true
+ 18      5 Candidates.ReachablePawns [1]
+ 18      5 Candidates.Species "berry_bush"
+ 18      5 Candidates.Visible true
+ 18      5 Candidates.X 12
+ 18      5 Candidates.Y 12
+ 18      5 families 1e gone false
+ 18      6 Candidates.Designated false
+ 18      6 Candidates.FoodKind "berries"
+ 18      6 Candidates.Harvestable true
+ 18      6 Candidates.HomeReachable true
+ 18      6 Candidates.ID 6
+ 18      6 Candidates.NutritionPerUnit 500
+ 18      6 Candidates.Reachable true
+ 18      6 Candidates.ReachablePawns [1]
+ 18      6 Candidates.Species "berry_bush"
+ 18      6 Candidates.Visible true
+ 18      6 Candidates.X 34
+ 18      6 Candidates.Y 24
+ 18      6 families 1e gone false
+ 18      7 Candidates.Designated false
+ 18      7 Candidates.FoodKind "rice"
+ 18      7 Candidates.Harvestable true
+ 18      7 Candidates.HomeReachable true
+ 18      7 Candidates.ID 7
+ 18      7 Candidates.NutritionPerUnit 500
+ 18      7 Candidates.Reachable true
+ 18      7 Candidates.ReachablePawns [1]
+ 18      7 Candidates.Species "rice"
+ 18      7 Candidates.Visible true
+ 18      7 Candidates.X 10
+ 18      7 Candidates.Y 14
+ 18      7 families 1e gone false
+ 18 18446744073709551615 Reserve {"DaysTenths":22,"Eaters":1,"FreeKindNutrition":{"meal":36000},"Nutrition":36000}
+ 18 18446744073709551615 families 1 gone false
+ 18 answers changes of 1f, only whole 0, not 0
+ 18:010800      5 Candidates.Designated false
+ 18:010800      5 Candidates.FoodKind "berries"
+ 18:010800      5 Candidates.Harvestable true
+ 18:010800      5 Candidates.HomeReachable true
+ 18:010800      5 Candidates.ID 5
+ 18:010800      5 Candidates.NutritionPerUnit 500
+ 18:010800      5 Candidates.Reachable true
+ 18:010800      5 Candidates.ReachablePawns [1]
+ 18:010800      5 Candidates.Species "berry_bush"
+ 18:010800      5 Candidates.Visible true
+ 18:010800      5 Candidates.X 12
+ 18:010800      5 Candidates.Y 12
+ 18:010800      5 families 1e gone false
+ 18:010800 answers changes of 1e, only whole 0, not 0
+ 77      3 BlightKnown true
+ 77      3 Blighted false
+ 77      3 Cut false
+ 77      3 Designated false
+ 77      3 Harvestable false
+ 77      3 ID 3
+ 77      3 Sown false
+ 77      3 Species "tree"
+ 77      3 X 14
+ 77      3 Y 10
+ 77      3 ZoneID 0
+ 77      3 families 3f gone false
+ 77      4 BlightKnown true
+ 77      4 Blighted false
+ 77      4 Cut false
+ 77      4 Designated false
+ 77      4 Harvestable false
+ 77      4 ID 4
+ 77      4 Sown false
+ 77      4 Species "tree"
+ 77      4 X 15
+ 77      4 Y 10
+ 77      4 ZoneID 0
+ 77      4 families 3f gone false
+ 77      5 BlightKnown true
+ 77      5 Blighted false
+ 77      5 Cut false
+ 77      5 Designated false
+ 77      5 Harvestable true
+ 77      5 ID 5
+ 77      5 Sown false
+ 77      5 Species "berry_bush"
+ 77      5 X 12
+ 77      5 Y 12
+ 77      5 ZoneID 0
+ 77      5 families 3f gone false
+ 77      6 BlightKnown true
+ 77      6 Blighted false
+ 77      6 Cut false
+ 77      6 Designated false
+ 77      6 Harvestable true
+ 77      6 ID 6
+ 77      6 Sown false
+ 77      6 Species "berry_bush"
+ 77      6 X 34
+ 77      6 Y 24
+ 77      6 ZoneID 0
+ 77      6 families 3f gone false
+ 77      7 BlightKnown true
+ 77      7 Blighted false
+ 77      7 Cut false
+ 77      7 Designated false
+ 77      7 Harvestable false
+ 77      7 ID 7
+ 77      7 Sown false
+ 77      7 Species "rice"
+ 77      7 X 10
+ 77      7 Y 14
+ 77      7 ZoneID 0
+ 77      7 families 3f gone false
+ 77      8 BlightKnown true
+ 77      8 Blighted false
+ 77      8 Cut false
+ 77      8 Designated false
+ 77      8 Harvestable false
+ 77      8 ID 8
+ 77      8 Sown false
+ 77      8 Species "shrub"
+ 77      8 X 16
+ 77      8 Y 10
+ 77      8 ZoneID 0
+ 77      8 families 3f gone false
+ 77 answers changes of 3f, only whole 0, not 0
+ 77:02      3 BlightKnown true
+ 77:02      3 Blighted false
+ 77:02      3 Cut false
+ 77:02      3 Designated false
+ 77:02      3 Harvestable false
+ 77:02      3 ID 3
+ 77:02      3 Sown false
+ 77:02      3 Species "tree"
+ 77:02      3 X 14
+ 77:02      3 Y 10
+ 77:02      3 ZoneID 0
+ 77:02      3 families 3f gone false
+ 77:02      4 BlightKnown true
+ 77:02      4 Blighted false
+ 77:02      4 Cut false
+ 77:02      4 Designated false
+ 77:02      4 Harvestable false
+ 77:02      4 ID 4
+ 77:02      4 Sown false
+ 77:02      4 Species "tree"
+ 77:02      4 X 15
+ 77:02      4 Y 10
+ 77:02      4 ZoneID 0
+ 77:02      4 families 3f gone false
+ 77:02      8 BlightKnown true
+ 77:02      8 Blighted false
+ 77:02      8 Cut false
+ 77:02      8 Designated false
+ 77:02      8 Harvestable false
+ 77:02      8 ID 8
+ 77:02      8 Sown false
+ 77:02      8 Species "shrub"
+ 77:02      8 X 16
+ 77:02      8 Y 10
+ 77:02      8 ZoneID 0
+ 77:02      8 families 3f gone false
+ 77:02 answers changes of 3f, only whole 0, not 0
+ 77:0303000000000000000500000000000000      3 BlightKnown true
+ 77:0303000000000000000500000000000000      3 Blighted false
+ 77:0303000000000000000500000000000000      3 Cut false
+ 77:0303000000000000000500000000000000      3 Designated false
+ 77:0303000000000000000500000000000000      3 Harvestable false
+ 77:0303000000000000000500000000000000      3 ID 3
+ 77:0303000000000000000500000000000000      3 Sown false
+ 77:0303000000000000000500000000000000      3 Species "tree"
+ 77:0303000000000000000500000000000000      3 X 14
+ 77:0303000000000000000500000000000000      3 Y 10
+ 77:0303000000000000000500000000000000      3 ZoneID 0
+ 77:0303000000000000000500000000000000      3 families 3f gone false
+ 77:0303000000000000000500000000000000      5 BlightKnown true
+ 77:0303000000000000000500000000000000      5 Blighted false
+ 77:0303000000000000000500000000000000      5 Cut false
+ 77:0303000000000000000500000000000000      5 Designated false
+ 77:0303000000000000000500000000000000      5 Harvestable true
+ 77:0303000000000000000500000000000000      5 ID 5
+ 77:0303000000000000000500000000000000      5 Sown false
+ 77:0303000000000000000500000000000000      5 Species "berry_bush"
+ 77:0303000000000000000500000000000000      5 X 12
+ 77:0303000000000000000500000000000000      5 Y 12
+ 77:0303000000000000000500000000000000      5 ZoneID 0
+ 77:0303000000000000000500000000000000      5 families 3f gone false
+ 77:0303000000000000000500000000000000 answers changes of 3f, only whole 0, not 0
+ 99      3 Choppable true
+ 99      3 ClaimOwner 0
+ 99      3 Cut false
+ 99      3 CutWork 1400
+ 99      3 ID 3
+ 99      3 Mature true
+ 99      3 Species "tree"
+ 99      3 Tree true
+ 99      3 WoodYield 46
+ 99      3 X 14
+ 99      3 Y 10
+ 99      3 families 1f gone false
+ 99      4 Choppable false
+ 99      4 ClaimOwner 0
+ 99      4 Cut false
+ 99      4 CutWork 1400
+ 99      4 ID 4
+ 99      4 Mature false
+ 99      4 Species "tree"
+ 99      4 Tree true
+ 99      4 WoodYield 0
+ 99      4 X 15
+ 99      4 Y 10
+ 99      4 families 1f gone false
+ 99      8 Choppable false
+ 99      8 ClaimOwner 0
+ 99      8 Cut false
+ 99      8 CutWork 25
+ 99      8 ID 8
+ 99      8 Mature true
+ 99      8 Species "shrub"
+ 99      8 Tree false
+ 99      8 WoodYield 3
+ 99      8 X 16
+ 99      8 Y 10
+ 99      8 families 1f gone false
+ 99 answers changes of 1f, only whole 0, not 0
+ 99:01      3 Choppable true
+ 99:01      3 ClaimOwner 0
+ 99:01      3 Cut false
+ 99:01      3 CutWork 1400
+ 99:01      3 ID 3
+ 99:01      3 Mature true
+ 99:01      3 Species "tree"
+ 99:01      3 Tree true
+ 99:01      3 WoodYield 46
+ 99:01      3 X 14
+ 99:01      3 Y 10
+ 99:01      3 families 1f gone false
+ 99:01 answers changes of 1f, only whole 0, not 0
+ 99:0308000000 answers changes of 1f, only whole 0, not 0
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Choppable true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 ClaimOwner 0
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Cut false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 CutWork 1400
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 ID 3
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Mature true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Species "tree"
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Tree true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 WoodYield 46
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 X 14
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Y 10
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 families 1f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Choppable false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 ClaimOwner 0
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Cut false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 CutWork 1400
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 ID 4
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Mature false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Species "tree"
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Tree true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 WoodYield 0
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 X 15
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Y 10
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 families 1f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Choppable false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 ClaimOwner 0
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Cut false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 CutWork 25
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 ID 8
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Mature true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Species "shrub"
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Tree false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 WoodYield 3
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 X 16
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 Y 10
+ 99:020e0000000a0000000f0000000a000000100000000a000000      8 families 1f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 answers changes of 0, only whole 1f, not 0
+== grow zone
+ 18      7 families 1e gone true
+ 77      7 ZoneID 1
+ 77      7 families 10 gone false
+ 77:02      7 BlightKnown true
+ 77:02      7 Blighted false
+ 77:02      7 Cut false
+ 77:02      7 Designated false
+ 77:02      7 Harvestable false
+ 77:02      7 ID 7
+ 77:02      7 Sown false
+ 77:02      7 Species "rice"
+ 77:02      7 X 10
+ 77:02      7 Y 14
+ 77:02      7 ZoneID 1
+ 77:02      7 families 3f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== sown field
+ 77      9 BlightKnown true
+ 77      9 Blighted false
+ 77      9 Cut false
+ 77      9 Designated false
+ 77      9 Harvestable false
+ 77      9 ID 9
+ 77      9 Sown true
+ 77      9 Species "rice"
+ 77      9 X 11
+ 77      9 Y 14
+ 77      9 ZoneID 1
+ 77      9 families 3f gone false
+ 77:02      9 BlightKnown true
+ 77:02      9 Blighted false
+ 77:02      9 Cut false
+ 77:02      9 Designated false
+ 77:02      9 Harvestable false
+ 77:02      9 ID 9
+ 77:02      9 Sown true
+ 77:02      9 Species "rice"
+ 77:02      9 X 11
+ 77:02      9 Y 14
+ 77:02      9 ZoneID 1
+ 77:02      9 families 3f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== field ripens
+ 77      7 Designated true
+ 77      7 Harvestable true
+ 77      7 families c gone false
+ 77:02      7 Designated true
+ 77:02      7 Harvestable true
+ 77:02      7 families c gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== blight
+ 77      9 Blighted true
+ 77      9 families 20 gone false
+ 77:02      9 Blighted true
+ 77:02      9 families 20 gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== mark far berry
+ 18      6 Candidates.Designated true
+ 18      6 families 8 gone false
+ 18:010800      6 Candidates.Designated true
+ 18:010800      6 Candidates.FoodKind "berries"
+ 18:010800      6 Candidates.Harvestable true
+ 18:010800      6 Candidates.HomeReachable true
+ 18:010800      6 Candidates.ID 6
+ 18:010800      6 Candidates.NutritionPerUnit 500
+ 18:010800      6 Candidates.Reachable true
+ 18:010800      6 Candidates.ReachablePawns [1]
+ 18:010800      6 Candidates.Species "berry_bush"
+ 18:010800      6 Candidates.Visible true
+ 18:010800      6 Candidates.X 34
+ 18:010800      6 Candidates.Y 24
+ 18:010800      6 families 1e gone false
+ 77      6 Designated true
+ 77      6 families 8 gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== unmark far berry
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== cut mark
+ 77      3 Cut true
+ 77      3 families 8 gone false
+ 77      4 Cut true
+ 77      4 families 8 gone false
+ 77:02      3 Cut true
+ 77:02      3 families 8 gone false
+ 77:02      4 Cut true
+ 77:02      4 families 8 gone false
+ 77:0303000000000000000500000000000000      3 Cut true
+ 77:0303000000000000000500000000000000      3 families 8 gone false
+ 99      3 Cut true
+ 99      3 families 8 gone false
+ 99      4 Cut true
+ 99      4 families 8 gone false
+ 99:01      3 Cut true
+ 99:01      3 families 8 gone false
+ 99:01      4 Choppable false
+ 99:01      4 ClaimOwner 0
+ 99:01      4 Cut true
+ 99:01      4 CutWork 1400
+ 99:01      4 ID 4
+ 99:01      4 Mature false
+ 99:01      4 Species "tree"
+ 99:01      4 Tree true
+ 99:01      4 WoodYield 0
+ 99:01      4 X 15
+ 99:01      4 Y 10
+ 99:01      4 families 1f gone false
+ 99:0308000000      3 Choppable true
+ 99:0308000000      3 ClaimOwner 0
+ 99:0308000000      3 Cut true
+ 99:0308000000      3 CutWork 1400
+ 99:0308000000      3 ID 3
+ 99:0308000000      3 Mature true
+ 99:0308000000      3 Species "tree"
+ 99:0308000000      3 Tree true
+ 99:0308000000      3 WoodYield 46
+ 99:0308000000      3 X 14
+ 99:0308000000      3 Y 10
+ 99:0308000000      3 families 1f gone false
+ 99:0308000000      4 Choppable false
+ 99:0308000000      4 ClaimOwner 0
+ 99:0308000000      4 Cut true
+ 99:0308000000      4 CutWork 1400
+ 99:0308000000      4 ID 4
+ 99:0308000000      4 Mature false
+ 99:0308000000      4 Species "tree"
+ 99:0308000000      4 Tree true
+ 99:0308000000      4 WoodYield 0
+ 99:0308000000      4 X 15
+ 99:0308000000      4 Y 10
+ 99:0308000000      4 families 1f gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 Cut true
+ 99:020e0000000a0000000f0000000a000000100000000a000000      4 Cut true
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== cutter claims tree
+ 99      3 ClaimOwner 1
+ 99      3 families 8 gone false
+ 99:01      3 ClaimOwner 1
+ 99:01      3 families 8 gone false
+ 99:0308000000      3 ClaimOwner 1
+ 99:0308000000      3 families 8 gone false
+ 99:020e0000000a0000000f0000000a000000100000000a000000      3 ClaimOwner 1
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== tree cut down
+ 77      3 families 3f gone true
+ 77:02      3 families 3f gone true
+ 77:0303000000000000000500000000000000      3 families 3f gone true
+ 99      3 families 1f gone true
+ 99:01      3 families 1f gone true
+ 99:0308000000      3 families 1f gone true
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== wall closes the way
+ 18      5 Candidates.HomeReachable false
+ 18      5 Candidates.Reachable false
+ 18      5 Candidates.ReachablePawns []
+ 18 starts over
+ 18:010800      5 Candidates.HomeReachable false
+ 18:010800      5 Candidates.Reachable false
+ 18:010800      5 Candidates.ReachablePawns []
+ 18:010800 starts over
+ 99:020e0000000a0000000f0000000a000000100000000a000000 starts over
+== fog closed
+ 77 answers changes of 3f, only whole 0, not 0
+ 99 answers changes of 1f, only whole 0, not 0
+== fog opens
+ 77    tree BlightKnown true
+ 77    tree Blighted false
+ 77    tree Cut false
+ 77    tree Designated false
+ 77    tree Harvestable false
+ 77    tree ID tree
+ 77    tree Sown false
+ 77    tree Species "tree"
+ 77    tree X 13
+ 77    tree Y 7
+ 77    tree ZoneID 0
+ 77    tree families 3f gone false
+ 99    tree Choppable true
+ 99    tree ClaimOwner 0
+ 99    tree Cut false
+ 99    tree CutWork 1400
+ 99    tree ID tree
+ 99    tree Mature true
+ 99    tree Species "tree"
+ 99    tree Tree true
+ 99    tree WoodYield 46
+ 99    tree X 13
+ 99    tree Y 7
+ 99    tree families 1f gone false
