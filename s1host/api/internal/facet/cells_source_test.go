@@ -217,6 +217,16 @@ func TestCellAreaFamiliesFollowTheirWrites(t *testing.T) {
 		t.Fatalf("emptied grave stored=%v", f[0]["Stockpiles.Stored"])
 	}
 
+	// A grave dug while the facet is followed counts too.
+	if !w.g.BuildNow("grave", "wood", "south", 25, 25) {
+		t.Fatal("second grave")
+	}
+	areas.next(16)
+	dug, _ := game.S1MapZones(w.m).At(25, 25)
+	ids := game.S1MapBldgIDs(w.m)
+	game.S1Graves(w.g)[ids[len(ids)-1]] = game.S1Graves(w.g)[grave]
+	areas.expect("body in the new grave", wantRow{entity.EntityID(dug), nativeObsAreaStockpileCapacity, false})
+
 	// Zone deletion emits a tombstone with all stockpile families.
 	w.do(command.Command{Kind: command.DeleteZone, Target: uint64(stock)})
 	areas.expect("delete zone", wantRow{entity.EntityID(stock), nativeObsStockpileMask, true})
@@ -289,6 +299,18 @@ func TestCellHomeReachAnnouncesAndTracksTopology(t *testing.T) {
 		t.Fatal("door")
 	}
 	reach.expect("friendly door is quiet")
+
+	// A forbidden door shuts the colony out; only the walk grid tells.
+	if !w.g.BuildNow("door", "steel", "south", 12, 0) || !w.g.SetGround(12, 1, 12, 29, "rock", "granite", "") {
+		t.Fatal("divided map")
+	}
+	reach.next(8)
+	for _, on := range []bool{true, false} {
+		w.do(command.Command{Kind: command.SetForbidden, Target: uint64(w.at(12, 0)), Enabled: on})
+		reach.expect("door forbidden or allowed", wantRow{1, nativeResourceHomeReach, false})
+	}
+	w.g.SetGround(12, 1, 12, 29, "soil", "", "")
+	reach.next(8)
 
 	// Opening the pocket via terrain change restores reach.
 	if !w.g.SetGround(32, 15, 32, 15, "soil", "", "") {
@@ -427,8 +449,14 @@ func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
 		t.Fatalf("outdoor ground should be all-delta: writer=%x full=%x", ground.at.WriterFamilies, ground.at.FullOnlyFamilies)
 	}
 
-	// Stack write marks Occupancy and announces exact cell ID.
+	// Following tells nothing of what is there already.
+	ground.expect("nothing happened")
 	w.EndTick(0)
+	if len(w.told) != 0 {
+		t.Fatalf("told %d cells that did not change", len(w.told))
+	}
+
+	// Stack write marks Occupancy and announces exact cell ID.
 	clear(w.told)
 	sid := w.stack(item.Wood, 5, 12, 12, nil)
 	w.EndTick(0)
@@ -496,7 +524,76 @@ func TestCellGroundFamiliesFollowTheirWrites(t *testing.T) {
 		t.Fatal("bridge")
 	}
 	game.S1EnsureRooms(w.g)
-	ground.expect("bridge built", wantRow{idA, nativeObsGroundTerrain | nativeObsGroundZoneEligibility | nativeObsGroundFertility, false})
+	topology := nativeObsGroundTerrain | nativeObsGroundZoneEligibility | nativeObsGroundFertility
+	ground.expect("bridge built", wantRow{idA, topology, false})
+
+	// So does a second reader.
+	other := encodeGroundCells([2]int{16, 12}, [2]int{17, 12})
+	idC, idD := entity.EntityID(nativeFacilityCellID(16, 12)), entity.EntityID(nativeFacilityCellID(17, 12))
+	fresh := w.lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: other, Families: mask})
+	fresh.expect("nothing happened")
+
+	// From one growing zone to another, and a plant of another kind in the same place.
+	w.do(command.Command{Kind: command.DesignateGrowZone, X: 16, Y: 12, X2: 16, Y2: 12, Build: uint8(plant.Corn)})
+	from, _ := game.S1MapZones(w.m).At(16, 12)
+	w.do(command.Command{Kind: command.DesignateGrowZone, X: 30, Y: 12, X2: 30, Y2: 12, Build: uint8(plant.Corn)})
+	to, _ := game.S1MapZones(w.m).At(30, 12)
+	fresh.next(8)
+	w.do(command.Command{Kind: command.RemoveZoneCells, Target: uint64(from), X: 16, Y: 12, X2: 16, Y2: 12})
+	w.do(command.Command{Kind: command.ExpandZone, Target: uint64(to), X: 16, Y: 12, X2: 16, Y2: 12})
+	fresh.expect("another zone", wantRow{idC, nativeObsGroundArea | nativeObsGroundZoneEligibility, false})
+	pid, err = w.g.SpawnPlantSpecies("tree", 16, 12, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh.next(8)
+	p, _ = game.S1MapPlants(w.m).Get(pid)
+	p.Species = plant.BerryBush
+	game.S1MapPlants(w.m).Set(pid, p)
+	fresh.expect("another species", wantRow{idC, nativeObsGroundOccupancy, false})
+
+	// A bed that turns takes other ground.
+	if !w.g.BuildNow("bed", "wood", "south", 17, 12) {
+		t.Fatal("bed")
+	}
+	game.S1EnsureRooms(w.g)
+	fresh.next(8)
+	bed := w.at(17, 12)
+	b, _ := game.S1MapBldgs(w.m).Get(bed)
+	b.Facing = construction.West
+	game.S1MapBldgs(w.m).Set(bed, b)
+	fresh.expect("turned bed", wantRow{idD, topology, false})
+
+	// The walk grid alone: a door forbidden, then a hostile one claimed.
+	last := encodeGroundCells([2]int{20, 20}, [2]int{21, 20})
+	idE := entity.EntityID(nativeFacilityCellID(20, 20))
+	door := w.lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetCurrentGroundFacts, Selector: last, Families: cellGroundDeltaBase})
+	if !w.g.BuildNow("door", "steel", "south", 20, 20) {
+		t.Fatal("door")
+	}
+	w.do(command.Command{Kind: command.SetForbidden, Target: uint64(w.at(20, 20)), Enabled: true})
+	door.next(8)
+	w.do(command.Command{Kind: command.SetForbidden, Target: uint64(w.at(20, 20))})
+	door.expect("door allowed", wantRow{idE, nativeObsGroundTerrain | nativeObsGroundZoneEligibility, false})
+	b, _ = game.S1MapBldgs(w.m).Get(w.at(20, 20))
+	b.Hostile, b.Ancient = true, true
+	game.S1MapBldgs(w.m).Set(w.at(20, 20), b)
+	w.g.SetGround(0, 0, 0, 0, "soil", "", "")
+	door.next(8)
+	w.do(command.Command{Kind: command.DesignateClaim, X: 20, Y: 20, X2: 20, Y2: 20})
+	door.expect("hostile door claimed", wantRow{idE, nativeObsGroundTerrain | nativeObsGroundZoneEligibility, false})
+}
+
+// at is the building that has its corner on a cell.
+func (w *watched) at(x, y int) entity.EntityID {
+	w.Helper()
+	for _, id := range game.S1MapBldgIDs(w.m) {
+		if b := game.S1MapBldgs(w.m).Ref(id); b.X == x && b.Y == y {
+			return id
+		}
+	}
+	w.Fatalf("no building at %d,%d", x, y)
+	return 0
 }
 
 func TestCellsUnknownAndRejectedSelectors(t *testing.T) {

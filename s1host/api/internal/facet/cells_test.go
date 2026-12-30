@@ -406,7 +406,7 @@ func TestNativeSelectedGroundWorkAccessMatchesPackedMasks(t *testing.T) {
 
 	width, height := w.g.Width(), w.g.Height()
 	f := modapi.ObservationFacetCurrentGroundFacts
-	mask := nativeObsGroundPosition | cellGroundWork
+	mask := nativeObsGroundPosition | nativeObservationFamily(modapi.ObservationFacetCurrentGroundFacts, "WorkPawns")
 	check := func(label string) {
 		t.Helper()
 		var ref behavior.TacticalAccessPage
