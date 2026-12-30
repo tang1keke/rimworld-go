@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"rimworld-go/api/internal/facet"
+	"rimworld-go/api/internal/facts"
 	"rimworld-go/api/internal/hostsave"
 	"rimworld-go/api/internal/scripting"
 	"rimworld-go/internal/application/game"
@@ -44,14 +45,15 @@ type Runner struct {
 }
 
 // Saved is what the runner adds to a save of the core: module identities and
-// states, provider states with their event watermark, and who sent the commands
-// that still wait in the core's queue.
+// states, provider states with their event watermark, who sent the commands
+// that still wait in the core's queue, and whose orders the pawns follow.
 type Saved struct {
 	Modules   []hostsave.TrustedModuleIdentity
 	States    []hostsave.ModuleState
 	Providers []behavior.StoredState
 	Sequence  uint64
 	Commands  []SavedCommand
+	Orders    []facts.Order
 }
 
 // SavedCommand is a queued command as it was sent, by its number in the queue.
@@ -67,8 +69,12 @@ func (h *Runner) Save() (Saved, error) {
 	if err != nil {
 		return Saved{}, err
 	}
-	return Saved{Modules: h.ModuleIdentities(), States: h.ExportModuleStates(), Providers: states,
-		Sequence: h.EventSequence(), Commands: h.saveCommands()}, nil
+	held := Saved{Modules: h.ModuleIdentities(), States: h.ExportModuleStates(), Providers: states,
+		Sequence: h.EventSequence(), Commands: h.saveCommands()}
+	if h.src.Facts != nil {
+		held.Orders = h.src.Facts.Orders()
+	}
+	return held, nil
 }
 
 // Attach selects modules, given in load order, for g and restores what saved
@@ -118,6 +124,7 @@ func Attach(g *game.Game, src Sources, saved *Saved, modules ...modapi.Module) (
 	h.openMaps = slices.Clone(game.S1Maps(g))
 	if src.Facts != nil {
 		src.Facts.Subscribe(h.wantsFact)
+		src.Facts.SetOrders(saved.Orders)
 	}
 	game.UseS1Host(g, h)
 	return h, nil

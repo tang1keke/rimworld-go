@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"rimworld-go/api/behaviorhost"
+	"rimworld-go/api/internal/live"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/modding"
 	"rimworld-go/internal/domain/pawn/schedule"
@@ -79,7 +80,8 @@ func selection(modules []modapi.Module) (game.Content, []modapi.Module, error) {
 
 // open attaches the runner to g and wraps both.
 func open(g *game.Game, saved *behaviorhost.Saved, modules []modapi.Module) (*Session, error) {
-	run, err := behaviorhost.Attach(g, behaviorhost.Sources{}, saved, modules...)
+	seen, told := live.Of(g)
+	run, err := behaviorhost.Attach(g, behaviorhost.Sources{Observation: seen, Facts: told}, saved, modules...)
 	if err != nil {
 		return nil, err
 	}

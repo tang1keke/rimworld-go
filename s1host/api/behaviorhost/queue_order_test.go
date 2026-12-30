@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"rimworld-go/api/internal/facts"
 	"rimworld-go/api/internal/scripting"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/command"
@@ -211,6 +212,8 @@ type queueFacts struct {
 func (f *queueFacts) Subscribe(wants func(event.Kind) bool) { f.Reset(); f.Want = wants }
 func (f *queueFacts) Fact(e game.S1Fact)                    { f.calls = append(f.calls, "fact "+e.Name) }
 func (f *queueFacts) Working(entity.EntityID, string)       {}
+func (f *queueFacts) Orders() []facts.Order                 { return nil }
+func (f *queueFacts) SetOrders([]facts.Order)               {}
 func (f *queueFacts) BeginCommand(id uint32, c behavior.Command) {
 	f.calls = append(f.calls, fmt.Sprintf("begin %d %s/%d", id, c.Provider, c.Request))
 }

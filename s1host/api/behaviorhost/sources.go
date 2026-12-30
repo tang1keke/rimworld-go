@@ -4,6 +4,7 @@
 package behaviorhost
 
 import (
+	"rimworld-go/api/internal/facts"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/pkg/behavior"
@@ -50,4 +51,8 @@ type Facts interface {
 	// returns all queued facts in emit order. The slice is valid until the next
 	// call.
 	EndTick(tick uint64) []event.Event
+	// Orders are the providers' orders that pawns still follow or wait for; a
+	// save keeps them and SetOrders takes them up again.
+	Orders() []facts.Order
+	SetOrders([]facts.Order)
 }
