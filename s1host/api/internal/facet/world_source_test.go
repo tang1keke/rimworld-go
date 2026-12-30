@@ -4,24 +4,23 @@
 package facet
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
 	"reflect"
 	"slices"
 	"testing"
 
+	"github.com/fxamacker/cbor/v2"
+
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/industry"
 	"rimworld-go/internal/domain/building/construction"
-	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
 	"rimworld-go/internal/domain/economy/trade"
 	"rimworld-go/internal/domain/faction"
-	"rimworld-go/internal/domain/incident"
-	"rimworld-go/internal/domain/pawn/health"
 	qd "rimworld-go/internal/domain/quest"
 	"rimworld-go/internal/domain/sim/command"
-	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/caravan"
 	"rimworld-go/pkg/behavior"
 	"rimworld-go/pkg/modapi"
@@ -85,51 +84,79 @@ func TestWorldVisitsQuestsLettersAndOpenCaravans(t *testing.T) {
 		t.Fatalf("expected only Caravans unknown, got epoch=%d unknown=%x", batch.Epoch, batch.Unknown)
 	}
 
-	// Follow quests and letters via their version gates.
-	ql := w.scope(modapi.ObservationFacetVisitsWorld, nativeObsWorldQuests|nativeObsWorldLetters)
-	ql.expect("quiet start")
-
-	// Unrelated stack write must not move quests or letters.
+	r := w.whole(modapi.ObservationFacetVisitsWorld, nativeObsWorldQuests|nativeObsWorldLetters)
 	hx, hy := game.S1Home(g)
 	if _, err := g.SpawnStack(item.Wood, 5, hx, hy); err != nil {
 		t.Fatal(err)
 	}
-	ql.expect("unrelated stack")
+	r.changed("a stack")
 
-	// Offering a quest moves both Quests and Letters (offer letter).
 	g.Enqueue(command.Command{Kind: command.DevOfferQuest, Index: int(qd.Camp)})
 	g.Step(1)
-	got := ql.expect("quest offered", wantRow{entity.EntityID(nativeObsWorldAggregateID), nativeObsWorldQuests | nativeObsWorldLetters, false})
-	qs := WorldQuestSources(g).Queries()
-	var questID uint32
-	for id := range qs.QuestIDs() {
-		questID = id
-		break
+	r.changed("quest offered", "Expeditions.Letters", "Expeditions.Quests")
+	quest := func() behavior.Quest {
+		t.Helper()
+		var quests []behavior.Quest
+		if err := cbor.Unmarshal(r.was["Expeditions.Quests"], &quests); err != nil || len(quests) != 1 {
+			t.Fatalf("quests %+v, %v", quests, err)
+		}
+		return quests[0]
 	}
-	if questID == 0 {
-		t.Fatal("no quest offered")
-	}
-	q, ok := qs.Quest(questID)
-	if !ok || q.OfferLetterID == 0 {
+	q := quest()
+	if q.OfferLetterID == 0 {
 		t.Fatalf("missing offer letter: %+v", q)
 	}
-	if len(got) != 1 || got[0]["Expeditions.Quests"] == nil || got[0]["Expeditions.Letters"] == nil {
-		t.Fatalf("missing quest/letter payload: %+v", got)
-	}
-
-	// Dismissing the offer letter updates Letters AND drops OfferLetterID in Quests.
 	g.Enqueue(command.Command{Kind: command.DismissLetter, Target: q.OfferLetterID})
 	g.Step(1)
-	ql.expect("offer letter dismissed", wantRow{entity.EntityID(nativeObsWorldAggregateID), nativeObsWorldQuests | nativeObsWorldLetters, false})
-
-	// Accepting the quest updates Quests (and may post a letter); agree checks parity.
-	g.Enqueue(command.Command{Kind: command.AcceptQuest, Index: int(questID), Count: 0})
-	g.Step(1)
-	rows := ql.next(8)
-	if ql.at.From == 0 || len(rows) != 1 || rows[0].Families&nativeObsWorldQuests == 0 {
-		t.Fatalf("quest accept delta: %+v (from=%d)", rows, ql.at.From)
+	r.changed("offer letter dismissed", "Expeditions.Letters", "Expeditions.Quests")
+	if left := quest(); left.OfferLetterID != 0 {
+		t.Fatalf("the dismissed letter is still named: %+v", left)
 	}
-	ql.agree("quest accepted")
+	g.Enqueue(command.Command{Kind: command.AcceptQuest, Index: int(q.ID), Count: 0})
+	g.Step(1)
+	r.read()
+	if now := quest(); now.State == q.State {
+		t.Fatalf("accepted: %+v", now)
+	}
+}
+
+// wholeRead is a read of families that are sent whole each time.
+type wholeRead struct {
+	w   *watched
+	at  modapi.FacetFamilies
+	was map[string]cbor.RawMessage
+}
+
+func (w *watched) whole(facet modapi.FacetID, families modapi.FamilyMask) *wholeRead {
+	w.Helper()
+	r := &wholeRead{w: w, at: modapi.FacetFamilies{Facet: facet, Families: families}}
+	r.read()
+	return r
+}
+
+func (r *wholeRead) read() {
+	r.w.Helper()
+	page := r.w.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{r.at}, 8)
+	if len(page.Rows) != 1 || page.Unknown[0] != 0 || page.FullOnlyFamilies != r.at.Families || page.WriterFamilies != 0 {
+		r.w.Fatalf("whole read: %+v", page)
+	}
+	r.was = raw(r.w.T, page.Rows[0])
+}
+
+// changed reads again; the fields named must differ from the last read, and only they.
+func (r *wholeRead) changed(when string, fields ...string) {
+	r.w.Helper()
+	was := r.was
+	r.read()
+	var got []string
+	for name, v := range r.was {
+		if !bytes.Equal(v, was[name]) {
+			got = append(got, name)
+		}
+	}
+	if slices.Sort(got); !slices.Equal(got, fields) {
+		r.w.Errorf("%s: %v changed, want %v", when, got, fields)
+	}
 }
 
 func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
@@ -171,7 +198,7 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	// Stable stash starts empty.
 	stableScope := w.lane(modapi.FacetFamilies{
 		Facet:    modapi.ObservationFacetVisitsWorld,
-		Families: worldStashStable,
+		Families: modapi.ObservationWorldStashStableFamilies(),
 		Selector: modapi.ObservationWorldStashStableSelector(),
 	})
 	if len(stableScope.rows) != 0 {
@@ -205,7 +232,7 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	personScope.expect("quiet departed person")
 
 	// Stable stash delivers one row on departure WITHOUT restarting its cursor.
-	stableScope.expect("stable stash after departure", wantRow{a, worldStashStable, false})
+	stableScope.expect("stable stash after departure", wantRow{a, modapi.ObservationWorldStashStableFamilies(), false})
 	stableScope.expect("quiet stable stash")
 
 	g.Enqueue(command.Command{Kind: command.RenamePawn, Pawn: uint64(a), Name: command.RenameName("Alpha", "Ali", "One")})
@@ -222,7 +249,7 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 		return observationWorldStashPresent(g, 0, b) && observationWorldStashPresent(g, 0, c)
 	})
 	// Stable stash gets b and c as pure Deltas (no cursor restart).
-	stableScope.expect("stable stash b and c", wantRow{b, worldStashStable, false}, wantRow{c, worldStashStable, false})
+	stableScope.expect("stable stash b and c", wantRow{b, modapi.ObservationWorldStashStableFamilies(), false}, wantRow{c, modapi.ObservationWorldStashStableFamilies(), false})
 
 	stashRead := []modapi.FacetFamilies{{
 		Facet:    modapi.ObservationFacetVisitsWorld,
@@ -248,14 +275,14 @@ func TestWorldSelectorsStashStableAndPerson(t *testing.T) {
 	if restarted.From != 0 || !restarted.More || len(restarted.Rows) != 1 || restarted.Rows[0].ID != uint64(b) {
 		t.Fatalf("stash roster change did not restart Full: %+v", restarted)
 	}
-	stableScope.expect("stable stash rename b and remove a", wantRow{b, nativeObsWorldPawnIdentity, false}, wantRow{a, worldStashStable, true})
+	stableScope.expect("stable stash rename b and remove a", wantRow{b, nativeObsWorldPawnIdentity, false}, wantRow{a, modapi.ObservationWorldStashStableFamilies(), true})
 	stableScope.expect("quiet stable stash after return")
 	// Person selector receives a Tombstone when a returns onto map 0.
 	personScope.expect("returned person", wantRow{a, nativeObsWorldPawnPresence, true})
 	personScope.expect("quiet after return")
 }
 
-func TestWorldTradeStateOpenFamiliesAndDeltas(t *testing.T) {
+func TestWorldTradeStateOpenFamiliesAndReads(t *testing.T) {
 	c, gen, console, pawn := orbitalScene(t)
 	w := watchOver(c, worldGroups()...)
 
@@ -263,62 +290,56 @@ func TestWorldTradeStateOpenFamiliesAndDeltas(t *testing.T) {
 	// Session (Trade) and Requests in Unknown, and deliver Inventory + Comms.
 	all := modapi.ObservationFamilyMask(modapi.ObservationFacetTradeState)
 	batch := w.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetTradeState, Families: all}}, 8)
-	wantUnknown := all &^ tradeStateFull
-	if batch.Epoch == 0 || batch.Unknown[0] != wantUnknown || len(batch.Rows) != 1 || batch.Rows[0].Families != tradeStateFull {
+	wantUnknown := all &^ readable(modapi.ObservationFacetTradeState)
+	if batch.Epoch == 0 || batch.Unknown[0] != wantUnknown || len(batch.Rows) != 1 || batch.Rows[0].Families != readable(modapi.ObservationFacetTradeState) {
 		t.Fatalf("trade state coverage: unknown=%x want=%x rows=%+v", batch.Unknown, wantUnknown, batch.Rows)
 	}
-	if bad := w.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetTradeState, Families: tradeStateFull, Selector: []byte{1}}}, 8); bad.Unknown[0] != tradeStateFull || len(bad.Rows) != 0 {
+	if bad := w.e.ChangesSince(0, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetTradeState, Families: readable(modapi.ObservationFacetTradeState), Selector: []byte{1}}}, 8); bad.Unknown[0] != readable(modapi.ObservationFacetTradeState) || len(bad.Rows) != 0 {
 		t.Fatalf("non-empty selector admitted on 67: %+v", bad)
 	}
 
-	s := w.scope(modapi.ObservationFacetTradeState, tradeStateFull)
-	s.expect("quiet start")
+	s := w.whole(modapi.ObservationFacetTradeState, readable(modapi.ObservationFacetTradeState))
+	s.changed("quiet start")
 
-	// Inventory delta when a stockpile + silver appears and is reserved/forbidden.
+	// Inventory changes when a stockpile + silver appears and is reserved/forbidden.
 	c.do(command.Command{Kind: command.DesignateStockpile, X: 14, Y: 8, X2: 15, Y2: 8})
 	silver := c.stack(item.Silver, 250, 14, 8, nil)
-	s.expect("silver in stockpile", wantRow{1, nativeObsWorldTradeInventory, false})
+	s.changed("silver in stockpile", "Inventory")
 	c.do(command.Command{Kind: command.SetForbidden, Target: uint64(silver), Enabled: true})
-	s.expect("forbid silver", wantRow{1, nativeObsWorldTradeInventory, false})
+	s.changed("forbid silver", "Inventory")
 	c.do(command.Command{Kind: command.SetForbidden, Target: uint64(silver)})
-	s.expect("allow silver", wantRow{1, nativeObsWorldTradeInventory, false})
+	s.changed("allow silver", "Inventory")
 
-	// Comms delta when console loses power and regains power.
+	// Comms changes when console loses power and regains power.
 	game.S1Fuel(c.g)[gen] = 0
 	c.g.Step(120)
-	s.expect("console unpowered", wantRow{1, nativeObsWorldTradeComms, false})
+	s.changed("console unpowered", "RadioFacilities")
 
 	spec, _ := industry.FuelSpec(construction.WoodGenerator)
 	game.S1Fuel(c.g)[gen] = spec.CapTicks
 	c.g.Step(120)
-	s.expect("console powered", wantRow{1, nativeObsWorldTradeComms, false})
+	s.changed("console powered", "RadioFacilities")
 
-	// Open comms session -> Comms delta, and faction goodwill change -> Comms delta.
+	// Open comms session and a change of goodwill change the radio.
 	factions := game.S1Ng1StateFactions(game.S1Ng(c.g))
 	b, _ := game.S1MapBldgs(c.m).Get(console)
 	c.do(command.Command{Kind: command.Prioritize, Pawn: uint64(pawn), Order: command.OrderUseComms, X: b.X, Y: b.Y})
 	stepUntil(t, c.g, 600, "comms open", func() bool { _, ok := c.g.CommsView(); return ok })
-	f := s.expect("comms opened", wantRow{1, nativeObsWorldTradeComms, false})[0]
-	if f["CommsOpen"] != true {
-		t.Fatalf("expected CommsOpen true: %+v", f)
-	}
+	s.changed("comms opened", "Comms", "CommsOpen")
 	if len(factions) > 0 {
 		for i := range factions {
 			if !faction.DefOf(factions[i].Type).Hidden {
 				faction.Adjust(&factions[i], 5, "test")
-				s.expect("goodwill changed", wantRow{1, nativeObsWorldTradeComms, false})
+				s.changed("goodwill changed", "Comms")
 				break
 			}
 		}
 	}
 	c.do(command.Command{Kind: command.CloseComms})
-	f = s.expect("comms closed", wantRow{1, nativeObsWorldTradeComms, false})[0]
-	if f["CommsOpen"] != false {
-		t.Fatalf("expected CommsOpen false: %+v", f)
-	}
+	s.changed("comms closed", "Comms", "CommsOpen")
 }
 
-func TestWorldTradeStateGoodwillDelta(t *testing.T) {
+func TestWorldTradeStateGoodwill(t *testing.T) {
 	g := setupColony(t, false, 1)
 	m := game.S1CurrentMap(g)
 	pawn := game.S1MapPawnIDs(m)[0]
@@ -365,13 +386,13 @@ func TestWorldTradeStateGoodwillDelta(t *testing.T) {
 	console := game.S1LayerBldgAt(g, cx+2, cy+3, construction.LayerObject)
 	g.Step(120)
 	w := watchOver(colony{t, g, m}, worldGroups()...)
-	s := w.scope(modapi.ObservationFacetTradeState, nativeObsWorldTradeComms)
+	s := w.whole(modapi.ObservationFacetTradeState, nativeObsWorldTradeComms)
 	b, _ := game.S1MapBldgs(m).Get(console)
 	game.S1MapPositions(m).Set(pawn, game.Position{X: b.X, Y: b.Y + 1})
 	g.Enqueue(command.Command{Kind: command.Prioritize, Pawn: uint64(pawn), Order: command.OrderUseComms, X: b.X, Y: b.Y})
 	g.ApplyPending()
 	stepUntil(t, g, 600, "comms open", func() bool { _, ok := g.CommsView(); return ok })
-	s.expect("comms opened", wantRow{1, nativeObsWorldTradeComms, false})
+	s.changed("comms opened", "Comms", "CommsOpen")
 	factions := game.S1Ng1StateFactions(game.S1Ng(g))
 	adjusted := false
 	for i := range factions {
@@ -387,7 +408,7 @@ func TestWorldTradeStateGoodwillDelta(t *testing.T) {
 	if !adjusted {
 		t.Fatal("no non-hidden faction goodwill changed")
 	}
-	s.expect("goodwill changed", wantRow{1, nativeObsWorldTradeComms, false})
+	s.changed("goodwill changed", "Comms")
 }
 
 func TestWorldQueryFacetsSelectionAndMissingRows(t *testing.T) {
@@ -507,7 +528,7 @@ func TestWorldTwoMapsOpen(t *testing.T) {
 
 	// Home-scoped query facets (68, 73, 103, 112) must return Unknown on the foreign map.
 	pairSel := worldPairSelector(behavior.TradeOrderPair{Pawn: uint64(member), Target: ^uint64(0)})
-	req := behavior.TradeQuoteRequest{Buyer: uint64(member), Offer: trade.EncodeOffer([]trade.Delta{{Kind: item.Components, Qty: -1}})}
+	req := behavior.TradeQuoteRequest{Buyer: uint64(member), Trader: ^uint64(0), Offer: trade.EncodeOffer([]trade.Delta{{Kind: item.Components, Qty: -1}})}
 	for _, read := range []modapi.FacetFamilies{
 		{Facet: modapi.ObservationFacetCaravanRoute, Families: rMask, Selector: rSel},
 		{Facet: modapi.ObservationFacetCommsPreview, Families: rMask, Selector: pairSel},
@@ -548,7 +569,7 @@ func TestWorldTwoMapsOpen(t *testing.T) {
 	}
 
 	// Facet 67 on the second map reads cleanly without mutating active map or hash.
-	siteTrade := w.e.ChangesSince(siteID, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetTradeState, Families: tradeStateFull}}, 8)
+	siteTrade := w.e.ChangesSince(siteID, 0, 0, []modapi.FacetFamilies{{Facet: modapi.ObservationFacetTradeState, Families: readable(modapi.ObservationFacetTradeState)}}, 8)
 	if siteTrade.Unknown[0] != 0 || len(siteTrade.Rows) != 1 {
 		t.Fatalf("trade state on second map: %+v", siteTrade)
 	}
@@ -572,8 +593,8 @@ func TestWorldEndOfTickDoesNothing(t *testing.T) {
 			t.Fatalf("facet %d announced %x", f, got)
 		}
 	}
-	w.scope(modapi.ObservationFacetVisitsWorld, worldFull)
-	w.scope(modapi.ObservationFacetTradeState, tradeStateFull)
+	w.scope(modapi.ObservationFacetVisitsWorld, readable(modapi.ObservationFacetVisitsWorld))
+	w.scope(modapi.ObservationFacetTradeState, readable(modapi.ObservationFacetTradeState))
 	w.take()
 	clear(w.told)
 	c.g.Step(10)
@@ -582,48 +603,66 @@ func TestWorldEndOfTickDoesNothing(t *testing.T) {
 	}
 }
 
-func TestWorldFollowsRandomTicks(t *testing.T) {
-	also := func(g *game.Game, r *randx.Rand) {
-		switch r.IntN(16) {
-		case 0:
-			g.FireIncident(incident.DefOf(incident.TraderCaravan).Key)
-		case 1:
-			g.FireIncident(incident.DefOf(incident.VisitorGroup).Key)
-		case 2:
-			g.FireIncident(incident.DefOf(incident.OrbitalTrader).Key)
-		case 3:
-			g.Enqueue(command.Command{Kind: command.DevOfferQuest, Index: int(qd.Camp)})
-		case 4:
-			if list := game.S1OpenLetters(g); len(list) > 0 {
-				g.Enqueue(command.Command{Kind: command.DismissLetter, Target: list[0].ID})
+// TestWorldFollowsCaravans reads the two selectors with changes while people
+// leave and come home, against reads from the start.
+func TestWorldFollowsCaravans(t *testing.T) {
+	g, plain := setupColony(t, true, 1), setupColony(t, true, 1)
+	w := watchOver(colony{t, g, game.S1CurrentMap(g)}, worldGroups()...)
+	dest := nearFreeTile(t, g)
+	var lanes []*scope
+	for _, id := range game.S1MapPawnIDs(game.S1CurrentMap(g)) {
+		lanes = append(lanes, w.lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetVisitsWorld,
+			Families: nativeObsWorldPawnPresence, Selector: modapi.ObservationWorldPersonSelector(uint64(id))}))
+	}
+	lanes = append(lanes, w.lane(modapi.FacetFamilies{Facet: modapi.ObservationFacetVisitsWorld,
+		Families: modapi.ObservationWorldStashStableFamilies(), Selector: modapi.ObservationWorldStashStableSelector()}))
+	came, went := 0, 0
+	r, same := randx.New(77), randx.New(77)
+	for tick := 0; tick < 20000; {
+		n := 1 + r.IntN(40)
+		same.IntN(40)
+		for _, c := range [2]struct {
+			g *game.Game
+			r *randx.Rand
+		}{{g, r}, {plain, same}} {
+			pawns := game.S1MapPawnIDs(game.S1CurrentMap(c.g))
+			switch k := c.r.IntN(30); {
+			case k == 0 && len(pawns) > 1:
+				c.g.Enqueue(command.Command{Kind: command.FormCaravan, Name: fmt.Sprint(pawns[c.r.IntN(len(pawns))]), Count: dest})
+			case k == 1:
+				for _, cv := range game.S1WorldStateCaravans(game.S1WorldSt(c.g)) {
+					c.g.Enqueue(command.Command{Kind: command.CaravanReturn, Target: cv.C.ID})
+				}
+			case k == 2:
+				if out := game.S1WorldStateStashed(game.S1WorldSt(c.g)); len(out) > 0 {
+					c.g.Enqueue(command.Command{Kind: command.RenamePawn, Pawn: uint64(out[0].ID), Name: command.RenameName("A", fmt.Sprint("N", c.r.IntN(99)), "B")})
+				}
 			}
-		case 5:
-			hx, hy := game.S1Home(g)
-			g.BuildNow(construction.RadioConsole.String(), "steel", "south", hx+r.IntN(7)-3, hy+r.IntN(7)-3)
-		case 6:
-			qs := WorldQuestSources(g).Queries()
-			for id := range qs.QuestIDs() {
-				g.Enqueue(command.Command{Kind: command.AcceptQuest, Index: int(id), Count: 0})
-				break
+			c.g.Step(n)
+		}
+		tick += n
+		for i, s := range lanes {
+			if tick%7 == 0 && i != 0 {
+				continue // a lane that is not due
 			}
-		case 7:
-			// Occasionally injure a visitor or colonist to exercise health & death.
-			m := game.S1CurrentMap(g)
-			if ids := game.S1MapRaiderIDs(m); len(ids) > 0 && r.IntN(4) == 0 {
-				g.Injure(ids[r.IntN(len(ids))], health.MaxHP/4)
+			rows := s.next(uint32(1 + tick%5))
+			if s.over { // the reads from the start use up the cursors
+				rows = nil
 			}
-		case 8:
-			// Stockpile with silver to exercise trade inventory.
-			hx, hy := game.S1Home(g)
-			g.Enqueue(command.Command{Kind: command.DesignateStockpile, Build: uint8(zone.KindStockpile), X: hx, Y: hy, X2: hx + 1, Y2: hy + 1})
-			_, _ = g.SpawnStack(item.Silver, 50, hx, hy)
+			for _, row := range rows {
+				if row.Tombstone {
+					came++
+				} else {
+					went++
+				}
+			}
+			s.agree(fmt.Sprint("tick ", tick))
 		}
 	}
-	lanes := []modapi.FacetFamilies{
-		{Facet: modapi.ObservationFacetVisitsWorld, Families: worldFull},
-		{Facet: modapi.ObservationFacetVisitsWorld, Families: worldStashStable, Selector: modapi.ObservationWorldStashStableSelector()},
-		{Facet: modapi.ObservationFacetVisitsWorld, Families: nativeObsWorldPawnPresence, Selector: modapi.ObservationWorldPersonSelector(1)},
-		{Facet: modapi.ObservationFacetTradeState, Families: tradeStateFull},
+	if g.StateHash() != plain.StateHash() {
+		t.Fatal("the reads changed the colony")
 	}
-	followRandomTicks(t, worldGroups, also, lanes...)
+	if came < 4 || went < 8 {
+		t.Fatalf("%d rows ended and %d were told: nobody travelled", came, went)
+	}
 }
