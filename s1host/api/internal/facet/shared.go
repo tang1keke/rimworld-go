@@ -191,13 +191,15 @@ func (h nativeWorkEntities) BehaviorReadAnimals() []game.AnimalView {
 // NativeRead binds the current map's native owners to a request-scoped port.
 func NativeRead(g *game.Game) nativeview.Owner {
 	return nativeview.Owner{
-		IDs:           func() lister.Sources { return listerSources(g) },
-		PensOf:        func() []behavior.PenView { return behaviorPenViews(g) },
-		ZonesOf:       func() []game.ZoneView { return game.S1ZoneViews(g) },
-		RoomsOf:       func() []game.RoomView { return behaviorRoomViewsReadOnly(g) },
-		LandingOf:     func() [2]int { x, y := game.S1LandingSpot(g); return [2]int{x, y} },
-		HomeOf:        func() []uint8 { var v game.WorldView; game.S1FillHomeView(g, &v); return v.Home },
-		ResearchOf:    func() ([]game.ResearchView, map[string]string) { return game.S1Lab(g).Lists(game.S1ViewCacheOn(game.S1MapViews(game.S1CurrentMap(g)))) },
+		IDs:       func() lister.Sources { return listerSources(g) },
+		PensOf:    func() []behavior.PenView { return behaviorPenViews(g) },
+		ZonesOf:   func() []game.ZoneView { return game.S1ZoneViews(g) },
+		RoomsOf:   func() []game.RoomView { return behaviorRoomViewsReadOnly(g) },
+		LandingOf: func() [2]int { x, y := game.S1LandingSpot(g); return [2]int{x, y} },
+		HomeOf:    func() []uint8 { var v game.WorldView; game.S1FillHomeView(g, &v); return v.Home },
+		ResearchOf: func() ([]game.ResearchView, map[string]string) {
+			return game.S1Lab(g).Lists(game.S1ViewCacheOn(game.S1MapViews(game.S1CurrentMap(g))))
+		},
 		PowerNetsOf:   func() []game.PowerNetView { return behaviorPowerNetsReadOnly(g) },
 		FiresOf:       func() []game.FireView { var v game.WorldView; game.S1FillFireView(g, &v); return v.Fires },
 		SnowOf:        func() []uint8 { return game.S1SnowOf(g).View().Snow },
