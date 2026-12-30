@@ -7,12 +7,15 @@ package facet
 
 import (
 	"maps"
+	"math/bits"
 	"slices"
 
 	"rimworld-go/api/internal/coreview"
+	"rimworld-go/api/internal/lister"
 	"rimworld-go/api/internal/workfacts"
 	"rimworld-go/internal/application/game"
 	"rimworld-go/internal/application/game/care"
+	"rimworld-go/internal/application/game/combat"
 	"rimworld-go/internal/application/game/craft"
 	"rimworld-go/internal/application/game/postpone"
 	"rimworld-go/internal/domain/ai/job"
@@ -574,6 +577,55 @@ func observationWorkFoodProductionFields(m *game.S1MapState, a *nativeObservatio
 	return fields, true
 }
 
+// MapWork needs only the count and presence of threats, not a tactical
+// snapshot. The real Native raid roster, mental-break owner and existing
+// combat animal candidate index are the possible threat sources. Use the
+// same visible pawn/animal verdicts as the original tactical row producer.
+func observationWorkFoodFullThreat(g *game.Game, m *game.S1MapState) (map[string]any, bool) {
+	if m == nil || game.S1MapGrid(m) == nil {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+
+	threats := 0
+	mask := nativeObservationFamily(modapi.ObservationFacetTactical, "Tactical.Threats.ID")
+	countPawn := func(id entity.EntityID) {
+		if p, ok := observationTacticalPawnView(g, id, mask); ok && BehaviorHostilePawn(g, p) {
+			threats++
+		}
+	}
+	for _, id := range game.S1MapRaiderIDs(m) {
+		countPawn(id)
+	}
+	// A resident cannot be a hostile tactical pawn without a live local
+	// mental threat. The existing owner map is already the exact superset.
+	for id := range game.S1Breaks(g) {
+		if _, raider := slices.BinarySearch(game.S1MapRaiderIDs(m), id); !raider && localMentalThreat(g, id) {
+			countPawn(id)
+		}
+	}
+	// The lister's original boolean summary admits an animal whose position
+	// record is missing if its default cell is visible. Preserve that
+	// distinction: the actual tactical row requires a physical position.
+	hostileAnimal := false
+	for id := range lister.ThreatAnimalIDs(game.S1MapAnimalIDs(m), uint64(game.S1Clock(g).Now()), game.S1MapAnimals(m).Get, func(a0 entity.EntityID, a1 animal.State, a2 uint64) bool {
+		return combat.S1StrikesFoeID(game.S1MapCombat(game.S1CurrentMap(g)).Strikes, a0, a2)
+	}, game.S1MapPositions(m), func(a0 int, a1 int) bool { return game.S1Fogged(g, a0, a1) }) {
+		if !observationAnimalListed(m, id) {
+			continue
+		}
+		hostileAnimal = true
+		if game.S1MapPositions(m).Has(id) {
+			threats++
+		}
+	}
+	source := NativeRead(g)
+	active := threats > 0 || source.Lists.HostileBuilding() || hostileAnimal || source.ArrivalCount() > 0
+	return map[string]any{"Threats": threats, "ThreatActive": active}, true
+}
+
 // Read only the requested live source. Any aggregate built here is local to
 // this call: it is not an observation tracker, baseline, or writer enrollment.
 // Full MapWork needs current plant work counts and, only for the
@@ -754,6 +806,36 @@ func observationWorkFoodFieldsProduction(g *game.Game, m *game.S1MapState, facet
 	}
 	return fields, true
 
+}
+
+// observationNativePens uses the actual map-local pen owner. PenTroughs
+// identifies serving standing buildings; callers join PF4 to decide whether
+// a particular trough is usable. No frames or blueprints enter this roster.
+func observationNativePens(g *game.Game, m *game.S1MapState) []behavior.Pen {
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	rows := behaviorPenViews(g)
+	out := make([]behavior.Pen, 0, len(rows))
+	for _, p := range rows {
+		v := behavior.Pen{Marker: uint64(p.ID), X: p.X, Y: p.Y, Name: p.Name, Enclosed: p.Enclosed, Animals: p.Animals, GrazePerDay: p.GrazePerDay, DemandPerDay: p.DemandPerDay, TroughStock: p.TroughStock}
+		for _, s := range p.Settings.Species {
+			v.Settings.Species = append(v.Settings.Species, behavior.PenSpecies{Key: s.Key, Allow: s.Allow, Male: s.Male, Female: s.Female})
+		}
+		v.Settings.AutoCut = append([]string(nil), p.Settings.AutoCut...)
+		for i, w := range p.Bits {
+			for ; w != 0; w &= w - 1 {
+				c := i*64 + bits.TrailingZeros64(w)
+				v.Cells = append(v.Cells, behavior.Cell{X: c % game.S1MapGrid(m).Width(), Y: c / game.S1MapGrid(m).Width()})
+			}
+		}
+		for _, id := range p.Troughs {
+			v.Troughs = append(v.Troughs, uint64(id))
+			v.TroughContents = addNativePenContents(v.TroughContents, game.S1Troughs(g)[id].Food)
+		}
+		out = append(out, v)
+	}
+	return out
 }
 
 func addNativePenContents(out behavior.TroughContents, food map[item.Kind]int) behavior.TroughContents {

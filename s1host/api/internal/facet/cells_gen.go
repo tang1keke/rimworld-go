@@ -18,6 +18,7 @@ import (
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/zone"
 	"rimworld-go/internal/domain/economy/item"
+	"rimworld-go/internal/domain/pawn/health"
 	"rimworld-go/internal/domain/sim/clock"
 	"rimworld-go/internal/domain/sim/entity"
 	"rimworld-go/internal/domain/world/area"
@@ -920,6 +921,41 @@ func observationResourceDomainFieldsMasks(g *game.Game, m *game.S1MapState, face
 
 }
 
+func observationResourceDomainFieldsSummary(g *game.Game, m *game.S1MapState, facet modapi.FacetID, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil {
+		return nil, false
+	}
+
+	mask = nativeObservationResourceDomainRowMask(facet, id, mask)
+	if mask == 0 {
+		return nil, false
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+	if mask&nativeResourceSummaryPopulation != 0 {
+		residents, colonists := resourceSummaryPopulation(g, m)
+		fields["Map.Residents"], fields["Colonists"] = residents, colonists
+	}
+	if mask&nativeResourceSummaryThreat != 0 {
+		fields["Map.Threat"] = nativeResourceMapThreat(m)
+	}
+	if mask&nativeResourceSummaryApparel != 0 {
+		fields["ApparelPolicies"] = BehaviorReadApparelPolicies(g)
+	}
+	if mask&nativeResourceSummaryGatherings != 0 {
+		fields["Gatherings"] = BehaviorGatherings(g)
+	}
+	if mask&nativeResourceSummaryWealth != 0 {
+		if value, ok := coreview.TrackerLastCountedValue(game.S1MapWealth(m)); ok {
+			fields["Wealth"] = value
+		}
+	}
+	return fields, len(fields) != 0
+
+}
+
 var nativeResourceSummaryPopulation = nativeObservationFamily(modapi.ObservationFacetSummary, "Map.Residents")
 
 var nativeResourceSummaryThreat = nativeObservationFamily(modapi.ObservationFacetSummary, "Map.Threat")
@@ -939,6 +975,59 @@ func nativeResourceMapThreat(m *game.S1MapState) bool {
 		}
 	}
 	return false
+}
+
+// Exact off-map resident identity and vitality terms from worldpawnread.
+// No unrelated biography, work, medical or caravan projection for a count.
+func resourceSummaryOffMapColonist(g *game.Game, id entity.EntityID) bool {
+	p := game.S1PersonOf(g, id)
+	if p == nil || !game.S1IsPawn(g, id) || p.Faction != 0 {
+		return false
+	}
+	_, skilled := game.S1SkillStateBios(game.S1Sk(g))[id]
+	if !skilled && p.HasBio {
+		return false
+	}
+	location := p.Where
+	if w, legacy := p.Where, false; legacy {
+		location = w
+	}
+	if location != game.S1WhereColony && location != game.S1WhereCaravan && location != game.S1WhereKidnapped {
+		return false
+	}
+	v, ok := game.S1Vital(g).Get(id)
+	return !ok || v.Status != health.Dead
+}
+
+func resourceSummaryPopulation(g *game.Game, m *game.S1MapState) (residents, colonists int) {
+	seen := make(map[entity.EntityID]bool)
+	for _, id := range game.S1MapPawnIDs(m) {
+		if _, raider := game.S1MapRaiders(m)[id]; raider {
+			continue
+		}
+		residents++
+		if v, ok := game.S1Vital(g).Get(id); ok && v.Status != health.Dead && !game.S1Prison(g).Is(id) {
+			seen[id] = true
+		}
+	}
+	if game.S1People(g) != nil {
+		present := make(map[entity.EntityID]bool)
+		for _, on := range game.S1Maps(g) {
+			for _, ids := range [][]entity.EntityID{game.S1MapPawnIDs(on), game.S1MapRaiderIDs(on)} {
+				for _, id := range ids {
+					if _, ok := game.S1MapPositions(on).Get(id); ok {
+						present[id] = true
+					}
+				}
+			}
+		}
+		for _, id := range game.S1PeopleRegistryIds(game.S1People(g)) {
+			if !present[id] && resourceSummaryOffMapColonist(g, id) {
+				seen[id] = true
+			}
+		}
+	}
+	return residents, len(seen)
 }
 
 var nativeObsFirePosition = nativeObservationFamily(modapi.ObservationFacetFireCells, "X")

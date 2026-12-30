@@ -10,8 +10,11 @@ import (
 	"math/bits"
 	"slices"
 
+	"rimworld-go/api/internal/combatread"
 	"rimworld-go/api/internal/haulread"
 	"rimworld-go/internal/application/game"
+	"rimworld-go/internal/application/game/craft"
+	"rimworld-go/internal/domain/ai/work"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/economy/item"
@@ -339,6 +342,77 @@ func (q nativeFacilityPlacementSelection) next(after uint64) (uint64, bool) {
 	return 0, false
 }
 
+// Reuse the actual original placement, material, power and relation
+// authorities. No placement success is synthesized from a footprint.
+// Dynamic families are enabled by the common dispatcher only after the
+// corresponding real structure/research/grid writer coverage lands.
+func (q nativeFacilityPlacementSelection) fields(g *game.Game, m *game.S1MapState, id uint64, mask modapi.FamilyMask) (map[string]any, bool) {
+	if id == 0 || id > uint64(len(q)) {
+		return nil, false
+	}
+	row := q[id-1]
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	fields := make(map[string]any)
+	if mask&nativeObsPlacementSelection != 0 {
+		fields["Build"], fields["Stuff"], fields["Facing"], fields["Rows.Cell"] = row.Build, row.Stuff, row.Facing, row.Cell
+	}
+	var info behavior.BuildInfo
+	if mask&(nativeObsPlacementDefinition|nativeObsPlacementPower) != 0 {
+		info = BehaviorBuildInfo(g, row.Build)
+	}
+	if mask&nativeObsPlacementDefinition != 0 {
+		fields["Info"] = info
+	}
+	var k construction.Kind
+	var kok bool
+	if mask&(nativeObsPlacementMaterial|nativeObsPlacementFootprint) != 0 {
+		k, kok = construction.Parse(row.Build)
+	}
+	if mask&nativeObsPlacementMaterial != 0 {
+		mat, known := BehaviorMaterial(g, row.Build, row.Stuff)
+		if st, sok := item.ParseKind(mat.Stuff); kok && sok && known {
+			mat.Work = construction.WorkFor(k, st)
+		}
+		fields["MaterialKnown"], fields["Material"] = known, mat
+	}
+	if mask&nativeObsPlacementFootprint != 0 {
+		var fp behavior.Footprint
+		if kok {
+			fp = nativeFacilityFootprint(construction.Building{Kind: k, Facing: game.S1ParseFacingName(row.Facing), X: row.Cell.X, Y: row.Cell.Y})
+		}
+		fields["Rows.Footprint"] = fp
+	}
+	if mask&(nativeObsPlacementAllowed|nativeObsPlacementReplacement|nativeObsPlacementPower) != 0 {
+		allowed, reason := g.CanPlaceAt(row.Build, row.Stuff, row.Facing, row.Cell.X, row.Cell.Y)
+		if mask&nativeObsPlacementAllowed != 0 {
+			fields["Rows.Allowed"], fields["Rows.Reason"] = allowed, reason
+		}
+		var rel behavior.PlacementRelation
+		var known bool
+		if allowed && mask&(nativeObsPlacementReplacement|nativeObsPlacementPower) != 0 {
+			rel, known = BehaviorPlacementRelation(g, row.Build, row.Stuff, row.Facing, row.Cell.X, row.Cell.Y)
+		}
+		if mask&nativeObsPlacementReplacement != 0 {
+			fields["Rows.SwapKnown"], fields["Rows.SwapID"] = known, rel.SwapID
+			fields["Rows.ReplaceKnown"], fields["Rows.ReplaceID"] = known, rel.ReplaceID
+		}
+		if mask&nativeObsPlacementPower != 0 {
+			var fit *behavior.PowerFit
+			if known && info.PowerRole == "consumer" {
+				f := BehaviorPowerFit(g, row.Build, row.Facing, row.Cell.X, row.Cell.Y)
+				fit = &f
+			}
+			fields["Rows.PowerFitKnown"], fields["Rows.PowerFit"] = fit != nil, fit
+		}
+	}
+	if mask&nativeObsPlacementAccess != 0 {
+		fields["Rows.Access"] = nativePlacementAccess(g, row.access, row)
+	}
+	return fields, true
+}
+
 var nativeObsBurialSelection = nativeObservationFamily(modapi.ObservationFacetBurialDestinations, "Worker")
 
 var nativeObsBurialDestination = nativeObservationFamily(modapi.ObservationFacetBurialDestinations, "Grave")
@@ -538,6 +612,51 @@ type nativePlacementAccessContext struct {
 }
 
 var placementAccessDirs = [...]behavior.Cell{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}}
+
+// Use the same Native actor projection as PF9, not a new public threat or
+// geometry reader. The selected PF107 response already owns the current
+// access graph; requested clearance reuses that graph and actual site hazards.
+func (c *nativePlacementAccessContext) loadCivilianClearance(g *game.Game) {
+	if c.clearanceLoaded {
+		return
+	}
+	c.clearanceLoaded = true
+	var pawns []game.PawnView
+	var animals []game.AnimalView
+	candidates := game.S1MapAnimalIDs(game.S1CurrentMap(g))
+	for after := uint64(0); ; {
+		id, ok := nativeObservationTacticalActorNext(game.S1CurrentMap(g), nativeObsTacticalThreatFamilies, after, candidates)
+		if !ok {
+			break
+		}
+		after = id
+		if p, ok := observationTacticalPawnView(g, entity.EntityID(id), nativeObsTacticalThreatFamilies); ok {
+			pawns = append(pawns, p)
+		} else if a, ok := observationTacticalAnimalView(g, entity.EntityID(id), nativeObsTacticalThreatFamilies); ok {
+			animals = append(animals, a)
+		}
+	}
+	t := combatread.ActorSnapshotFields(slices.Values(animals), slices.Values(pawns), len(pawns), game.S1MapRaidGroups(game.S1CurrentMap(g)), game.S1MapRaiders(game.S1CurrentMap(g)), tacticalFighters{g}, nil, false, false)
+	for _, e := range t.Threats {
+		if e.Health > 0 && !e.Downed && !e.Fleeing && (e.Hostile || e.Manhunter || e.Mech) {
+			c.clearanceThreats = append(c.clearanceThreats, e)
+		}
+	}
+	c.clearanceWalls = make(map[behavior.Cell]bool)
+	for _, id := range game.S1MapBldgIDs(game.S1CurrentMap(g)) {
+		if b, ok := game.S1MapBldgs(game.S1CurrentMap(g)).Get(id); ok && b.Kind == construction.Wall {
+			c.clearanceWalls[behavior.Cell{X: b.X, Y: b.Y}] = true
+		}
+	}
+	c.clearanceReserved = make(map[behavior.Cell]bool)
+	if game.S1MapReserve(game.S1CurrentMap(g)) != nil {
+		for _, r := range game.S1MapReserve(game.S1CurrentMap(g)).Export() {
+			if r.Tile {
+				c.clearanceReserved[behavior.Cell{X: r.X, Y: r.Y}] = true
+			}
+		}
+	}
+}
 
 func (c *nativePlacementAccessContext) guardClear(cell behavior.Cell) bool {
 	w, h := c.cells.Width, c.cells.Height
@@ -754,6 +873,364 @@ func nativePlacementAllowedMask(g *game.Game) []byte {
 		out[len(out)-1] &= byte(1<<uint(r) - 1)
 	}
 	return out
+}
+
+func nativePlacementAccess(g *game.Game, ctx *nativePlacementAccessContext, row nativeFacilityPlacementTuple) behavior.PlacementAccess {
+	if !ctx.loaded {
+		ctx.loaded = true
+		// Movement regions and the visible walkable plane are independent
+		// of the room projection. Clearance still reads its exact cover,
+		// room and fire facts through the original shadow below.
+		ctx.access = placementAccessMasks(g)
+		ctx.baseAllowed = nativePlacementAllowedMask(g)
+	}
+	a := ctx.access
+	w, h := a.Width, a.Height
+	n := w * h
+	if w <= 0 || h <= 0 || !a.SourceKnown || len(ctx.baseAllowed) != (n+7)/8 || a.Tick != uint64(game.S1Clock(g).Now()) {
+		return behavior.PlacementAccess{}
+	}
+	parts := row.AccessParts
+	whole := len(parts) > 0
+	perimeter := !whole && row.AccessOptions.PreserveFootprintPerimeter
+	observeHazards := !whole && row.AccessOptions.ObserveHazards
+	var hazards *behavior.PlacementHazards
+	if observeHazards {
+		if !ctx.clearanceLoaded {
+			read := func() {
+				// Hazard observations need the actual tactical cell planes.
+				ctx.cells = behaviorTacticalCellsShared(g)
+				ctx.loadCivilianClearance(g)
+			}
+			if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+				game.S1ReadRooms(g, read)
+			} else {
+				read()
+			}
+		}
+		if !ctx.cells.SourceKnown || ctx.cells.Width != w || ctx.cells.Height != h || ctx.cells.Tick != a.Tick || len(ctx.cells.Cells.Flags) != n || len(ctx.cells.Cells.CoverKind) != n || len(ctx.cells.Cells.Fire) != n {
+			return behavior.PlacementAccess{}
+		}
+		hazards = &behavior.PlacementHazards{FootprintWalkable: true, GuardClear: true}
+	}
+	if !whole {
+		parts = []behavior.PlacementAccessPart{{Build: row.Build, Stuff: row.Stuff, Facing: row.Facing, Cell: row.Cell}}
+	}
+	index := func(c behavior.Cell) int {
+		if c.X < 0 || c.Y < 0 || c.X >= w || c.Y >= h {
+			return -1
+		}
+		return c.Y*w + c.X
+	}
+	maskLen := (n + 7) / 8
+	maskHas := func(m []byte, j int) bool { return j >= 0 && j < n && m[j/8]&(1<<uint(j%8)) != 0 }
+	allowed := ctx.baseAllowed
+	blocked := make(map[int]bool)
+	selectedBlocked := make(map[int]bool)
+	type partGeometry struct {
+		cells                      []int
+		spot                       int
+		approachStart, approachEnd int
+	}
+	geometry := make([]partGeometry, 0, len(parts))
+	// Cache the immutable native neighbor topology once for large
+	// prospective layouts; different pawns supply only their own masks.
+	var approachCells []int
+	indexedApproaches := len(parts) > 8
+	var doors []int
+	geometryCells := 0
+	type placementShape struct {
+		cells                     [][2]int
+		spot                      [2]int
+		hasSpot, blocksMove, door bool
+	}
+	var shapes map[[3]string]placementShape
+	if len(parts) > 1 {
+		shapes = make(map[[3]string]placementShape)
+	}
+	for _, p := range parts {
+		key := [3]string{p.Build, p.Stuff, p.Facing}
+		shape, known := shapes[key]
+		if !known {
+			k, ok := construction.Parse(p.Build)
+			st, sok := item.ParseKind(p.Stuff)
+			f := game.S1ParseFacingName(p.Facing)
+			if !ok || !sok || !construction.StuffOK(k, st) || f.String() != p.Facing {
+				return behavior.PlacementAccess{}
+			}
+			fp, spot, hasSpot := construction.Footprint(k, f, 0, 0)
+			shape = placementShape{cells: fp, spot: spot, hasSpot: hasSpot, blocksMove: BehaviorBuildInfo(g, p.Build).BlocksMove, door: k.IsDoor()}
+			if shapes != nil {
+				shapes[key] = shape
+			}
+		}
+		geometryCells += len(shape.cells)
+		if len(shape.cells) == 0 || geometryCells > modapi.ObservationMaxPhysicalFieldElements {
+			return behavior.PlacementAccess{}
+		}
+		geom := partGeometry{spot: -1, cells: make([]int, 0, len(shape.cells)), approachStart: len(approachCells)}
+		for _, delta := range shape.cells {
+			c := [2]int{p.Cell.X + delta[0], p.Cell.Y + delta[1]}
+			j := index(behavior.Cell{X: c[0], Y: c[1]})
+			if j < 0 {
+				return behavior.PlacementAccess{}
+			}
+			if row.prospectivePlan {
+				if _, zoned := game.S1MapZones(game.S1CurrentMap(g)).At(c[0], c[1]); zoned || game.S1Fogged(g, c[0], c[1]) {
+					return behavior.PlacementAccess{Known: true}
+				}
+			}
+			geom.cells = append(geom.cells, j)
+			if indexedApproaches {
+				for _, d := range placementAccessDirs {
+					x, y := c[0]+d.X, c[1]+d.Y
+					if x >= 0 && x < w && y >= 0 && y < h {
+						approachCells = append(approachCells, y*w+x)
+					}
+				}
+			}
+			if hazards != nil {
+				cell := behavior.Cell{X: c[0], Y: c[1]}
+				hazards.FootprintWalkable = hazards.FootprintWalkable && ctx.cells.Cells.Flags[j]&3 == 1
+				hazards.FootprintCover = hazards.FootprintCover || ctx.cells.Cells.CoverKind[j] != 0
+				hazards.FootprintFire = hazards.FootprintFire || ctx.cells.Cells.Fire[j] != 0
+				hazards.FootprintReserved = hazards.FootprintReserved || ctx.clearanceReserved[cell]
+				hazards.GuardClear = hazards.GuardClear && ctx.guardClear(cell)
+			}
+			// A requested perimeter treats the entire footprint as unavailable.
+			if shape.blocksMove || perimeter {
+				if len(blocked) == 0 {
+					allowed = slices.Clone(allowed)
+				}
+				blocked[j] = true
+				if !perimeter && p.Build == row.Build && p.Stuff == row.Stuff && p.Facing == row.Facing && p.Cell == row.Cell {
+					selectedBlocked[j] = true
+				}
+				allowed[j/8] &^= 1 << uint(j%8)
+			}
+		}
+		if shape.hasSpot {
+			geom.spot = index(behavior.Cell{X: p.Cell.X + shape.spot[0], Y: p.Cell.Y + shape.spot[1]})
+			if geom.spot < 0 {
+				return behavior.PlacementAccess{}
+			}
+		}
+		if hazards != nil {
+			workCell := p.Cell
+			if shape.hasSpot {
+				workCell = behavior.Cell{X: p.Cell.X + shape.spot[0], Y: p.Cell.Y + shape.spot[1]}
+			}
+			hazards.GuardClear = hazards.GuardClear && ctx.guardClear(workCell)
+		}
+		if shape.door {
+			doors = append(doors, index(p.Cell))
+		}
+		geom.approachEnd = len(approachCells)
+		geometry = append(geometry, geom)
+	}
+	// Share only exact area/reach geometry at this K. The base proof is
+	// common to this physical page; prospective results are local to this
+	// tuple. Neither stores worker eligibility or extends across a read.
+	var blockedReach map[[2]uint32]bool
+	// Only the geometric approach proof is shared. Each resident still
+	// passes its own current capability, job and occupancy checks.
+	var builderReach map[[3]uint32]bool
+	// For large original layouts the same access mask is consulted at
+	// every part's work spot and perimeter. Reduce three runtime bitset
+	// lookups to one; reuse the current-row scratch across distinct pawns.
+	var workerBuildWalk []byte
+	if len(geometry) > 8 {
+		workerBuildWalk = make([]byte, maskLen)
+	}
+	answer := behavior.PlacementAccess{Known: true, Preserves: true, Hazards: hazards}
+	answer.WorkSpotKnown = !whole && !perimeter && geometry[0].spot >= 0
+	kind, kindKnown := construction.Parse(row.Build)
+	recipeKey := row.AccessOptions.RecipeKey
+	answer.RecipeReadyKnown = answer.WorkSpotKnown && recipeKey != "" && kindKnown
+	var homeReach []uint8
+	if answer.RecipeReadyKnown && row.AccessOptions.IngredientsInHomeReach {
+		homeReach = miningHomeBFS(g).Reachable
+		if len(homeReach) != n {
+			return behavior.PlacementAccess{}
+		}
+	}
+	seen := map[uint64]bool{}
+	occupied := false
+	for _, p := range a.Pawns {
+		if p.Pawn == 0 || seen[p.Pawn] || int(p.Area) >= len(a.Masks) || int(p.Reachable) >= len(a.Masks) || int(p.WorkAllowed) >= len(a.Masks) {
+			return behavior.PlacementAccess{}
+		}
+		seen[p.Pawn] = true
+		area, reach, workAllowed := a.Masks[p.Area], a.Masks[p.Reachable], a.Masks[p.WorkAllowed]
+		if len(area) != maskLen || len(reach) != maskLen || len(workAllowed) != maskLen {
+			return behavior.PlacementAccess{}
+		}
+		walk := func(j int) bool { return maskHas(allowed, j) && maskHas(area, j) && maskHas(reach, j) }
+		here := index(behavior.Cell{X: p.X, Y: p.Y})
+		if here < 0 {
+			return behavior.PlacementAccess{}
+		}
+		if perimeter {
+			if !nativeFootprintPerimeterConnected(w, h, ctx.baseAllowed, area, reach, geometry[0].cells, here) {
+				return behavior.PlacementAccess{Known: true}
+			}
+			if blocked[here] || !walk(here) {
+				continue
+			}
+		} else {
+			if !walk(here) {
+				if !blocked[here] {
+					continue
+				}
+				// Do not designate on a currently occupied solid footprint.
+				// Prove adjacent escape AND the surviving graph before calling
+				// this a transient obstruction. A sole exit stays a hard veto.
+				occupied = occupied || selectedBlocked[here]
+				here = -1
+				for _, d := range placementAccessDirs {
+					j := index(behavior.Cell{X: p.X + d.X, Y: p.Y + d.Y})
+					if walk(j) {
+						here = j
+						break
+					}
+				}
+				if here < 0 {
+					return behavior.PlacementAccess{Known: true}
+				}
+			}
+			key := [2]uint32{p.Area, p.Reachable}
+			baseConnected, cached := ctx.unblockedReach[key]
+			if !cached {
+				baseConnected = ctx.placementGraphConnected(ctx.baseAllowed, area, reach, w, h, here)
+				if ctx.unblockedReach == nil {
+					ctx.unblockedReach = make(map[[2]uint32]bool)
+				}
+				ctx.unblockedReach[key] = baseConnected
+			}
+			connected := baseConnected
+			if len(blocked) != 0 {
+				if v, known := blockedReach[key]; known {
+					connected = v
+				} else {
+					baseWalk := func(j int) bool {
+						return maskHas(ctx.baseAllowed, j) && maskHas(area, j) && maskHas(reach, j)
+					}
+					// A one-cell ring probes at most nine neighbors per
+					// blocked cell. Dense footprints use the exact grid
+					// traversal directly when that probe is no cheaper.
+					connected = baseConnected && len(blocked) <= n/9 && nativePlacementLocalDetours(w, h, blocked, baseWalk, walk)
+					if !connected {
+						connected = ctx.placementGraphConnected(allowed, area, reach, w, h, here)
+					}
+					if blockedReach == nil {
+						blockedReach = make(map[[2]uint32]bool)
+					}
+					blockedReach[key] = connected
+				}
+			}
+			if !connected {
+				return behavior.PlacementAccess{Known: true}
+			}
+		}
+
+		id := entity.EntityID(p.Pawn)
+		j, _ := game.S1MapJobs(game.S1CurrentMap(g)).Get(id)
+		if !visibleHomeResident(g, id) || !game.S1Colonist(g, id) || !game.S1StandingPawn(g, id) || game.S1Drafted(g, id) || game.S1Breaking(g, id) || j.Forced || game.S1OrderDue(g, id) || game.S1Care(g).Carry.Carrier(id) != 0 {
+			continue
+		}
+		if answer.WorkSpotKnown && !game.S1Asleep(g, id) && len(game.S1OrderQueue(g)[id]) == 0 &&
+			walk(geometry[0].spot) && maskHas(workAllowed, geometry[0].spot) {
+			answer.WorkSpotPawns = append(answer.WorkSpotPawns, p.Pawn)
+			if answer.RecipeReadyKnown {
+				spot := geometry[0].spot
+				if craft.S1RecipeReady(game.S1Craft(g).Shop, id, kind, recipeKey, ^game.S1IncapableWork(g, id), [2]int{spot % w, spot / w}, func(x, y int) bool {
+					at := index(behavior.Cell{X: x, Y: y})
+					return walk(at) && maskHas(workAllowed, at) && (homeReach == nil || homeReach[at] != 0) && !game.S1Fogged(g, x, y)
+				}) {
+					answer.RecipeReadyPawns = append(answer.RecipeReadyPawns, p.Pawn)
+				}
+			}
+		}
+		if game.S1IncapableWork(g, id).Enabled(work.Construct) {
+			continue
+		}
+		if perimeter {
+			// Check the current work spot before the hypothetical footprint is blocked.
+			spot := index(row.Cell)
+			if geometry[0].spot >= 0 {
+				spot = geometry[0].spot
+			}
+			if spot < 0 || !maskHas(ctx.baseAllowed, spot) || !maskHas(area, spot) || !maskHas(reach, spot) || !maskHas(workAllowed, spot) {
+				continue
+			}
+		}
+		// Labor scheduling and ownership remain with the caller.
+		key := [3]uint32{p.Area, p.Reachable, p.WorkAllowed}
+		ok, cached := builderReach[key]
+		if !cached {
+			canBuildAt := func(j int) bool { return walk(j) && maskHas(workAllowed, j) }
+			if workerBuildWalk != nil {
+				for j := range workerBuildWalk {
+					workerBuildWalk[j] = allowed[j] & area[j] & reach[j] & workAllowed[j]
+				}
+				canBuildAt = func(j int) bool {
+					return j >= 0 && j < n && workerBuildWalk[j/8]&(1<<uint(j%8)) != 0
+				}
+			}
+			ok = len(doors) == 0 || slices.ContainsFunc(doors, walk)
+			for _, geom := range geometry {
+				if !ok {
+					break
+				}
+				if !perimeter && geom.spot >= 0 && !canBuildAt(geom.spot) {
+					ok = false
+					break
+				}
+				approach := false
+				if indexedApproaches {
+					for _, at := range approachCells[geom.approachStart:geom.approachEnd] {
+						if canBuildAt(at) {
+							approach = true
+							break
+						}
+					}
+				} else {
+					for _, cell := range geom.cells {
+						for _, d := range placementAccessDirs {
+							at := index(behavior.Cell{X: cell%w + d.X, Y: cell/w + d.Y})
+							if canBuildAt(at) {
+								approach = true
+								break
+							}
+						}
+						if approach {
+							break
+						}
+					}
+				}
+				if !approach {
+					ok = false
+					break
+				}
+			}
+			if len(a.Pawns) > 1 {
+				if builderReach == nil {
+					builderReach = make(map[[3]uint32]bool)
+				}
+				builderReach[key] = ok
+			}
+		}
+		if ok {
+			answer.Builders = append(answer.Builders, p.Pawn)
+		}
+	}
+	slices.Sort(answer.Builders)
+	slices.Sort(answer.WorkSpotPawns)
+	slices.Sort(answer.RecipeReadyPawns)
+	if occupied {
+		return behavior.PlacementAccess{Known: true, OccupancyOnly: true}
+	}
+	return answer
 }
 
 func observationPawnNext(m *game.S1MapState, after uint64) (uint64, bool) {
