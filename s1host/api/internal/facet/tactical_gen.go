@@ -7,6 +7,7 @@ package facet
 
 import (
 	"encoding/binary"
+	"maps"
 	"slices"
 
 	"rimworld-go/api/internal/combatread"
@@ -334,6 +335,37 @@ func observationTacticalFieldsReadCombatPairs(g *game.Game, m *game.S1MapState, 
 
 }
 
+func observationTacticalFieldsReadTactical(g *game.Game, m *game.S1MapState, facet modapi.FacetID, selector []byte, id uint64, mask modapi.FamilyMask, accessMasks *packedTacticalMasks) (map[string]any, bool) {
+	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObservationTacticalFullMask(facet, selector) != 0 {
+		return nil, false
+	}
+	fields := make(map[string]any)
+	if id == ^uint64(0) {
+		return observationTacticalSingletonFields(g, m, mask&nativeObsTacticalSingleton)
+	}
+	actorMask := mask & (nativeObsTacticalFighterFamilies | nativeObsTacticalThreatFamilies)
+	if actorMask != 0 {
+		rows, ok := observationTacticalActorRows(g, m, []uint64{id}, actorMask)
+		if !ok || len(rows) != 1 {
+			return nil, false
+		}
+		fields = rows[0].Fields
+	}
+	if mask&nativeObsTacticalPursuit != 0 {
+		pursuit, ok := observationTacticalPursuit(g, m, id)
+		if !ok {
+			return nil, false
+		}
+		fields["Tactical.Pursuits.ID"], fields["Tactical.Pursuits.TargetID"] = pursuit.ID, pursuit.TargetID
+		fields["Tactical.Pursuits.X"], fields["Tactical.Pursuits.Y"] = pursuit.X, pursuit.Y
+		fields["Tactical.Pursuits.Health"], fields["Tactical.Pursuits.Mode"] = pursuit.Health, pursuit.Mode
+		fields["Tactical.Pursuits.Fogged"], fields["Tactical.Pursuits.Downed"] = pursuit.Fogged, pursuit.Downed
+		fields["Tactical.Pursuits.TargetTame"] = pursuit.TargetTame
+	}
+	return fields, len(fields) != 0
+
+}
+
 func observationTacticalFieldsReadTacticalAccess(g *game.Game, m *game.S1MapState, facet modapi.FacetID, selector []byte, id uint64, mask modapi.FamilyMask, accessMasks *packedTacticalMasks) (map[string]any, bool) {
 	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObservationTacticalFullMask(facet, selector) != 0 {
 		return nil, false
@@ -457,6 +489,94 @@ func nativeObservationTacticalThreatRow(p behavior.TacticalThreat, mask modapi.F
 	return nativeObservationTacticalActorRow{ID: p.ID, Families: mask, Fields: fields}
 }
 
+// The existing Native tactical projection owns actor semantics. Build it once
+// for the requested actor IDs, and include the real threat context only when
+// the requested fighter-flight family depends on it. Do not turn an absent
+// actor into a row of zero fields or mark these families known before writers
+// and the shared tracker are connected.
+func observationTacticalActorRows(g *game.Game, m *game.S1MapState, ids []uint64, mask modapi.FamilyMask) ([]nativeObservationTacticalActorRow, bool) {
+	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^(nativeObsTacticalFighterFamilies|nativeObsTacticalThreatFamilies) != 0 {
+		return nil, false
+	}
+	if len(ids) == 0 {
+		return nil, true
+	}
+	previous := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, previous) }()
+	selected := make(map[entity.EntityID]struct{}, len(ids))
+	wanted := make([]entity.EntityID, 0, len(ids))
+	for _, raw := range ids {
+		if raw == 0 || raw == ^uint64(0) {
+			return nil, false
+		}
+		id := entity.EntityID(raw)
+		if _, ok := selected[id]; ok {
+			return nil, false
+		}
+		selected[id] = struct{}{}
+		wanted = append(wanted, id)
+	}
+	flight := mask&(1<<7) != 0
+	slices.Sort(wanted)
+	var t behavior.Tactical
+	read := func() {
+		pawns := make([]game.PawnView, 0, len(wanted))
+		var animals []game.AnimalView
+		for _, id := range wanted {
+			if p, ok := observationTacticalPawnView(g, id, mask); ok {
+				pawns = append(pawns, p)
+				continue
+			}
+			if flight || mask&nativeObsTacticalThreatFamilies != 0 {
+				if a, ok := observationTacticalAnimalView(g, id, mask); ok {
+					animals = append(animals, a)
+				}
+			}
+		}
+		t = combatread.ActorSnapshotFields(slices.Values(animals), slices.Values(pawns), len(pawns), game.S1MapRaidGroups(m), game.S1MapRaiders(m), tacticalFighters{g}, nil, mask&(1<<6) != 0, mask&(1<<8) != 0)
+		if flight {
+			for i := range t.Fighters {
+				tacticalFlightFor(g, &t.Fighters[i], func(a0 entity.EntityID) bool { return observationTacticalThreatVisible(g, a0) })
+			}
+		}
+	}
+	if mask&^(1<<2|1<<3|1<<9|1<<10) != 0 && (game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil) {
+		game.S1ReadRooms(g, read)
+	} else {
+		read()
+	}
+	out := make([]nativeObservationTacticalActorRow, 0, len(ids))
+	for _, p := range t.Fighters {
+		if _, ok := selected[entity.EntityID(p.ID)]; !ok {
+			continue
+		}
+		row := nativeObservationTacticalFighterRow(p, mask)
+		if row.Families != 0 {
+			out = append(out, row)
+		}
+	}
+	for _, p := range t.Threats {
+		if _, ok := selected[entity.EntityID(p.ID)]; !ok {
+			continue
+		}
+		row := nativeObservationTacticalThreatRow(p, mask)
+		if row.Families != 0 {
+			out = append(out, row)
+		}
+	}
+	slices.SortFunc(out, func(a, b nativeObservationTacticalActorRow) int {
+		if a.ID < b.ID {
+			return -1
+		}
+		if a.ID > b.ID {
+			return 1
+		}
+		return 0
+	})
+	return out, true
+}
+
 // Read the actual native fields needed for tactical actor projection.
 // The full renderer's social, medical, biography and inventory census
 // is not a dependency of fighter position, orders or weapon observation.
@@ -467,6 +587,56 @@ func observationTacticalThreatVisible(g *game.Game, id entity.EntityID) bool {
 func observationTacticalGroupFields(m *game.S1MapState) map[string]any {
 	groups := combatread.RaidGroups(game.S1MapRaidGroups(m))
 	return map[string]any{"Tactical.RaidGroups": groups, "Raids.Groups": groups}
+}
+
+// Singleton fields use the original Native sources. The mask advertised
+// to ChangesSince remains limited to writer-covered families.
+func observationTacticalSingletonFields(g *game.Game, m *game.S1MapState, mask modapi.FamilyMask) (map[string]any, bool) {
+	if m == nil || game.S1MapGrid(m) == nil || mask == 0 || mask&^nativeObsTacticalSingleton != 0 {
+		return nil, false
+	}
+	prev := game.S1CurrentMap(g)
+	game.S1SetMap(g, m)
+	defer func() { game.S1SetMap(g, prev) }()
+	fields := make(map[string]any)
+	if mask&nativeObsTacticalAnchor != 0 {
+		x, y := game.S1Home(g)
+		fields["Tactical.Map"], fields["Tactical.HomeX"], fields["Tactical.HomeY"] = uint32(game.S1MapId(m)), x, y
+	}
+	if mask&nativeObsTacticalRaidGroups != 0 {
+		maps.Copy(fields, observationTacticalGroupFields(m))
+	}
+	if mask&nativeObsTacticalRaiderRoster != 0 {
+		var all, standing []uint64
+		ids := NativeRead(g).IDs()
+		for id := range ids.Raiders(false) {
+			all = append(all, uint64(id))
+		}
+		for id := range ids.Raiders(true) {
+			standing = append(standing, uint64(id))
+		}
+		fields["RaiderIDs"], fields["StandingRaiderIDs"], fields["Raiders"] = all, standing, BehaviorRaiderFacts(g)
+	}
+	if mask&nativeObsTacticalRaidThreats != 0 {
+		read := func() {
+			pawns := func(yield func(game.PawnView) bool) {
+				for _, id := range game.S1MapRaiderIDs(game.S1CurrentMap(g)) {
+					if p, ok := observationTacticalPawnView(g, id, nativeObsTacticalThreatFamilies); ok && p.Hostile {
+						if !yield(p) {
+							return
+						}
+					}
+				}
+			}
+			fields["Raids.Threats"] = combatread.RaidThreats(pawns, game.S1MapRaidGroups(game.S1CurrentMap(g)), game.S1MapRaiders(game.S1CurrentMap(g)))
+		}
+		if game.S1MapRoomDirty(game.S1CurrentMap(g)) || game.S1MapRoomGrid(game.S1CurrentMap(g)) == nil {
+			game.S1ReadRooms(g, read)
+		} else {
+			read()
+		}
+	}
+	return fields, true
 }
 
 const nativeObsCombatComputed modapi.FamilyMask = (1 << 6) - 2

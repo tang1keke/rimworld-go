@@ -6,6 +6,7 @@
 package game
 
 import (
+	"rimworld-go/internal/application/game/animalview"
 	"rimworld-go/internal/application/game/diet"
 	"rimworld-go/internal/application/game/gather"
 	"rimworld-go/internal/application/game/gearview"
@@ -22,6 +23,7 @@ import (
 	"rimworld-go/internal/application/game/visit"
 	"rimworld-go/internal/application/game/worldlink"
 	"rimworld-go/internal/domain/ai/pathing"
+	"rimworld-go/internal/domain/animal"
 	"rimworld-go/internal/domain/building/construction"
 	"rimworld-go/internal/domain/building/power"
 	"rimworld-go/internal/domain/building/zone"
@@ -83,6 +85,10 @@ func S1EdgeRival(v *edge) *[2]bool { return &v.rival }
 
 func S1ExposureView(a0 *Game, a1 entity.EntityID) (int, int, int) { return exposureView(a0, a1) }
 
+func S1FillDietView(a0 *Game, a1 *WorldView) { fillDietView(a0, a1) }
+
+func S1FillDormantView(a0 *animalview.View, a1 animal.State) { fillDormantView(a0, a1) }
+
 func S1FilthStateCleanQ(v *filthState) []int32 { return v.cleanQ }
 
 func S1FireRuntimeCell(v *fireRuntime) []int32 { return v.cell }
@@ -138,6 +144,8 @@ type S1ItemCounts = itemCounts
 func S1LastMealName(a0 *Game, a1 entity.EntityID) string { return lastMealName(a0, a1) }
 
 func S1LeftFound(a0 *item.Stack) bool { return leftFound(a0) }
+
+func S1LyingDown(a0 animal.State) bool { return lyingDown(a0) }
 
 func S1MapByID(a0 *Game, a1 uint32) *mapState { return mapByID(a0, a1) }
 
@@ -233,6 +241,8 @@ func S1SkillStateDiet(v *skillState) *diet.Book { return &v.diet }
 
 func S1SocialStateEdges(v *socialState) map[pairKey]*edge { return v.edges }
 
+func S1SocialStateLogs(v *socialState) map[entity.EntityID][]socialLogEntry { return v.logs }
+
 const S1SolarMaxW = solarMaxW
 
 func S1StashCmp(a0 stashRec, a1 entity.EntityID) int { return stashCmp(a0, a1) }
@@ -270,6 +280,8 @@ func S1TraitsOf(a0 *Game) trait.Book { return traitsOf(a0) }
 func S1TroughFeeds(a0 uint8, a1 item.Kind) bool { return troughFeeds(a0, a1) }
 
 func S1TroughFilterNames() *[3]string { return &troughFilterNames }
+
+func S1ViewCacheOn(v *viewCache) bool { return v.on }
 
 func S1WeaponDefOf(a0 *Game, a1 entity.EntityID) weapon.Def { return weaponDefOf(a0, a1) }
 

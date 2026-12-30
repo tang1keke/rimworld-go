@@ -1,0 +1,3 @@
+# Shared wire-slice SOLID budget deltas applied on top of solid_budget.txt.
+# One line per entry: `rule key +delta`.
+lines rimworld-go/internal/application/game +63

@@ -28,6 +28,7 @@ type Runner struct {
 	facet.HomeReaches
 	commandLog
 	g                 *game.Game
+	orders            orderSources
 	src               Sources
 	registry          *behavior.Registry
 	modules           *moduleRegistry
