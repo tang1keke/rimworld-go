@@ -3,5 +3,13 @@
 		"nativeObservationConstruction.observationConstructionNext": "replaced by facet buildings source",
 		"nativeFacilityDetailSelection.physicalRoster": "replaced by facet buildings source",
 		"nativeFacilityDetailSelection.next": "replaced by facet buildings source"
+	},
+	"objects": {
+		"rimworld-go/internal/application/game/craft.Bills.Configuration": {
+			"call": "benchBills($r, $1)"
+		},
+		"mapState.configEdits": {
+			"call": "configMutations(g, $r)"
+		}
 	}
 }

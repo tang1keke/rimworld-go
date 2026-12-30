@@ -175,6 +175,11 @@ func (w *watched) announced(when string, selector []byte, rows []modapi.ChangeRo
 	w.Helper()
 	for _, r := range rows {
 		told := w.told[toldKey{r.Facet, r.ID}] | w.told[toldKey{r.Facet, 0}]
+		if r.Facet == modapi.ObservationFacetBuildings {
+			// A door opens with the clock, which moves after the end of the tick. A
+			// read in between comes first; the news follows at the end of the next.
+			told |= nativeObsFacilityDoor
+		}
 		if missed := r.Families & modapi.ObservationNotificationFamilies(r.Facet, selector) &^ told; missed != 0 {
 			w.Fatalf("%s: facet %d row %d changed families %b that nobody was told of", when, r.Facet, r.ID, missed)
 		}

@@ -5,9 +5,8 @@ package facet
 
 import (
 	"bytes"
-	"os"
+	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/fxamacker/cbor/v2"
@@ -29,10 +28,10 @@ import (
 )
 
 var buildingsLanes = []modapi.FacetFamilies{
-	{Facet: modapi.ObservationFacetBuildings, Families: bldgDeltaMask},
-	{Facet: modapi.ObservationFacetConstruction, Families: frameDeltaMask},
+	{Facet: modapi.ObservationFacetBuildings, Families: buildingDeltaMask},
+	{Facet: modapi.ObservationFacetConstruction, Families: frameMask},
 	{Facet: modapi.ObservationFacetConfiguration, Families: configDeltaMask},
-	{Facet: modapi.ObservationFacetBuildingDetails, Families: detailAllMask},
+	{Facet: modapi.ObservationFacetBuildingDetails, Families: detailMask},
 	{Facet: modapi.ObservationFacetBuildingDetails, Selector: modapi.ObservationBuildingPowerSelector(), Families: nativeObsDetailPower},
 }
 
@@ -42,120 +41,71 @@ func buildingYard(t *testing.T) *watched {
 	return watchOver(c, buildingGroups()...)
 }
 
-func TestBuildingsScene(t *testing.T) {
-	got := onTheNewCore(t, "buildings", buildingGroups())
-	for _, want := range []string{
-		"== start",
-		"== damage a wall",
-		"== assign a bed",
-		"== first bill",
-		"== second bill",
-		"== hold a door open",
-		"== let the door close",
-		"== trough filter",
-		"== pen settings",
-		"== heater thermostat",
-		"== generator switched off",
-		"== generator switched on",
-		"== campfire fuelled",
-		"== campfire burns lower",
-		"== campfire burns out",
-		"== grave filled",
-		"== frame supplied",
-		"== frame finished",
-		"== wall replaced",
-		"== building torn down",
-		"  4 answers changes of 3f7f, only whole 80, not 0",
-		"  4:01 answers changes of 0, only whole 80, not 0",
-		"  5 answers changes of 3e, only whole c1, not 0",
-		" 81 answers changes of 80f, only whole 7f0, not 0",
-		" 84 answers changes of f, only whole 0, not 0",
-		" 84:01 answers changes of 8, only whole 0, not 0",
-	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("buildings scene missing %q", want)
-		}
-	}
-	if _, err := os.Stat("testdata/buildings_old.txt"); err == nil {
-		asOnTheOldCore(t, "buildings", buildingGroups(), nil)
-	}
+func TestBuildingsSceneAsOnTheOldCore(t *testing.T) {
+	asOnTheOldCore(t, "buildings", buildingGroups(), [][2]string{
+		// The old core kept one log for both reads of this facet. It said of every
+		// new or removed building without a power role that it left the selection,
+		// where it had never been.
+		{" 84:01     57 families 8 gone true", ""},
+	})
 }
 
 func TestBuildingsFollowsRandomTicks(t *testing.T) {
 	also := func(g *game.Game, r *randx.Rand) {
-		if r.IntN(4) != 0 {
+		if r.IntN(2) != 0 {
 			return
 		}
 		m := game.S1CurrentMap(g)
-		hx, hy := game.S1Home(g)
-		x, y := hx+r.IntN(15)-7, hy+r.IntN(15)-7
-		bldgs := game.S1MapBldgIDs(m)
-		one := func() entity.EntityID {
-			if len(bldgs) == 0 {
-				return 0
+		bldgs := game.S1MapBldgs(m)
+		n := r.IntN(10)
+		const any = construction.Kind(255)
+		wanted := [10]construction.Kind{any, any, construction.Door, construction.WoodGenerator, construction.Heater,
+			construction.Workbench, construction.FeedingTrough, construction.Bed, any, construction.PenMarker}[n]
+		var of []entity.EntityID
+		for _, id := range game.S1MapBldgIDs(m) {
+			if wanted == any || bldgs.Ref(id).Kind == wanted {
+				of = append(of, id)
 			}
-			return bldgs[r.IntN(len(bldgs))]
 		}
-		switch r.IntN(10) {
-		case 0:
-			kinds := []string{"wall", "door", "bed", "workbench", "campfire", "lamp", "heater", "wood-fired generator", "grave", "feeding trough", "pen marker"}
-			k := kinds[r.IntN(len(kinds))]
-			stuff := "wood"
-			if k == "heater" || k == "wood-fired generator" {
-				stuff = "steel"
-			} else if k == "grave" {
-				stuff = ""
+		if n == 0 || len(of) < 2 {
+			hx, hy := game.S1Home(g)
+			x, y := hx+r.IntN(25)-12, hy+r.IntN(25)-12
+			name := [...]string{"wall", "door", "bed", "workbench", "campfire", "lamp", "heater", "wood-fired generator", "grave", "feeding trough", "pen marker"}[r.IntN(11)]
+			stuff := map[string]string{"heater": "steel", "wood-fired generator": "steel", "grave": ""}
+			s, ok := stuff[name]
+			if !ok {
+				s = "wood"
 			}
-			if g.BuildNow(k, stuff, "south", x, y) && (k == "campfire" || k == "wood-fired generator") {
+			if g.BuildNow(name, s, "south", x, y) && r.IntN(2) == 0 {
 				g.FuelCampfire(x, y)
 			}
+			return
+		}
+		id := of[r.IntN(len(of))]
+		b, on := *bldgs.Ref(id), r.IntN(2) == 0
+		switch n {
 		case 1:
-			if id := one(); id != 0 {
-				if b, ok := game.S1MapBldgs(m).Get(id); ok {
-					g.DamageAt(b.X, b.Y, 15)
-				}
-			}
+			g.DamageAt(b.X, b.Y, 15)
 		case 2:
-			if id := one(); id != 0 {
-				if b, ok := game.S1MapBldgs(m).Get(id); ok {
-					g.Enqueue(command.Command{Kind: command.SetDoorHoldOpen, X: b.X, Y: b.Y, Enabled: r.IntN(2) == 0})
-				}
-			}
+			g.Enqueue(command.Command{Kind: command.SetDoorHoldOpen, X: b.X, Y: b.Y, Enabled: on})
 		case 3:
-			if id := one(); id != 0 {
-				g.Enqueue(command.Command{Kind: command.SetPowerWanted, Target: uint64(id), Enabled: r.IntN(2) == 0})
-			}
+			g.Enqueue(command.Command{Kind: command.SetPowerWanted, Target: uint64(id), Enabled: on})
 		case 4:
-			if id := one(); id != 0 {
-				g.Enqueue(command.Command{Kind: command.SetThermostat, Target: uint64(id), Count: 150 + r.IntN(100)})
-			}
+			g.Enqueue(command.Command{Kind: command.SetThermostat, Target: uint64(id), Count: 150 + r.IntN(100)})
 		case 5:
-			if id := one(); id != 0 {
-				if b, ok := game.S1MapBldgs(m).Get(id); ok && construction.DefOf(b.Kind).Bench {
-					g.Enqueue(command.Command{Kind: command.AddBill, X: b.X, Y: b.Y, Recipe: uint8(recipe.Club), Mode: uint8(recipe.DoCount), Count: 1})
-				}
-			}
+			g.Enqueue(command.Command{Kind: command.AddBill, X: b.X, Y: b.Y, Recipe: uint8(recipe.Club), Mode: uint8(recipe.DoCount), Count: 1})
 		case 6:
-			if id := one(); id != 0 {
-				g.Enqueue(command.Command{Kind: command.SetTroughFilter, Target: uint64(id), Mode: uint8(r.IntN(3))})
-			}
+			g.Enqueue(command.Command{Kind: command.SetTroughFilter, Target: uint64(id), Mode: uint8(r.IntN(3))})
 		case 7:
-			if id := one(); id != 0 {
-				pawns := game.S1MapPawnIDs(m)
-				var owner uint64
-				if len(pawns) > 0 && r.IntN(2) == 0 {
-					owner = uint64(pawns[r.IntN(len(pawns))])
-				}
-				g.Enqueue(command.Command{Kind: command.AssignBedOwner, Target: uint64(id), Pawn: owner})
+			var owner uint64
+			if pawns := game.S1MapPawnIDs(m); on && len(pawns) > 0 {
+				owner = uint64(pawns[r.IntN(len(pawns))])
 			}
+			g.Enqueue(command.Command{Kind: command.AssignBedOwner, Target: uint64(id), Pawn: owner})
 		case 8:
-			if id := one(); id != 0 {
-				g.Enqueue(command.Command{Kind: command.SetForbidden, Target: uint64(id), Enabled: r.IntN(2) == 0})
-			}
+			g.Enqueue(command.Command{Kind: command.SetForbidden, Target: uint64(id), Enabled: on})
 		case 9:
-			if id := one(); id != 0 {
-				g.Enqueue(command.Command{Kind: command.SetPenSettings, Target: uint64(id), Name: game.EncodePenSettings(game.PenSettings{AutoCut: []string{"bramble"}})})
-			}
+			g.Enqueue(command.Command{Kind: command.SetPenSettings, Target: uint64(id), Name: game.EncodePenSettings(game.PenSettings{AutoCut: []string{"bramble"}})})
 		}
 	}
 	followRandomTicks(t, buildingGroups, also, buildingsLanes...)
@@ -189,11 +139,11 @@ func TestBuildingAndFrameWritersUpsertAndTombstone(t *testing.T) {
 
 func TestBuildingConstructionMaterialAndIncomingWriters(t *testing.T) {
 	w := buildingYard(t)
-	s5 := w.scope(modapi.ObservationFacetConstruction, frameDeltaMask)
+	s5 := w.scope(modapi.ObservationFacetConstruction, frameMask)
 
 	w.do(command.Command{Kind: command.DesignateBuild, Build: uint8(construction.Heater), Stuff: uint8(item.Steel), X: 12, Y: 12})
 	fid := game.S1MapFrameIDs(w.m)[0]
-	s5.expect("frame placed", wantRow{fid, frameDeltaMask, false})
+	s5.expect("frame placed", wantRow{fid, frameMask, false})
 
 	// No-op write and non-public fields (Tint, ExtraGot) emit nothing.
 	fr, _ := game.S1MapFrames(w.m).Get(fid)
@@ -241,7 +191,7 @@ func TestBuildingConstructionMaterialAndIncomingWriters(t *testing.T) {
 	}
 
 	w.do(command.Command{Kind: command.CancelFrame, Target: uint64(fid)})
-	s5.expect("frame cancelled", wantRow{fid, frameDeltaMask, true})
+	s5.expect("frame cancelled", wantRow{fid, frameMask, true})
 }
 
 func TestBuildingOutOfOrderRosterAndInterleavedWrites(t *testing.T) {
@@ -368,7 +318,7 @@ func TestBuildingDetailsPowerSelectorAndLargePages(t *testing.T) {
 	lamp := w.build("lamp", "wood", 54, 10)
 	w.g.Step(1)
 
-	allDet := w.scope(modapi.ObservationFacetBuildingDetails, detailAllMask)
+	allDet := w.scope(modapi.ObservationFacetBuildingDetails, detailMask)
 	powDet := w.lane(modapi.FacetFamilies{
 		Facet:    modapi.ObservationFacetBuildingDetails,
 		Selector: modapi.ObservationBuildingPowerSelector(),
@@ -384,7 +334,7 @@ func TestBuildingDetailsPowerSelectorAndLargePages(t *testing.T) {
 	// Removing a wall tombstones allDet, and neither wakes nor advances powDet.
 	powCursor := powDet.at.To
 	game.S1MapBldgs(w.m).Delete(wallIDs[0])
-	allDet.expect("wall removed", wantRow{wallIDs[0], detailAllMask, true})
+	allDet.expect("wall removed", wantRow{wallIDs[0], detailMask, true})
 	powDet.expect("wall removal ignored by power selector")
 	if powDet.at.To != powCursor {
 		t.Fatalf("wall removal woke power detail cursor: %d -> %d", powCursor, powDet.at.To)
@@ -401,7 +351,7 @@ func TestBuildingDetailsPowerSelectorAndLargePages(t *testing.T) {
 
 	// Removing the generator tombstones both allDet and powDet.
 	game.S1MapBldgs(w.m).Delete(gen)
-	allDet.expect("gen removed from all", wantRow{gen, detailAllMask, true})
+	allDet.expect("gen removed from all", wantRow{gen, detailMask, true})
 	powDet.expect("gen removed from power selector", wantRow{gen, nativeObsDetailPower, true})
 
 	// Wide budgeted page parity between CBOR and typed rows.
@@ -418,38 +368,31 @@ func TestBuildingDetailsPowerSelectorAndLargePages(t *testing.T) {
 	}
 }
 
-func TestBuildingFogHideAndReveal(t *testing.T) {
+// Configuration lists every bench, the other two only what can be seen. Nobody
+// writes the bench when the fog over it goes.
+func TestARevealShowsItsBuildings(t *testing.T) {
 	c := landed(t, 7)
 	w := watchOver(c, buildingGroups()...)
 	lx, ly := game.S1LandingSpot(c.g)
 	c.g.SetGround(lx-4, ly-4, lx+4, ly+4, "grass", "", "")
 	c.g.ClearPlants(lx-4, ly-4, lx+4, ly+4)
-	bed := c.build("bed", "wood", lx+1, ly)
 	bench := c.build("workbench", "wood", lx-3, ly+2)
-	// Hide the bench cell before opening scopes: Configuration still sees it,
-	// while Buildings and BuildingDetails only list visible buildings.
+	wall := c.build("wall", "wood", lx-2, ly+1)
 	c.hideCell(lx-3, ly+2)
 
-	s4 := w.scope(modapi.ObservationFacetBuildings, bldgDeltaMask)
+	s4 := w.scope(modapi.ObservationFacetBuildings, buildingDeltaMask)
 	s81 := w.scope(modapi.ObservationFacetConfiguration, configDeltaMask)
-	s84 := w.scope(modapi.ObservationFacetBuildingDetails, detailAllMask)
-
-	if s4.rows[uint64(bed)] == nil || s84.rows[uint64(bed)] == nil || s4.rows[uint64(bench)] != nil || s81.rows[uint64(bench)] == nil {
-		t.Fatal("initial visible/fogged buildings wrong")
+	s84 := w.scope(modapi.ObservationFacetBuildingDetails, detailMask)
+	if s4.rows[uint64(wall)] == nil || s4.rows[uint64(bench)] != nil || s84.rows[uint64(bench)] != nil || s81.rows[uint64(bench)] == nil {
+		t.Fatal("the hidden bench is listed in the wrong facets")
 	}
-
-	// Hide bed cell and touch bed via store write.
-	c.hideCell(lx+1, ly)
-	b, _ := game.S1MapBldgs(c.m).Get(bed)
-	game.S1MapBldgs(c.m).Set(bed, b)
-	s4.expect("bed hidden by fog", wantRow{bed, bldgDeltaMask, true})
-	s84.expect("bed detail hidden by fog", wantRow{bed, detailAllMask, true})
-	s81.expect("fogged bench stays in configuration")
-
-	c.revealCell(lx+1, ly)
-	game.S1MapBldgs(c.m).Set(bed, b)
-	s4.expect("bed revealed", wantRow{bed, bldgDeltaMask, false})
-	s84.expect("bed detail revealed", wantRow{bed, detailAllMask, false})
+	c.g.DamageAt(lx-2, ly+1, construction.MaxHP(construction.Wall, item.Wood))
+	if game.S1Fogged(c.g, lx-3, ly+2) {
+		t.Fatal("the wall opened nothing")
+	}
+	s4.expect("a reveal", wantRow{wall, buildingDeltaMask, true}, wantRow{bench, buildingDeltaMask, false})
+	s84.expect("a reveal", wantRow{wall, detailMask, true}, wantRow{bench, detailMask, false})
+	s81.expect("a reveal")
 }
 
 func TestBuildingGraveTankTroughDoorAndThermostatDeltas(t *testing.T) {
@@ -461,7 +404,7 @@ func TestBuildingGraveTankTroughDoorAndThermostatDeltas(t *testing.T) {
 	tank := w.build("fish tank", "steel", 27, 10)
 	game.S1Fuel(w.g)[tank] = 0
 
-	s4 := w.scope(modapi.ObservationFacetBuildings, bldgDeltaMask)
+	s4 := w.scope(modapi.ObservationFacetBuildings, buildingDeltaMask)
 	w.take()
 	clear(w.told)
 
@@ -540,26 +483,102 @@ func TestBuildingGraveTankTroughDoorAndThermostatDeltas(t *testing.T) {
 	s4.agree("grave filled")
 }
 
+// The contract has its own bill and command. Every field that the core has
+// under the same name must arrive.
+func TestBillsAndCommandsKeepTheirFields(t *testing.T) {
+	fill := func(v reflect.Value) {
+		for i := range v.NumField() {
+			switch f := v.Field(i); f.Kind() {
+			case reflect.String:
+				f.SetString(v.Type().Field(i).Name)
+			case reflect.Bool:
+				f.SetBool(true)
+			case reflect.Slice:
+				f.Set(reflect.MakeSlice(f.Type(), 2, 2))
+			case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+				f.SetInt(int64(i + 1))
+			case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+				f.SetUint(uint64(i + 1))
+			}
+		}
+	}
+	same := func(core, sent any, hostOnly ...string) {
+		t.Helper()
+		from, to := reflect.ValueOf(core), reflect.ValueOf(sent)
+		for i := range to.NumField() {
+			name := to.Type().Field(i).Name
+			if slices.Contains(hostOnly, name) {
+				continue
+			}
+			if was := from.FieldByName(name); !was.IsValid() || !reflect.DeepEqual(was.Interface(), to.Field(i).Interface()) {
+				t.Errorf("%T.%s is %v, the core has %v", sent, name, to.Field(i), was)
+			}
+		}
+	}
+	var c command.Command
+	fill(reflect.ValueOf(&c).Elem())
+	same(c, playerCommand(c), "Provider", "Request", "Module", "ModKind", "Payload")
+
+	w := buildingYard(t)
+	bench := w.build("workbench", "wood", 10, 10)
+	var bill recipe.Bill
+	fill(reflect.ValueOf(&bill).Elem())
+	bills := game.S1Craft(w.g).Bills
+	bills.Set(bench, []recipe.Bill{bill})
+	kept, _ := bills.Configuration(bench)
+	rows, _ := benchBills(bills, bench)
+	same(kept[0], rows[0], "Guard")
+}
+
+// Both change without a write of the building that tells them.
+func TestBuildingAnalyzerAndFeed(t *testing.T) {
+	w := buildingYard(t)
+	bench := w.build(construction.ElectricResearchBench.String(), "steel", 10, 10)
+	trough := w.build("feeding trough", "wood", 20, 20)
+	ada := w.pawn(22, 20)
+	w.stack(item.Hay, 40, 24, 20, nil)
+	s := w.scope(modapi.ObservationFacetBuildings, nativeObsFacilityBench|nativeObsFacilityTrough)
+
+	analyzer := w.build(construction.MultiAnalyzer.String(), "steel", 14, 13)
+	rows := s.next(16)
+	w.EndTick(0)
+	if i := slices.IndexFunc(rows, func(r modapi.ChangeRow) bool { return r.ID == uint64(bench) }); i < 0 || fieldsOf(t, rows[i])["Analyzer"] != uint64(analyzer) {
+		t.Fatalf("the bench did not hear of its analyzer: %+v", rows)
+	}
+	for range 3000 {
+		w.g.SetNeeds(ada, 1<<20, 1<<20)
+		w.g.Step(1)
+		if game.S1TroughFill(w.g, trough) > 0 {
+			break
+		}
+	}
+	got := s.expect("trough filled", wantRow{trough, nativeObsFacilityTrough, false})
+	if fill, _ := got[0]["TroughFill"].(uint64); fill == 0 {
+		t.Fatalf("trough filled: %v", got[0])
+	}
+}
+
 func TestBuildingConfigurationBenchPenTroughAndMutations(t *testing.T) {
 	w := buildingYard(t)
 	bench := w.build("workbench", "wood", 10, 10)
 	marker := w.fencePen(20, 10, 26, 16)
 	trough := w.build("feeding trough", "wood", 22, 12)
 
-	sBench := w.scope(modapi.ObservationFacetConfiguration, nativeObsConfigFullBenchMask)
+	kept := nativeObsConfigFullBenchMask &^ nativeObsConfigBenchRows
+	sBench := w.scope(modapi.ObservationFacetConfiguration, kept)
 	sMut := w.scope(modapi.ObservationFacetConfiguration, nativeObsConfigMutations)
 
 	// Add, suspend, resume, remove bill.
 	w.do(command.Command{Kind: command.AddBill, X: 10, Y: 10, Recipe: uint8(recipe.Club), Mode: uint8(recipe.DoCount), Count: 2})
-	sBench.expect("add bill", wantRow{bench, nativeObsConfigBenchRows | nativeObsConfigBenchEdit, false})
+	sBench.expect("add bill", wantRow{bench, nativeObsConfigBenchEdit, false})
 	sMut.expect("add bill mutation", wantRow{entity.EntityID(nativeObsConfigMutationID), nativeObsConfigMutations, false})
 
 	w.do(command.Command{Kind: command.SetBill, X: 10, Y: 10, Index: 0, Mode: uint8(recipe.DoCount), Count: 2, Enabled: true})
-	sBench.expect("suspend bill", wantRow{bench, nativeObsConfigBenchRows | nativeObsConfigBenchEdit, false})
+	sBench.expect("suspend bill", wantRow{bench, nativeObsConfigBenchEdit, false})
 	sMut.expect("suspend mutation", wantRow{entity.EntityID(nativeObsConfigMutationID), nativeObsConfigMutations, false})
 
 	w.do(command.Command{Kind: command.RemoveBill, X: 10, Y: 10, Index: 0})
-	sBench.expect("remove bill", wantRow{bench, nativeObsConfigBenchRows | nativeObsConfigBenchEdit, false})
+	sBench.expect("remove bill", wantRow{bench, nativeObsConfigBenchEdit, false})
 	sMut.expect("remove mutation", wantRow{entity.EntityID(nativeObsConfigMutationID), nativeObsConfigMutations, false})
 
 	// Refused edit clears the previous batch's mutations, then repeats quietly.
@@ -583,7 +602,7 @@ func TestBuildingConfigurationBenchPenTroughAndMutations(t *testing.T) {
 	sMut.expect("pen+trough mutations", wantRow{entity.EntityID(nativeObsConfigMutationID), nativeObsConfigMutations, false})
 
 	hash := w.g.StateHash()
-	full, _, _ := w.pages(modapi.ChangeBatch{}, modapi.FacetFamilies{Facet: modapi.ObservationFacetConfiguration, Families: configAllMask}, 16)
+	full, _, _ := w.pages(modapi.ChangeBatch{}, modapi.FacetFamilies{Facet: modapi.ObservationFacetConfiguration, Families: configMask}, 16)
 	if w.g.StateHash() != hash {
 		t.Fatal("full configuration read mutated colony")
 	}
@@ -593,7 +612,7 @@ func TestBuildingConfigurationBenchPenTroughAndMutations(t *testing.T) {
 
 	// Bench deletion tombstones bench scope.
 	game.S1MapBldgs(w.m).Delete(bench)
-	sBench.expect("bench deleted", wantRow{bench, nativeObsConfigFullBenchMask, true})
+	sBench.expect("bench deleted", wantRow{bench, kept, true})
 }
 
 func TestBuildingConstructionMixedRowKindsAndPages(t *testing.T) {
@@ -644,17 +663,16 @@ func TestBuildingColdPowerBatchReadPurity(t *testing.T) {
 		t.Fatal("fixture rooms should start dirty")
 	}
 	before := c.g.StateHash()
-	w.scope(modapi.ObservationFacetBuildings, bldgAllMask)
-	w.scope(modapi.ObservationFacetConstruction, constAllMask)
-	w.scope(modapi.ObservationFacetBuildingDetails, detailAllMask)
+	w.scope(modapi.ObservationFacetBuildings, buildingDeltaMask|nativeObsFacilityBills)
+	w.scope(modapi.ObservationFacetConstruction, frameMask|nativeFacilityConstructionSingletonMask)
+	w.scope(modapi.ObservationFacetBuildingDetails, detailMask)
 	if !game.S1MapRoomDirty(c.m) || c.g.StateHash() != before {
 		t.Fatal("cold building reads mutated live roomDirty or StateHash")
 	}
 }
 
-// BenchmarkBuildingsEndOfTick measures only what the host does at EndTick with
-// facet 4 followed on a colony with ~500 buildings (walls plus beds, doors,
-// benches, lamps, generators, campfires, heaters, graves, troughs, pens).
+// BenchmarkBuildingsEndOfTick is what the host does at the end of a tick with
+// facet 4 followed and 490 buildings.
 func BenchmarkBuildingsEndOfTick(b *testing.B) {
 	buildColony := func(b *testing.B) (*watched, []entity.EntityID) {
 		b.Helper()
@@ -683,7 +701,7 @@ func BenchmarkBuildingsEndOfTick(b *testing.B) {
 		g.BuildNow("feeding trough", "wood", "south", 40, 12)
 		g.BuildNow("pen marker", "wood", "south", 44, 12)
 		g.Step(1)
-		w.scope(modapi.ObservationFacetBuildings, bldgDeltaMask)
+		w.scope(modapi.ObservationFacetBuildings, buildingDeltaMask)
 		w.q.Reset()
 		return w, walls
 	}

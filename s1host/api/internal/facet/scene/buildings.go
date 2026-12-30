@@ -192,7 +192,10 @@ func Buildings(out io.Writer, content game.Content, attach func(g *game.Game) Re
 	g.SetWork(ada, work.Construct, true)
 	look("grave filled")
 
-	// A campfire that is fuelled with one log and burns down.
+	// A campfire that is fuelled with one log and burns down. Its bill goes
+	// first: the old core fuels an empty fire that has one before other work,
+	// and would do everything after this at another time.
+	do("no bill on the campfire", command.Command{Kind: command.RemoveBill, X: 24, Y: 10})
 	add(item.Wood, 1, 23, 10)
 	draft(false)
 	if err := stepUntil("campfire fuelled", 2000, func() bool {

@@ -638,7 +638,7 @@ func TestBuildingConfigDirectWrites(t *testing.T) {
 	if !ok {
 		t.Fatal("missing mutations row")
 	}
-	muts := mutFields["Mutations"].([]command.ConfigMutation)
+	muts := mutFields["Mutations"].([]behavior.ConfigMutation)
 	if len(muts) != 1 || muts[0].Owner != uint64(marker) || muts[0].Edit.Kind != command.SetPenSettings {
 		t.Fatalf("mutations: %+v", muts)
 	}

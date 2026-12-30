@@ -311,12 +311,6 @@ var nativeObsBuildingDesignation = nativeObservationFamily(nativeObsBuildingFace
 
 var nativeObsBuildingOwnership = nativeObservationFamily(nativeObsBuildingFacet, "Ruin")
 
-func nativeObservationConstructionRoster(ids []entity.EntityID) []entity.EntityID {
-	out := slices.Clone(ids)
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
 func nativeObservationConstructionCells(k construction.Kind, f construction.Facing, x, y int) []behavior.Cell {
 	w, h, _, _, _ := game.S1FootprintView(k, f, x, y)
 	w, h = max(w, 1), max(h, 1)
@@ -691,7 +685,7 @@ func observationWorkFoodFieldsConfiguration(g *game.Game, m *game.S1MapState, fa
 		if mask&nativeObsConfigMutations == 0 {
 			return nil, false
 		}
-		return map[string]any{"Mutations": slices.Clone(game.S1MapConfigEdits(m))}, true
+		return map[string]any{"Mutations": slices.Clone(configMutations(g, m))}, true
 	}
 
 	b, ok := game.S1MapBldgs(m).Get(entity.EntityID(id))
@@ -713,7 +707,7 @@ func observationWorkFoodFieldsConfiguration(g *game.Game, m *game.S1MapState, fa
 		previous := game.S1CurrentMap(g)
 		game.S1SetMap(g, m)
 		defer func() { game.S1SetMap(g, previous) }()
-		rows, _ := game.S1Craft(g).Bills.Configuration(entity.EntityID(id))
+		rows, _ := benchBills(game.S1Craft(g).Bills, entity.EntityID(id))
 		fields["Benches.Bills"], fields["Benches.NoDefaultBills"], fields["Benches.InvalidGuardedRows"] = rows, false, []uint64(nil)
 	}
 	return fields, true
